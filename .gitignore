@@ -18,3 +18,4 @@ cmake-build-*/
 .worktrees/
 artifacts/generated/
 artifacts/bootstrap/
+.venv/

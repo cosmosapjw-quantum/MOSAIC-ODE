@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "plan_version": "1.0.0",
+  "dag_status": "READY_TO_START",
+  "next_node": "M10-N01",
+  "ready_nodes": [
+    "M10-N01"
+  ],
+  "completed_nodes": [],
+  "available_ports": {},
+  "nodes": {
+    "M10-N01": {
+      "execution_state": "ready",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N01"
+    },
+    "M10-N02": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N02"
+    },
+    "M10-N03": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N03"
+    },
+    "M10-N04": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N04"
+    },
+    "M10-N05": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N05"
+    },
+    "M10-N06": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N06"
+    },
+    "M10-N07": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N07"
+    },
+    "M10-N08": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N08"
+    },
+    "M10-N09": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N09"
+    },
+    "M10-N10": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N10"
+    },
+    "M10-N11": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N11"
+    },
+    "M10-N12": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10/N12"
+    }
+  }
+}

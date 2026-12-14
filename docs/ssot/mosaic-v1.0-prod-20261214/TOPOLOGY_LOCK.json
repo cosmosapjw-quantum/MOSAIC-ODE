@@ -1,0 +1,21 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_ids": [
+    "M10-N01",
+    "M10-N02",
+    "M10-N03",
+    "M10-N04",
+    "M10-N05",
+    "M10-N06",
+    "M10-N07",
+    "M10-N08",
+    "M10-N09",
+    "M10-N10",
+    "M10-N11",
+    "M10-N12"
+  ],
+  "node_limit": 12,
+  "sha256": "6051ae6b3bd0503b1fc5b6b4cb6d2aad0708f1a84c48c658a0f28e808c99abc0",
+  "scope": "Topology and edge lock; exact SSOT payload files are bound by PLAN_MANIFEST.json",
+  "new_nodes_permitted": false
+}
