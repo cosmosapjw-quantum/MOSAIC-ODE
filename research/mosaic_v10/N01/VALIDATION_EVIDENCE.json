@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0.0",
+  "node_id": "M10-N01",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "recorded_at": "2026-12-14T12:40:00+09:00",
+  "base_commit": "4c3c969c9a00a9196c61ca1ef543f9ad62d1431f",
+  "environment": {
+    "os": "linux-x86_64",
+    "compiler": "GNU 13.3.0 (C11 / C++20 -Wall -Wextra -Wpedantic)",
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 3070 (sm_86, 8192 MiB)",
+    "cuda_toolkit": "13.5.79 (nvcc + NVRTC)",
+    "python": "3.12 (.venv)",
+    "libtorch": "2.15.0+cu132"
+  },
+  "red_green_proof": {
+    "red_command": ".venv/bin/pytest tests/test_n01_contracts_parity.py",
+    "red_result": "3 failed (AttributeError: module 'weaveode._native' has no attribute 'query_capabilities_v2' / 'moving_wrms_guard') prior to implementation",
+    "green_command": "./scripts/verify_preproduct.sh",
+    "green_result": "40 passed in 5.55s; CPU ctest 4/4 passed; CUDA+NVRTC+LibTorch ctest 5/5 passed"
+  },
+  "c9_independent_diff_review": {
+    "review_passes": 1,
+    "defects_found_and_fixed": [
+      {
+        "id": "C9-DEFECT-01",
+        "location": "tests/cpp/test_capabilities_and_units.cpp",
+        "issue": "Standard assert() compiled out under Release -DNDEBUG, silencing test assertions and emitting unused-variable warnings.",
+        "fix": "Replaced assert() with always-active runtime MOSAIC_CHECK(cond) macro; verified zero warnings and full assertion execution in both Release and Debug builds."
+      },
+      {
+        "id": "C9-DEFECT-02",
+        "location": "cpp/python_module.cpp",
+        "issue": "-Wcast-function-type warning when registering METH_VARARGS|METH_KEYWORDS handler py_query_capabilities_v2.",
+        "fix": "Cast via reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(py_query_capabilities_v2)); verified zero compiler warnings with -Wall -Wextra -Wpedantic."
+      },
+      {
+        "id": "C9-DEFECT-03",
+        "location": "cpp/capabilities.cpp",
+        "issue": "C ABI v2 functions lacked explicit range validation on raw enum integer fields passed across C boundaries.",
+        "fix": "Added strict enum bounds checks in mosaic_query_capabilities_v2 and mosaic_convert_residual_sign_v2 returning MOSAIC_INVALID_ARGUMENT / MOSAIC_REFUSAL_INVALID_OPTIONS, plus dedicated unit test coverage."
+      }
+    ]
+  },
+  "verification_matrix": [
+    {
+      "check": "Frozen SSOT snapshot immutability",
+      "command": "git diff docs/ssot/mosaic-v1.0-prod-20261214/",
+      "status": "PASSED",
+      "evidence": "Empty diff; all PLAN_MANIFEST.json SHA-256 digests unchanged"
+    },
+    {
+      "check": "Python regression + N01 FP64 parity + DAG SSOT tests",
+      "command": ".venv/bin/pytest -q",
+      "status": "PASSED",
+      "evidence": "40 passed in 5.55s; C++/Python moving WRMS guard agrees to < 1e-15 FP64"
+    },
+    {
+      "check": "Deterministic DAG renderer & validator (with 4 negative probes)",
+      "command": "python3 tools/render_mosaic_v10_plan.py --check && python3 tools/validate_mosaic_v10_plan.py --require-repo && python3 scripts/validate_harness.py",
+      "status": "PASSED",
+      "evidence": "VALID (12 nodes, 120 R, 120 C, 27 ports, 36 edges, 4 negative probes rejected); 22 harness files present"
+    },
+    {
+      "check": "CPU Release C11 + C++20 CTest (0 warnings, 0 heap allocs, 0 unauthorized callbacks)",
+      "command": "ctest --test-dir build-verify --output-on-failure && ./build-verify/weaveode_capabilities_units_test && ./build-verify/weaveode_c_api_v2_smoke",
+      "status": "PASSED",
+      "evidence": "4/4 passed; 'test_capabilities_and_units: ALL PASSED (0 heap allocs, 0 unauthorized callbacks)'; 'C11 API v2 smoke passed'"
+    },
+    {
+      "check": "CUDA 13.5 + NVRTC + LibTorch CTest (RTX 3070 sm_86)",
+      "command": "ctest --test-dir build-cuda-verify --output-on-failure",
+      "status": "PASSED",
+      "evidence": "5/5 passed including libtorch_bridge_smoke (cuda_verified=true)"
+    },
+    {
+      "check": "ASan + UBSan Debug C11/C++20 check",
+      "command": "cmake -S . -B /tmp/mosaic-n01-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' && cmake --build /tmp/mosaic-n01-asan --parallel && ctest --test-dir /tmp/mosaic-n01-asan --output-on-failure",
+      "status": "PASSED",
+      "evidence": "4/4 passed with 0 sanitizer findings"
+    }
+  ],
+  "acceptance_criteria": {
+    "N01-A1": {
+      "status": "PASSED",
+      "evidence": "mosaic_query_capabilities_v2 verified across nonstiff/stiff/oscillatory/mass-matrix/DAE/derivative-policy/out-of-range combinations with 0 user callbacks and 0 heap allocations in Release & Debug."
+    },
+    "N01-A2": {
+      "status": "PASSED",
+      "evidence": "GuardedSystemInvoker blocks unauthorized J/JVP/FD/df_dt under FORBIDDEN, PROVIDED_ONLY, and FUNCTION_ONLY with 0 callback entries and returns MOSAIC_PERMISSION_DENIED."
+    },
+    "N01-A3": {
+      "status": "PASSED",
+      "evidence": "K/U stage transforms (IDENTITY_K, SLOPE_SCALE_H, LOWER_TRI_GAMMA_INV), double-h contamination detection, projected vs physical residual sign separation, unique defect ledger, and moving WRMS guard B_guard + 0-scale/NaN rules match exact rational fixtures and Python FP64 reference (< 1e-15)."
+    },
+    "N01-A4": {
+      "status": "PASSED",
+      "evidence": "AttemptWorkTransaction preserves all callback/linear/GPU/LibTorch/NVRTC/online/fallback work on accept, reject, shadow discard, and failure; all legacy weaveode v1 C ABI and Python tests remain 100% passing."
+    }
+  },
+  "explicit_non_claims": [
+    "No solver-level GPU speedup is claimed in M10-N01 (deferred to M10-N11 matched-error AB/BA qualification).",
+    "No classical CPU integrator loops or custom CUDA numerical kernels were altered in M10-N01 (owned by M10-N02 and M10-N03).",
+    "DAE scope remains research-only and refused by default unless allow_research_dae != 0."
+  ]
+}

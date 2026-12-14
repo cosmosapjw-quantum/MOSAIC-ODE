@@ -35,7 +35,7 @@ if(WEAVEODE_ENABLE_CUDA)
     POSITION_INDEPENDENT_CODE ON)
 endif()
 
-add_library(weaveode_core STATIC cpp/core.cpp)
+add_library(weaveode_core STATIC cpp/core.cpp cpp/capabilities.cpp)
 target_include_directories(weaveode_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set_target_properties(weaveode_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(WEAVEODE_ENABLE_WARNINGS)
@@ -54,6 +54,27 @@ add_executable(weaveode_candidate_bundle_smoke tests/cpp/test_candidate_bundle.c
 target_link_libraries(weaveode_candidate_bundle_smoke PRIVATE weaveode_core)
 target_include_directories(weaveode_candidate_bundle_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_test(NAME candidate_bundle_smoke COMMAND weaveode_candidate_bundle_smoke)
+
+add_executable(weaveode_c_api_v2_smoke tests/c/test_c_api_v2.c)
+target_link_libraries(weaveode_c_api_v2_smoke PRIVATE weaveode_core)
+target_include_directories(weaveode_c_api_v2_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set_target_properties(weaveode_c_api_v2_smoke PROPERTIES
+  C_STANDARD 11
+  C_STANDARD_REQUIRED ON
+  C_EXTENSIONS OFF
+  LINKER_LANGUAGE CXX)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(weaveode_c_api_v2_smoke PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME c_api_v2_smoke COMMAND weaveode_c_api_v2_smoke)
+
+add_executable(weaveode_capabilities_units_test tests/cpp/test_capabilities_and_units.cpp)
+target_link_libraries(weaveode_capabilities_units_test PRIVATE weaveode_core)
+target_include_directories(weaveode_capabilities_units_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(weaveode_capabilities_units_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME capabilities_and_units COMMAND weaveode_capabilities_units_test)
 
 if(WEAVEODE_ENABLE_NVRTC)
   find_package(CUDAToolkit REQUIRED)

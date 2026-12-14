@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0",
+  "node_id": "M10-N01",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "execution_inputs": {
+    "base_commit": "4c3c969c9a00a9196c61ca1ef543f9ad62d1431f",
+    "bootstrap_parent_commit": "a799934c32cdb08d37eb2e335e98ce23f243b73e",
+    "toolchain": {
+      "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+      "gpu": "NVIDIA GeForce RTX 3070 (sm_86)",
+      "cuda": "13.5.79",
+      "libtorch": "2.15.0+cu132"
+    },
+    "resource_limits": {
+      "source_files_initial_max": 20,
+      "representation_fixtures_max": 10,
+      "numerical_benchmark_runs": 0,
+      "unit_test_wall_seconds_max": 60,
+      "unchanged_diagnostic_retries_max": 1
+    }
+  },
+  "capability_matrix_r2": [
+    {
+      "vigilode_origin": "GeneralOde::select + DerivativeFallback::Forbidden",
+      "mosaic_rule": "RHS-only explicit (DOPRI5/TSIT5) or declared Lawson; stiff regime refused upfront with MOSAIC_PERMISSION_DENIED before callbacks."
+    },
+    {
+      "vigilode_origin": "DerivativeFallback::ProvidedOnly + autonomous/time_derivative",
+      "mosaic_rule": "Requires explicit J/banded-J/JVP; non-autonomous Rosenbrock requires df/dt; FD calls strictly blocked with 0 RHS probes."
+    },
+    {
+      "vigilode_origin": "DerivativeFallback::AllowFiniteDifference",
+      "mosaic_rule": "Permits dense (dim <= max_dense_dimension) or banded FD Jacobian/time_deriv; every FD probe charged to fd_rhs_evals and rhs_evals."
+    },
+    {
+      "vigilode_origin": "AutomaticOdePolicy::replay_safe_callbacks + max_dense_dimension",
+      "mosaic_rule": "Shadow probing enabled only when replay_safe_callbacks != 0 and multiple route families are eligible; dense matrices capped at max_dense_dimension (default 64)."
+    },
+    {
+      "vigilode_origin": "Rodas5p::capabilities zero-callback refusal",
+      "mosaic_rule": "mosaic_query_capabilities_v2 executes with 0 user callbacks and 0 heap allocations."
+    },
+    {
+      "vigilode_origin": "SCIENTIFIC_CONTRACT scope boundary",
+      "mosaic_rule": "ODE identity mass is mainline; regular mass matrix requires allow_experimental_mass_matrix; DAE refused unless allow_research_dae (never production)."
+    }
+  ],
+  "finite_counterexamples_r6": [
+    {
+      "id": "CE-01-ZERO-SCALE-NONZERO-ERR",
+      "description": "atol=0, y0=0, y1_hat=0 produces s_hat=0 with e_hat=1e-12 != 0.",
+      "expected_verdict": "MOSAIC_GUARD_REJECT_ZERO_SCALE",
+      "expected_b_guard": "INFINITY"
+    },
+    {
+      "id": "CE-02-NONFINITE-INPUT",
+      "description": "NaN or Inf in y1_hat, e_hat, dy_bound, or de_bound.",
+      "expected_status": "MOSAIC_NUMERICAL_FAILURE or MOSAIC_INVALID_ARGUMENT",
+      "expected_verdict": "MOSAIC_GUARD_INVALID_INPUT"
+    },
+    {
+      "id": "CE-03-NONPOSITIVE-STEP",
+      "description": "h <= 0 in MOSAIC_STAGE_SLOPE_SCALE_H transform.",
+      "expected_status": "MOSAIC_INVALID_ARGUMENT"
+    },
+    {
+      "id": "CE-04-NONAUTONOMOUS-MISSING-DFDT",
+      "description": "Stiff non-autonomous problem under PROVIDED_ONLY with dense Jacobian but NULL time_derivative.",
+      "expected_behavior": "RODAS5P routes ineligible; falls back to BDF_VARIABLE_ORDER if explicit J present, or refuses if Rosenbrock-only required; missing time_derivative explicitly tracked."
+    },
+    {
+      "id": "CE-05-FORBIDDEN-FD-AND-FUNCTION-ONLY",
+      "description": "Attempting jacobian/jvp/FD evaluation under MOSAIC_DERIV_FORBIDDEN, PROVIDED_ONLY(FD), or MOSAIC_DERIV_MODE_FUNCTION_ONLY.",
+      "expected_status": "MOSAIC_PERMISSION_DENIED",
+      "expected_callback_entries": 0
+    },
+    {
+      "id": "CE-06-DOUBLE-H-K-STAGE-CONTAMINATION",
+      "description": "Multiplying already state-unit K-stages by h again introduces O(h) relative readout error (e.g., for y'=2, h=0.25, K=[0.5], true dy=0.5 vs double-h=0.125).",
+      "expected_detection": "mosaic_assemble_k_readout_v2 uses dimensionless weights without extra h; mismatch detected by rational fixture."
+    }
+  ],
+  "work_counters_conservation_r7": {
+    "invariant": "All attempted callback, linear, topology, EESS, homotopy, CUDA, LibTorch, NVRTC, online, and fallback work is conserved across accepted steps, rejected steps, discarded shadow probes, and fatal/partial stops.",
+    "transaction_rules": {
+      "commit_accepted": "dst += local; dst.accepted_steps += 1",
+      "abort_rejected": "dst += local; dst.rejected_steps += 1 (state rolled back, work retained)",
+      "abort_shadow_discarded": "dst += local; dst.shadow_probes_discarded += 1",
+      "abort_failure": "dst += local (partial accepted state preserved, work retained)"
+    },
+    "function_only_audit": "jacobian_evals == 0 && jvp_evals == 0 && time_deriv_evals == 0 && fd_rhs_evals == 0"
+  },
+  "source_bridge_c2": [
+    {"path": "include/weaveode/c_api.h", "role": "Legacy v1 C ABI preserved untouched"},
+    {"path": "include/weaveode/candidate_bundle.hpp", "role": "Host SoA CandidateBundle preserved untouched"},
+    {"path": "cpp/core.cpp", "role": "Existing v1 WRMS/BDF1/H0 primitives linked alongside cpp/capabilities.cpp"},
+    {"path": "cpp/python_module.cpp", "role": "Additive Python parity bindings moving_wrms_guard and query_capabilities_v2"},
+    {"path": "src/weaveode/contracts.py", "role": "Python reference tolerance_scale and wrms_norm for C7 FP64 parity"},
+    {"path": "src/weaveode/telemetry.py", "role": "Python WorkCounter lineage superseded by C ABI v2 mosaic_work_counters in native core"}
+  ],
+  "port_handoff_n01_r9": {
+    "core_abi_v2": {
+      "header": "include/mosaic_ode/c_api.h",
+      "implementation": "cpp/capabilities.cpp",
+      "consumers": ["M10-N02", "M10-N03"]
+    },
+    "capability_contract": {
+      "header": "include/mosaic_ode/capabilities.hpp",
+      "implementation": "cpp/capabilities.cpp",
+      "consumers": ["M10-N02"]
+    },
+    "work_telemetry_contract": {
+      "header": "include/mosaic_ode/telemetry.hpp",
+      "implementation": "cpp/capabilities.cpp",
+      "consumers": ["M10-N02", "M10-N03"]
+    }
+  }
+}

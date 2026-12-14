@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N01",
+  "title": "SSOT·표현·계측 접합 및 Polyalgorithmic C++20 코어 계약",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "closed_at": "2026-12-14T12:40:00+09:00",
+  "base_commit": "4c3c969c9a00a9196c61ca1ef543f9ad62d1431f",
+  "theory_freeze": {
+    "status": "FROZEN",
+    "steps_completed": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"],
+    "artifacts": [
+      "research/mosaic_v10/N01/REPRESENTATION_BRIDGE.md",
+      "research/mosaic_v10/N01/CONTRACTS_AND_COUNTEREXAMPLES.json"
+    ]
+  },
+  "coding_execution": {
+    "status": "COMPLETED",
+    "steps_completed": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"],
+    "artifacts": [
+      "include/mosaic_ode/c_api.h",
+      "include/mosaic_ode/telemetry.hpp",
+      "include/mosaic_ode/capabilities.hpp",
+      "cpp/capabilities.cpp",
+      "cpp/python_module.cpp",
+      "src/mosaic_ode/__init__.py",
+      "tests/c/test_c_api_v2.c",
+      "tests/cpp/test_capabilities_and_units.cpp",
+      "tests/test_n01_contracts_parity.py",
+      "research/mosaic_v10/N01/VALIDATION_EVIDENCE.json",
+      "research/mosaic_v10/N01/REPORT_KO.md"
+    ]
+  },
+  "produced_ports": [
+    {
+      "port": "core_abi_v2",
+      "status": "Verified",
+      "header": "include/mosaic_ode/c_api.h",
+      "consumers": ["M10-N02", "M10-N03"],
+      "evidence": "research/mosaic_v10/N01/VALIDATION_EVIDENCE.json"
+    },
+    {
+      "port": "capability_contract",
+      "status": "Verified",
+      "header": "include/mosaic_ode/capabilities.hpp",
+      "consumers": ["M10-N02"],
+      "evidence": "research/mosaic_v10/N01/VALIDATION_EVIDENCE.json"
+    },
+    {
+      "port": "work_telemetry_contract",
+      "status": "Verified",
+      "header": "include/mosaic_ode/telemetry.hpp",
+      "consumers": ["M10-N02", "M10-N03"],
+      "evidence": "research/mosaic_v10/N01/VALIDATION_EVIDENCE.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N01-A1": "PASSED",
+    "N01-A2": "PASSED",
+    "N01-A3": "PASSED",
+    "N01-A4": "PASSED"
+  },
+  "unlocked_nodes": ["M10-N02", "M10-N03"],
+  "next_node": "M10-N02",
+  "unverified_areas": [
+    "Solver-level CPU polyalgorithmic integration loops and persistent FSAL session bit-equivalence (owned by M10-N02).",
+    "CUDA DeviceArena allocation-free execution, NVRTC fused RHS+residual+WRMS kernel, and GPU-CPU <= 4 ULP parity (owned by M10-N03).",
+    "Solver-level GPU speedup claims (explicitly unclaimed until M10-N11 matched-error AB/BA qualification)."
+  ],
+  "deferred_ideas": []
+}
