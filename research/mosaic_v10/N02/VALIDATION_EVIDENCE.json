@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0.0",
+  "node_id": "M10-N02",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "recorded_at": "2026-12-14T14:20:00+09:00",
+  "base_commit": "5aeb262fa491dafbc331aacc19ee5d524537f893",
+  "environment": {
+    "os": "linux-x86_64",
+    "compiler": "GNU 13.3.0 (C11 / C++20 -Wall -Wextra -Wpedantic)",
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 3070 (sm_86, 8192 MiB)",
+    "cuda_toolkit": "13.5.79 (nvcc + NVRTC)",
+    "python": "3.12 (.venv)",
+    "libtorch": "2.15.0+cu132"
+  },
+  "red_green_proof": {
+    "red_command": ".venv/bin/pytest tests/test_n02_cpu_backbone_parity.py",
+    "red_result": "4 failed in 3.49s (AttributeError: module 'mosaic_ode' has no attribute 'estimate_cpu_work_ir' / 'solve_cpu_backbone')",
+    "green_command": "./scripts/verify_preproduct.sh",
+    "green_result": "44 passed; CPU ctest 5/5 passed (poly_cpu_backbone 0.01s); CUDA+NVRTC+LibTorch ctest 6/6 passed"
+  },
+  "c9_independent_diff_review": {
+    "review_passes": 1,
+    "defects_found_and_fixed": [
+      {
+        "id": "C9-N02-DEFECT-01",
+        "location": "cpp/integrators/rodas5p_causal.cpp",
+        "issue": "FD time_derivative and FD JVP probes under MOSAIC_DERIV_ALLOW_FD incremented rhs_evals via invoker.eval_rhs without charging fd_rhs_evals.",
+        "fix": "Incremented counters_.fd_rhs_evals += 1 on both FD probe paths."
+      },
+      {
+        "id": "C9-N02-DEFECT-02",
+        "location": "cpp/integrators/rodas5p_causal.cpp",
+        "issue": "step_fixed and solve_to_end unconditionally charged linear_factorizations += 1 even for the matrix-free spectral SeparableFft backend.",
+        "fix": "Guarded linear_factorizations += 1 with active_backend_ != Rodas5pBackend::SeparableFft."
+      },
+      {
+        "id": "C9-N02-DEFECT-03",
+        "location": "cpp/integrators/lawson_exp.cpp",
+        "issue": "Empty dead conditional block remained inside MagnusKrylovExpSolver::expm_action Arnoldi loop.",
+        "fix": "Removed dead conditional branch cleanly."
+      }
+    ]
+  },
+  "verification_matrix": [
+    {
+      "check": "Frozen SSOT snapshot immutability",
+      "command": "git diff docs/ssot/mosaic-v1.0-prod-20261214/",
+      "status": "PASSED",
+      "evidence": "Empty diff; all PLAN_MANIFEST.json SHA-256 digests unchanged"
+    },
+    {
+      "check": "C++20 CPU Polyalgorithmic Backbone Suite (Release, 0 warnings, 0 hot-loop heap allocs)",
+      "command": "cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_cpu_backbone --output-on-failure",
+      "status": "PASSED",
+      "evidence": "1/1 passed in 0.01s; all N02-A1..A4, WorkModelCpu, bit-equivalence, and 0 hot-loop heap allocs passed"
+    },
+    {
+      "check": "Python C extension + full pytest regression + N02 FP64 parity + DAG SSOT",
+      "command": "./scripts/verify_preproduct.sh",
+      "status": "PASSED",
+      "evidence": "44 passed; render --check clean; validate --require-repo VALID (4 negative probes); harness valid; CPU ctest 5/5; CUDA+NVRTC+LibTorch ctest 6/6"
+    },
+    {
+      "check": "ASan + UBSan Debug C11/C++20 verification",
+      "command": "cmake -S . -B /tmp/mosaic-n02-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' && cmake --build /tmp/mosaic-n02-asan --parallel && ctest --test-dir /tmp/mosaic-n02-asan --output-on-failure",
+      "status": "PASSED",
+      "evidence": "5/5 passed in 0.15s with 0 sanitizer findings"
+    }
+  ],
+  "acceptance_criteria": {
+    "N02-A1": {
+      "status": "PASSED",
+      "evidence": "DOPRI5=5.26, TSIT5=5.40, LawsonDopri5=5.29, Magnus4=4.00, RODAS5P (Dense/SparseSym/CausalMf/SeparableFft)=4.95..6.60, Nordsieck BDF2..5=1.96/2.95/3.97/4.98."
+    },
+    "N02-A2": {
+      "status": "PASSED",
+      "evidence": "Robertson (mass_err <= 1.33e-15, nonnegative), HIRES (diff 2.25e-7), Van der Pol mu=100,1000 (err <= 2.18e-6 vs SciPy Radau 1e-12), Oregonator [0,360] (rel_diff 2.45e-5, BDF auto demotions=12), Brusselator-1D n=64 Banded vs Dense (diff=0.00e+00)."
+    },
+    "N02-A3": {
+      "status": "PASSED",
+      "evidence": "0 hot-loop heap allocs across all 4 integrator families; DOPRI5/TSIT5 monolithic vs checkpointed + quota=3 yields bit-identical (memcmp==0); mutated SessionEpochs refused with 0 RHS calls."
+    },
+    "N02-A4": {
+      "status": "PASSED",
+      "evidence": "Mismatched Dirichlet SeparableFFT, non-lower-triangular RODAS5P A/C (1e-300), mismatched/negative-damping Lawson carrier, and unauthorized derivative policies (FORBIDDEN / missing J or df/dt) 100% refused."
+    }
+  },
+  "explicit_non_claims": [
+    "No GPU solver speedup is claimed in M10-N02 (CPU backbone node; CUDA DeviceArena & NVRTC are owned by M10-N03 and matched-error GPU qualification by M10-N11).",
+    "DAE index >= 2 initialization remains out of scope."
+  ]
+}

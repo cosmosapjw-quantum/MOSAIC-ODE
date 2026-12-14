@@ -2,7 +2,7 @@
 
 **활성 계획:** `MOSAIC-V10-PROD-20261214`, version `1.0.0`, 2026-12-14 Asia/Seoul.
 **Canonical branch:** `main` · **기준선 커밋:** `a799934c32cdb08d37eb2e335e98ce23f243b73e` (`0.2.0a0` integrated pre-product bootstrap).
-**현재 상태:** `NODE_EXECUTION_IN_PROGRESS` · **최근 완료 노드:** **`M10-N01`** (`achieved`, [REPORT_KO.md](research/mosaic_v10/N01/REPORT_KO.md)) · **다음 진입 노드:** **`M10-N02`** (`ready_nodes = ["M10-N02", "M10-N03"]`).
+**현재 상태:** `NODE_EXECUTION_IN_PROGRESS` · **최근 완료 노드:** **`M10-N02`** (`achieved`, [REPORT_KO.md](research/mosaic_v10/N02/REPORT_KO.md)) · **다음 진입 노드:** **`M10-N03`** (`ready_nodes = ["M10-N03"]`).
 
 이 계획은 `VigilODE`의 검증된 유한 비증식 DAG 거버넌스 및 Polyalgorithmic 라우팅·FRG 가드 규율을 계승하고, **LibTorch C++20/CUDA (`at::Tensor`, `torch::nn::Module`, `at::linalg`, `at::cuda::CUDAStream`, `at::cuda::CUDAGraph`) + 7대 Custom CUDA/NVRTC 커널 + 비대칭 3-스트림 CPU–GPU Cowork**로 고전 ODE 솔버의 병목을 극복하여 Production Release(`v1.0.0`)에 도달하는 고정 12-노드 연구개발계획이다.
 

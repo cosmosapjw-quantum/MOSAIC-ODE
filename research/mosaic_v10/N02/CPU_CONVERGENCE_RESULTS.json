@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0.0",
+  "node_id": "M10-N02",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "recorded_at": "2026-12-14T14:20:00+09:00",
+  "wall_time_seconds": 0.01,
+  "hot_loop_heap_allocs": 0,
+  "convergence_orders_n02_a1": {
+    "dopri5_smooth2d": {
+      "steps": [16, 32, 64],
+      "errors": [1.270e-8, 2.899e-10, 7.584e-12],
+      "observed_order": 5.2563,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "tsit5_smooth2d": {
+      "steps": [16, 32, 64],
+      "errors": [4.768e-9, 9.443e-11, 2.233e-12],
+      "observed_order": 5.4021,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "lawson_dopri5_oscillatory": {
+      "steps": [16, 32, 64],
+      "errors": [4.296e-6, 9.286e-8, 2.369e-9],
+      "observed_order": 5.2926,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "magnus4_noncommuting": {
+      "steps": [8, 16, 32],
+      "errors": [1.560e-6, 9.751e-8, 6.094e-9],
+      "observed_order": 4.0000,
+      "threshold": 3.85,
+      "status": "PASS"
+    },
+    "rodas5p_dense_kaps_classical": {
+      "steps": [16, 32, 64],
+      "errors": [1.344e-9, 4.466e-11, 1.444e-12],
+      "observed_order": 4.9509,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "rodas5p_sparse_sym_kaps_classical": {
+      "steps": [16, 32, 64],
+      "errors": [1.344e-9, 4.466e-11, 1.444e-12],
+      "observed_order": 4.9509,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "rodas5p_causal_mf_kaps_classical": {
+      "steps": [16, 32, 64],
+      "errors": [1.344e-9, 4.466e-11, 1.444e-12],
+      "observed_order": 4.9513,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "rodas5p_separable_fft_periodic_heat": {
+      "steps": [8, 16, 32],
+      "observed_order": 6.5979,
+      "threshold": 4.8,
+      "status": "PASS"
+    },
+    "nordsieck_bdf2_kaps": {
+      "steps": [20, 40, 80],
+      "errors": [3.232e-4, 8.516e-5, 2.181e-5],
+      "observed_order": 1.9649,
+      "threshold": 1.9,
+      "status": "PASS"
+    },
+    "nordsieck_bdf3_kaps": {
+      "steps": [20, 40, 80],
+      "errors": [1.383e-5, 1.863e-6, 2.410e-7],
+      "observed_order": 2.9508,
+      "threshold": 2.85,
+      "status": "PASS"
+    },
+    "nordsieck_bdf4_kaps": {
+      "steps": [20, 40, 80],
+      "errors": [8.007e-7, 5.203e-8, 3.310e-9],
+      "observed_order": 3.9742,
+      "threshold": 3.85,
+      "status": "PASS"
+    },
+    "nordsieck_bdf5_kaps": {
+      "steps": [20, 40, 80],
+      "errors": [5.594e-8, 1.801e-9, 5.706e-11],
+      "observed_order": 4.9805,
+      "threshold": 4.8,
+      "status": "PASS"
+    }
+  },
+  "stiff_benchmark_suite_n02_a2": {
+    "robertson_0_1000": {
+      "rodas5p_steps": 61,
+      "rodas5p_mass_err": 1.33e-15,
+      "bdf_steps": 215,
+      "bdf_mass_err": 4.44e-16,
+      "rodas5p_vs_bdf_diff": 5.82e-7,
+      "nonnegative": true,
+      "status": "PASS"
+    },
+    "hires_0_321_8122": {
+      "rodas5p_steps": 161,
+      "bdf_steps": 263,
+      "rodas5p_vs_bdf_diff": 2.25e-7,
+      "status": "PASS"
+    },
+    "van_der_pol_mu100_0_2": {
+      "reference": "SciPy Radau rtol=1e-12 atol=1e-14 [1.93935853, -0.70081506]",
+      "rodas5p_steps": 303,
+      "rodas5p_err": 3.42e-7,
+      "bdf_steps": 600,
+      "bdf_err": 5.68e-7,
+      "status": "PASS"
+    },
+    "van_der_pol_mu1000_0_2": {
+      "reference": "SciPy Radau rtol=1e-12 atol=1e-14 [1.76323454, -0.83568868]",
+      "rodas5p_steps": 428,
+      "rodas5p_err": 3.22e-7,
+      "bdf_steps": 796,
+      "bdf_err": 2.18e-6,
+      "status": "PASS"
+    },
+    "oregonator_0_360": {
+      "rodas5p_steps": 928,
+      "bdf_steps": 1332,
+      "bdf_order_demotions": 12,
+      "rel_diff": 2.45e-5,
+      "status": "PASS"
+    },
+    "brusselator_1d_n64_banded_vs_dense": {
+      "steps": 91,
+      "banded_vs_dense_diff": 0.0,
+      "status": "PASS"
+    }
+  },
+  "persistent_session_and_zero_alloc_n02_a3": {
+    "dopri5_monolithic_vs_checkpoint_yield3_bit_identical": true,
+    "tsit5_monolithic_vs_checkpoint_yield3_bit_identical": true,
+    "epoch_mutation_refused_zero_callbacks": true,
+    "hot_loop_heap_allocs_across_all_4_families": 0
+  },
+  "negative_refusals_n02_a4": {
+    "mismatched_dirichlet_separable_fft_refused": true,
+    "mismatched_separable_fft_protected_fallback_counted": true,
+    "non_lower_triangular_rodas5p_tableau_refused": true,
+    "mismatched_lawson_carrier_and_negative_damping_refused": true,
+    "unauthorized_derivative_policies_refused_zero_callbacks": true
+  }
+}

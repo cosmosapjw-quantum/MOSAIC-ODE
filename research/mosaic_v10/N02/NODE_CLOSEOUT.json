@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N02",
+  "title": "CPU Polyalgorithmic 백본 포트폴리오 및 영구 세션 스위처",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "closed_at": "2026-12-14T14:20:00+09:00",
+  "base_commit": "5aeb262fa491dafbc331aacc19ee5d524537f893",
+  "theory_freeze": {
+    "status": "FROZEN",
+    "steps_completed": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"],
+    "artifacts": [
+      "research/mosaic_v10/N02/POLY_PORTFOLIO_THEORY.md",
+      "research/mosaic_v10/N02/WORK_MODEL_CPU_SPEC.json"
+    ]
+  },
+  "coding_execution": {
+    "status": "COMPLETED",
+    "steps_completed": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"],
+    "artifacts": [
+      "include/mosaic_ode/work_model.hpp",
+      "include/mosaic_ode/poly_backbone.hpp",
+      "cpp/routing/work_model.cpp",
+      "cpp/integrators/dopri5_session.cpp",
+      "cpp/integrators/lawson_exp.cpp",
+      "cpp/integrators/rodas5p_causal.cpp",
+      "cpp/integrators/bdf_nordsieck.cpp",
+      "cpp/python_module.cpp",
+      "src/mosaic_ode/__init__.py",
+      "tests/cpp/test_poly_cpu_backbone.cpp",
+      "tests/test_n02_cpu_backbone_parity.py",
+      "research/mosaic_v10/N02/CPU_CONVERGENCE_RESULTS.json",
+      "research/mosaic_v10/N02/VALIDATION_EVIDENCE.json",
+      "research/mosaic_v10/N02/REPORT_KO.md"
+    ]
+  },
+  "produced_ports": [
+    {
+      "port": "cpu_poly_backbone",
+      "status": "Verified",
+      "header": "include/mosaic_ode/poly_backbone.hpp",
+      "consumers": ["M10-N04", "M10-N05", "M10-N07"],
+      "evidence": "research/mosaic_v10/N02/CPU_CONVERGENCE_RESULTS.json"
+    },
+    {
+      "port": "persistent_session_api",
+      "status": "Verified",
+      "header": "include/mosaic_ode/poly_backbone.hpp",
+      "consumers": ["M10-N04"],
+      "evidence": "research/mosaic_v10/N02/CPU_CONVERGENCE_RESULTS.json"
+    },
+    {
+      "port": "work_model_cpu",
+      "status": "Verified",
+      "header": "include/mosaic_ode/work_model.hpp",
+      "consumers": ["M10-N04"],
+      "evidence": "research/mosaic_v10/N02/VALIDATION_EVIDENCE.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N02-A1": "PASSED",
+    "N02-A2": "PASSED",
+    "N02-A3": "PASSED",
+    "N02-A4": "PASSED"
+  },
+  "next_node": "M10-N03",
+  "unverified_areas": [
+    "CUDA DeviceArena allocation-free execution, NVRTC fused RHS+residual+WRMS kernel, and GPU-CPU <= 4 ULP parity (owned by M10-N03).",
+    "Asymmetric CPU-GPU cowork scheduling and non-blocking shadow probing (owned by M10-N04, awaiting M10-N03).",
+    "Solver-level GPU speedup claims (explicitly unclaimed until M10-N11 matched-error AB/BA qualification)."
+  ],
+  "deferred_ideas": []
+}

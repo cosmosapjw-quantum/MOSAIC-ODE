@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "node_id": "M10-N02",
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "execution_inputs": {
+    "base_commit": "5aeb262fa491dafbc331aacc19ee5d524537f893",
+    "consumed_ports": {
+      "core_abi_v2": "include/mosaic_ode/c_api.h",
+      "capability_contract": "include/mosaic_ode/capabilities.hpp",
+      "work_telemetry_contract": "include/mosaic_ode/telemetry.hpp"
+    },
+    "resource_limits": {
+      "native_run_wall_seconds_max": 120,
+      "memory_gib_max": 4,
+      "max_steps_per_case": 100000,
+      "numerical_threads": 1,
+      "unchanged_diagnostic_retries_max": 1
+    }
+  },
+  "work_model_v2_spec_r7": {
+    "origin": "/home/cosmosapjw/vigilode/crates/vigilode/src/work_model.rs",
+    "denominator": 65536,
+    "arithmetic_type": "checked unsigned __int128 (Horner evaluation)",
+    "overflow_free_dim_guarantee": "n <= 10^9 without 128-bit overflow; extreme n returns std::nullopt",
+    "rhs_cost_tiers_ir": {
+      "Cheap": 50,
+      "Moderate": 500,
+      "Expensive": 5000
+    },
+    "frozen_weights_p_n": {
+      "linear_solves": [6553600, 65536, 0, 0],
+      "linear_iterations": [655360, 131072, 0, 0],
+      "orthogonalization_inner_products": [0, 131072, 0, 0],
+      "orthogonalization_vector_updates": [0, 131072, 0, 0],
+      "direct_factorizations": [0, 0, 0, 43691],
+      "direct_solve_calls": [0, 0, 131072, 0],
+      "phi_krylov_vectors": [0, 131072, 0, 0],
+      "phi_projected_exponentials": [6553600, 0, 0, 0],
+      "preconditioner_apps": [0, 131072, 0, 0]
+    },
+    "callback_units_formula": "jacobian_evals * dim + rhs_evals + jvp_evals + time_deriv_evals (FD probes are already charged in rhs_evals and NOT in jacobian_evals, preventing double-counting)"
+  },
+  "source_map_c2": [
+    {"source": "src/weaveode/integrators.py", "target": "cpp/integrators/dopri5_session.cpp", "role": "DOPRI5 baseline parity reference"},
+    {"source": "src/weaveode/nonlinear.py", "target": "cpp/integrators/bdf_nordsieck.cpp", "role": "Damped Newton semantics and derivative telemetry"},
+    {"source": "vigilode/crates/rodas5p-core/src/coefficients.rs", "target": "cpp/integrators/rodas5p_causal.cpp", "role": "Frozen RODAS5P 8-stage snapshot SHA-256 211255f6125b648c6955833c3da537d9c031ec78168b2918563c29fa88c8bce6"},
+    {"source": "vigilode/crates/rodas5p-integrators/src/quotient_flow.rs", "target": "cpp/integrators/lawson_exp.cpp", "role": "DampedRotationFlow and subnormal-safe Lawson-DOPRI5"},
+    {"source": "vigilode/crates/vigilode/src/work_model.rs", "target": "cpp/routing/work_model.cpp", "role": "WorkModel v2 fixed-point (2^16) polynomial Ir model"}
+  ],
+  "port_handoff_n02_r9": {
+    "cpu_poly_backbone": {
+      "header": "include/mosaic_ode/poly_backbone.hpp",
+      "sources": [
+        "cpp/integrators/dopri5_session.cpp",
+        "cpp/integrators/lawson_exp.cpp",
+        "cpp/integrators/rodas5p_causal.cpp",
+        "cpp/integrators/bdf_nordsieck.cpp"
+      ],
+      "consumers": ["M10-N04", "M10-N05", "M10-N07"]
+    },
+    "persistent_session_api": {
+      "header": "include/mosaic_ode/poly_backbone.hpp",
+      "sources": ["cpp/integrators/dopri5_session.cpp"],
+      "consumers": ["M10-N04"]
+    },
+    "work_model_cpu": {
+      "header": "include/mosaic_ode/work_model.hpp",
+      "sources": ["cpp/routing/work_model.cpp"],
+      "consumers": ["M10-N04"]
+    }
+  }
+}

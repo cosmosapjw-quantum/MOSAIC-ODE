@@ -35,7 +35,14 @@ if(WEAVEODE_ENABLE_CUDA)
     POSITION_INDEPENDENT_CODE ON)
 endif()
 
-add_library(weaveode_core STATIC cpp/core.cpp cpp/capabilities.cpp)
+add_library(weaveode_core STATIC
+  cpp/core.cpp
+  cpp/capabilities.cpp
+  cpp/routing/work_model.cpp
+  cpp/integrators/dopri5_session.cpp
+  cpp/integrators/lawson_exp.cpp
+  cpp/integrators/rodas5p_causal.cpp
+  cpp/integrators/bdf_nordsieck.cpp)
 target_include_directories(weaveode_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set_target_properties(weaveode_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(WEAVEODE_ENABLE_WARNINGS)
@@ -75,6 +82,14 @@ if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(weaveode_capabilities_units_test PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME capabilities_and_units COMMAND weaveode_capabilities_units_test)
+
+add_executable(weaveode_poly_cpu_backbone_test tests/cpp/test_poly_cpu_backbone.cpp)
+target_link_libraries(weaveode_poly_cpu_backbone_test PRIVATE weaveode_core)
+target_include_directories(weaveode_poly_cpu_backbone_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(weaveode_poly_cpu_backbone_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME poly_cpu_backbone COMMAND weaveode_poly_cpu_backbone_test)
 
 if(WEAVEODE_ENABLE_NVRTC)
   find_package(CUDAToolkit REQUIRED)

@@ -16,7 +16,7 @@
   "manifest": "docs/ssot/mosaic-v1.0-prod-20261214/PLAN_MANIFEST.json",
   "execution_state": "research/mosaic_v10/EXECUTION_STATE.json",
   "baseline_commit": "a799934c32cdb08d37eb2e335e98ce23f243b73e",
-  "next_node": "M10-N02",
-  "last_completed_node": "M10-N01",
+  "next_node": "M10-N03",
+  "last_completed_node": "M10-N02",
   "automatic_next_versions": 0
 }
