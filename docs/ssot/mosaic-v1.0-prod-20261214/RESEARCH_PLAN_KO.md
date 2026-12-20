@@ -2,6 +2,8 @@
 
 문서 버전 **1.0.0**, 기준일 **2026-12-14 Asia/Seoul**, 활성 계획 ID **`MOSAIC-V10-PROD-20261214`**.
 기준선 커밋: `a799934c32cdb08d37eb2e335e98ce23f243b73e` (`0.2.0a0` integrated pre-product bootstrap).
+계획 보강일 **2026-12-20** · 개발 기준 `e7ae318` · 다음 착수 [M10-N03](../../../research/mosaic_v10/N03/START_KO.md)
+
 검증 워크스테이션: `AMD Ryzen 9 5900X` (12C/24T) + `NVIDIA GeForce RTX 3070` (`sm_86`, 8 GiB) + `CUDA 13.5` (`nvcc` V13.5.79, `NVRTC`) + `LibTorch 2.15.0+cu132`.
 
 ---
@@ -12,13 +14,13 @@
 초기값 문제 $\dot{y} = f(t, y; \theta), \; y(t_0) = y_0 \in \mathbb{R}^n$의 프로덕션 수치 적분에서 기존 접근들은 다음 한계를 반복한다.
 
 1. **단일-알고리즘 및 순차 CPU 솔버의 병목:**
-   - 강성 한계주기(`oregonator`)에서 다단계 BDF 계열(`Netlib DVODE`)이 `ISTATE -1` 스텝 언더플로로 실패하거나 거친 허용오차(`CVODE_BDF`)에서 불안정 붕괴를 보인다(`VigilODE` 교차 벤치마크 실측).
-   - 강성 전환과 고주파 진동을 구분하지 못한 단순 작업량 기반 전환은 `VigilODE` 초기 스위처에서 고속 진동 문제에 대해 `JVP` 암시적 경로로 오라우팅되어 최대 **32배 속도 저하**를 일으켰다.
+   - 강성 한계주기에서는 반복 거절·스텝 축소와 선형계 풀이 비용을 함께 봐야 한다. Oregonator로 완주 여부와 실패 원인을 대조한다.
+   - 고주파 진동의 많은 명시적 스텝을 강성의 증거로 간주하면 고비용 암시적 경로를 고를 수 있다. VigilODE의 `crates/vigilode/SWITCHING.md`는 동일 오차 상한에서 JVP 폴백이 DOPRI5보다 약 32배 느렸던 사례를 보고한다. 이 사례를 N04 회귀 입력으로 삼는다. MOSAIC-ODE에서의 비용은 다시 측정한다.
    - 암시적 단계의 $O(n^3)$ 밀집 LU 분해, 순차 `GMRES`의 반복 `JVP`·직교화 내적, 접힘 분기($H_x$ 특이) 및 특이 끝점에서의 국소 Newton 정체는 CPU 코어 수 증가만으로 해소되지 않는다.
 2. **SciML 및 단순 외부-배치 GPU 솔버의 실패:**
    - 스칼라 손실이나 ML 신뢰도로 스텝을 수락하면 이산 원 방정식 잔차와 보존량·분기 연속성이 훼손된다.
-   - 사전학습(pretrained) 가중치에 의존하면 신규 IVP에서 일반화가 붕괴한다.
-   - GPU를 외부 다중-IVP 배치에만 사용하면 **단일 IVP**에서는 커널 런치(~5–10 $\mu\text{s}$), 호스트-디바이스 메모리 핑퐁, Python 콜백 오버헤드 때문에 CPU 직접 풀이보다 훨씬 느려진다(`FAILURE_LOG.md`의 Integrated V0 스칼라 `y' = y^2` 부정 결과).
+   - 사전학습 데이터와 분포가 다른 IVP에서도 출발할 수 있도록 첫 제안을 0으로 둔다.
+   - 단일 IVP에서는 내부 후보가 충분한 작업을 공유해야 GPU 시작·전송 비용을 회수할 수 있다. [V0 기록](../../../harness/FAILURE_LOG.md)의 쉬운 스칼라 BDF1은 통합 경로의 추상 작업량이 더 컸다. GPU 실행 시간은 N11에서 별도로 측정한다.
 
 ### 1.2 `MOSAIC-ODE`의 핵심 직관과 목표
 `MOSAIC-ODE`의 목표는 "모든 모듈이 새 알고리즘"이라는 주장이 아니라, **성숙한 고전 다중 알고리즘(Polyalgorithmic Backbone)** 위에 **잔차 우선 다중 범위(`STEP/WINDOW/FULL`)**, **위상 인식 축소 `EESS`**, **다중 레인 호모토피**, **LibTorch C++ 현-IVP 콜드스타트 온라인 학습**, 그리고 **단일-IVP 내부 투기적 CPU–GPU Cowork**를 결합해 실제 상호작용 이득을 창출하는 것이다.
@@ -36,7 +38,22 @@ $$
 
 ---
 
-## 2. `VigilODE` 참조 Polyalgorithmic 수학 자산 이식
+## 2. VigilODE에서 가져올 구조와 검증 경계
+
+참조 원본은 VigilODE 커밋 `472004029d72fbf2b9d6fd2f0ff73c1b5ec2ea7a`의 Git 객체로 고정한다. 비교 바이너리는 실제 소스와 빌드 옵션을 별도 기록한다. 아래 경로는 VigilODE 루트 기준이다. A1–A3 정책은 연구 후보이며 MOSAIC-ODE의 기본 정책 채택에는 별도 실험이 필요하다.
+
+| 참조 | MOSAIC-ODE에서 사용할 원리 | 독립 검증 |
+|---|---|---|
+| `crates/vigilode/src/{capabilities,registry,unified/router}.rs` | 실행 가능 경로와 문제 선언을 먼저 검사하고 실제 드라이버만 노출 | N01 사전 질의 콜백 0, N04 미구현 경로 거절 |
+| `crates/vigilode/src/{session,switching}.rs` | 확정 상태에서만 전환하고 세션 세대·누적 시도 예산 유지 | 구간 분할·전환·롤백 비교, 늦은 결과 폐기 |
+| `crates/vigilode/src/{work_model,routing_a1,routing_a2,routing_a3}.rs` | 정수 작업량과 연구용 비용 구간·기권 규칙을 분리 | N02 정수 일치, N04 시간 보정과 기권 비용 실측 |
+| `crates/vigilode/src/lawson.rs` | 선언한 감쇠·회전 흐름과 나머지 RHS 분리 | 회전 연산자 이중 적용 거절, 위상 오차 및 무허가 미분 0 |
+| `fixtures/rodas5p_coefficients_snapshot.json`, `crates/rodas5p-integrators/src/frg_guard.rs` | 고정 계수와 이동 스케일 판정 | N02 계수 출처와 N05 순차해 대조, 별도 국소오차 검사 |
+| `crates/vigilode-bench/src/{model,pde_models/gray_scott,pde_models/allen_cahn}.rs` | 반응·확산 모델 및 초기값 | N11 경계·격자·RHS 대조 후 시간 측정 |
+
+계수 JSON의 SHA-256은 `211255f6125b648c6955833c3da537d9c031ec78168b2918563c29fa88c8bce6`이다. VigilODE의 `research/adapter_switcher_economy_20261026/ANALYSIS_KO.md`에서 회전 문제의 폐기된 시험 시도는 169회에서 15회로 감소했다. 이 관찰을 바탕으로 N04에서는 채택·거절·폐기 작업을 분리하고 같은 오차에서 전체 비용이 감소하는지 시험한다.
+
+### 2.1 수치 계약
 
 `VigilODE`의 검증된 다중 알고리즘·대수 축약·오차 가드 체계를 C++20/CUDA/LibTorch 코어에 통합한다.
 
@@ -56,7 +73,7 @@ $$
    $$
    p(z) = \frac{q(1) - q(z)}{q(1)(1 - z)}, \qquad (I - B) p(B) = I - D, \qquad D = \frac{q(B)}{q(1)}, \qquad x_{k+1} = x_k + p(B) r_k
    $$
-   를 적용하여 $\|D\| \le \eta < 1$ 구간에서 $O(\log(1/\varepsilon))$ 수축 전처리로 $O(n^3)$ 분해와 긴 Krylov 직교화를 절감한다.
+   를 적용하여 $\|D\| \le \eta < 1$ 구간에서 $O(\log(1/\varepsilon))$ 수축 전처리로 $O(n^3)$ 분해와 긴 Krylov 직교화를 줄일 수 있는지 측정한다.
 4. **FRG 이동 WRMS 스케일 오염 가드 (`VigilODE` v0.3 N03–N04):**
    $$
    s_j = \mathrm{atol}_j + \mathrm{rtol}\max(|y_{0,j}|, |y_{1,j}|), \qquad \kappa_s = \max_j \frac{|s_{*,j} - \widehat{s}_j|}{\widehat{s}_j} < 1, \qquad B_{\mathrm{guard}} = \frac{\rho + \kappa_s \widehat{\epsilon}}{1 - \kappa_s}
@@ -67,19 +84,19 @@ $$
 
 ## 3. 비대칭 3-스트림 CPU–GPU Cowork 병목 돌파 모델
 
-`VigilODE`의 고정소수점($2^{16}$) `WorkModel v2` 차원 다항식 $P(n) = a_0 + a_1 n + a_2 n^2 + a_3 n^3$ (`Ir` 단위)을 GPU 지연·전송·상각 JIT 모델로 확장한 **`WorkModel-Cowork`** 교차 조건:
-$$
-T_{\mathrm{CPU}}(n, C_f, m) \;>\; T_{\mathrm{GPU}}(n, K, W, C_f) + T_{\mathrm{launch}} + T_{\mathrm{H2D/D2H}} + T_{\mathrm{sync}} + T_{\mathrm{JIT\_amort}}
-$$
+CPU는 비강성에 DOPRI5·TSIT5, 선언된 진동 구조에 Lawson·Magnus, 강성에 RODAS5P·BDF를 검토한다. 구조·도함수 권한·드라이버 지원을 먼저 확인한다. GPU 사용 여부와 수치 적분기 선택은 각각 결정한다.
 
-- **소규모 $n$·저비용 RHS 기권(Abstention):** 위 교차 부등식이 신뢰 구간 전체에서 성립하지 않으면(`Track A1–A3` interval-dominance abstention) GPU를 기권하고 CPU 무할당 패스트레인이 지연 0으로 전진한다.
-- **무정지 섀도우 프로빙 (`spec_stream`):** CPU가 확정 세션을 전진시키는 동안 GPU `spec_stream`이 비동기로 강성 스펙트럼 비율·감쇠회전 적합 잔차·경쟁 `RouteId` 단기 시험을 수행하여 전환 정지와 진동 오라우팅을 제거한다.
-- **인과적 동시 스테이지 전파의 GPU 역전 (`VigilODE` 명제 C2 / 식 C5):**
-  CPU에서는 $b \lceil 7/p \rceil C_f + b C_{\mathrm{sync}} < 7 C_f$ 조건이 좁으나, GPU SM($p \gg 7KW$)에서는 7개 인과 스테이지 $\times$ $K$ 후보 $\times$ $W$ 윈도우 슬롯의 비선형 나머지를 단일 `NVRTC` 융합 커널로 병렬 평가해 벽시계 시간 역전을 실현한다.
+1. N02의 정수 작업량을 교정한 시간으로 변환한다. 같은 출력 구간에서 CPU 확정 경로와 협업 경로의 종료 시간 범위를 예측한다. 협업 경로에는 초기화·JIT·전송·큐 대기·실행·동기화·전환·실패 복귀를 넣고 중첩 구간은 한 번만 센다. 첫 IVP는 다음 호출의 캐시 이득을 선반영하지 않는다.
+2. 소차원 저비용 문제는 GPU 초기화 전에 기권한다. 재생 가능성이 선언된 경우에만 `spec_stream`에서 최대 16번 대안을 시험한다. 명시적 스텝 수 증가만으로 강성을 판단하지 않는다. 겹치는 비용 구간이나 준비되지 않은 결과는 현 경로 유지로 처리한다.
+3. 정상 전환은 대안 비용 상한이 현재 경로 하한의 80% 이하이고, 확정 윈도우 2개 이상 유지 및 전환 후 4개 유예를 만족할 때만 허용한다. 수치 실패 시 마지막 확정 상태에서 즉시 안전 경로로 복귀한다. 폴백에도 남은 시도·시간 예산을 적용한다.
+4. N05는 8개 스테이지 중 첫 스테이지 이후의 인과 갱신을 여러 후보와 윈도우 슬롯에 펼친다. 최대 7회 스윕과 순차 대입의 FP64 결과를 대조하고, 늘어난 총 RHS 비용보다 줄어든 대기가 큰지 측정한다.
+
 - **CPU 기호/분기 통제 + GPU 공유 선형화/다중 경로 + 비동기 `learn_stream` 온라인 적응:**
   CPU는 CPR 희소 색칠·기호 LU·분기 차수 감사·결정론적 폴백을 통제하고, GPU는 대량 후보 평가·위상 클러스터링·공유 선형화 Block-GMRES·병렬 의사 호장 호모토피·비동기 LibTorch C++ 온라인 학습을 수행한다.
 
 ---
+
+[SUNDIALS의 GPU 실행 모델](https://sundials.readthedocs.io/en/latest/sundials/GPU_link.html)을 참고해 상태 소유자와 전송 경계를 명시한다. [CUDA Graph 조건부 노드](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/cuda-graphs.html)의 장치 측 반복은 N10에서 고정 주소와 반복 상한이 검증된 경로에만 적용한다.
 
 ## 4. LibTorch-First C++20/CUDA + 7대 Custom CUDA Kernel 설계
 
@@ -107,4 +124,4 @@ $$
 - 워밍업 후 CPU/GPU 핫루프 동적 메모리 할당 **`0`회**.
 - 동일 달성 오차(`1e-4 / 1e-6 / 1e-8`, `max(E+d)/min(E-d) <= 1.25`) 15 AB/BA 교대 블록 기준:
   - 소차원 비강성 구간: CPU 패스트레인 기권으로 퇴행 없음(오버헤드 $\le 5\%$), 고속 진동 오라우팅 `0`건.
-  - 중·고차원 강성·진동·분기 타깃 코호트: 전체 오버헤드(NVRTC JIT·H2D/D2H·런치·동기화·LibTorch·온라인 적응·폴백)를 포함해 단일 순차 CPU 기준선 대비 유의미한 벽시계 시간 단축 또는 강건성 우위 입증(미달 시 임계값 하향 없이 정직한 `SCOPED_RC / HOLD` 판정).
+  - [첫 단일 IVP 순가속 판정](VALIDATION_PROTOCOL.md#cold-single-ivp)은 필수다. 반응·확산 3종 전체의 95% 신뢰구간 하한이 1을 넘고, 각 문제군 기하평균도 1 이상이어야 한다. 초기화와 JIT를 포함한다. 강건성 개선과 warm 성능은 별도로 보고한다.

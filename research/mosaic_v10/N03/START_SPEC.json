@@ -1,0 +1,37 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N03",
+  "status": "PLANNING_ONLY",
+  "source_commit": "e7ae3187f7021e6b0a394e4f9dfd737ebd8da80e",
+  "input_ports": ["core_abi_v2", "work_telemetry_contract"],
+  "resource_limits": {
+    "device_pool_gib_max": 2.0,
+    "candidates_max": 256,
+    "state_dimension_max": 4096,
+    "test_wall_seconds_max": 60,
+    "unchanged_diagnostic_retries_max": 1
+  },
+  "source_map": [
+    {"existing": "cpp/core.cpp", "task": "Check weaveode_vector_bdf1_scores_from_rhs against an independent high-precision reference before GPU parity."},
+    {"existing": "cuda/candidate_bundle.cuh", "task": "Keep the packed candidate-major contract and add a separate strided device view."},
+    {"existing": "cuda/vector_candidate_score.cu", "task": "Use the unfused path as a control for the new fused_rhs_residual.cu kernel."},
+    {"existing": "cuda/runtime_rhs_nvrtc.cpp", "task": "Reuse compile_to_ptx under a restricted expression IR and a keyed module cache."},
+    {"existing": "include/mosaic_ode/telemetry.hpp", "task": "Reuse attempt accounting and collect device allocation counts outside the stable ABI."},
+    {"existing": "tests/cpp/test_libtorch_bridge.cpp", "task": "Extend the pointer and stream checks in a dedicated GPU test that requires device execution."},
+    {"existing": "CMakeLists.txt", "task": "Register arena_nvrtc_parity when CUDA, NVRTC and LibTorch are all enabled. Keep the CPU build independent."}
+  ],
+  "score_fixture_defaults": {"previous": 0, "rhs": 0, "h": 1, "dimension": 1, "count": 1},
+  "score_fixtures": [
+    {"id": "ordinary", "candidate": 1, "atol": 1, "rtol": 1, "expected": "finite", "score": 0.5},
+    {"id": "scale_overflow", "candidate": 1e308, "atol": 1e308, "rtol": 1, "expected": "reject"},
+    {"id": "zero_scale", "candidate": 0, "atol": 0, "rtol": 1, "expected": "reject"},
+    {"id": "score_overflow", "candidate": 1e308, "atol": 1, "rtol": 0, "expected": "finite_or_numerical_failure", "score_if_finite": 1e308},
+    {"id": "underflow_square", "candidate": 1e-200, "atol": 1, "rtol": 0, "expected": "finite", "score": 1e-200}
+  ],
+  "layout_fixtures": [
+    {"count": 3, "dimension": 5, "row_stride": 8, "inactive": [1]},
+    {"count": 33, "dimension": 257, "row_stride": 64, "inactive": [0, 32]},
+    {"count": 256, "dimension": 4096, "row_stride": 256, "inactive": []}
+  ],
+  "parity_ulp_max": 4
+}

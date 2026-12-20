@@ -4,7 +4,11 @@
 **Canonical branch:** `main` · **기준선 커밋:** `a799934c32cdb08d37eb2e335e98ce23f243b73e` (`0.2.0a0` integrated pre-product bootstrap).
 **현재 상태:** `NODE_EXECUTION_IN_PROGRESS` · **최근 완료 노드:** **`M10-N02`** (`achieved`, [REPORT_KO.md](research/mosaic_v10/N02/REPORT_KO.md)) · **다음 진입 노드:** **`M10-N03`** (`ready_nodes = ["M10-N03"]`).
 
-이 계획은 `VigilODE`의 검증된 유한 비증식 DAG 거버넌스 및 Polyalgorithmic 라우팅·FRG 가드 규율을 계승하고, **LibTorch C++20/CUDA (`at::Tensor`, `torch::nn::Module`, `at::linalg`, `at::cuda::CUDAStream`, `at::cuda::CUDAGraph`) + 7대 Custom CUDA/NVRTC 커널 + 비대칭 3-스트림 CPU–GPU Cowork**로 고전 ODE 솔버의 병목을 극복하여 Production Release(`v1.0.0`)에 도달하는 고정 12-노드 연구개발계획이다.
+**2026-12-20 계획 보강** · [N03 착수 명세](research/mosaic_v10/N03/START_KO.md)와 [코드 대응표·입력·실행 한도](research/mosaic_v10/N03/START_SPEC.json)는 준비 자료다. N03의 연구·구현·검증 결과는 실행 후 원장에 기록한다.
+
+**출시 필수 조건** · [첫 단일 IVP의 순가속](docs/ssot/mosaic-v1.0-prod-20261214/VALIDATION_PROTOCOL.md#cold-single-ivp)을 초기화와 JIT까지 포함해 검증한다. Brusselator·Gray–Scott·Allen–Cahn 12개 셀의 CPU 단독 대비 전체 속도비 95% 신뢰구간 하한이 1을 초과하고 각 문제군 기하평균이 1 이상이어야 한다. 현재 GPU 성능은 미검증이다.
+
+이 계획은 `VigilODE`의 검증된 유한 비증식 DAG 거버넌스 및 Polyalgorithmic 라우팅·FRG 가드 규율을 계승하고, **LibTorch C++20/CUDA (`at::Tensor`, `torch::nn::Module`, `at::linalg`, `at::cuda::CUDAStream`, `at::cuda::CUDAGraph`) + 7개 분야의 Custom CUDA/NVRTC 커널 + 비대칭 3-스트림 CPU–GPU Cowork**로 고전 ODE 솔버의 병목을 극복하여 Production Release(`v1.0.0`)에 도달하는 고정 12-노드 연구개발계획이다.
 
 | 목적 | 정본 경로 |
 |---|---|

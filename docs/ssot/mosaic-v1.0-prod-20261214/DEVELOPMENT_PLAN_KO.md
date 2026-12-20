@@ -414,7 +414,7 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 
 | port | 의미 |
 |---|---|
-| `device_arena_runtime` | LibTorch c10::cuda 영구 SoA 슬랩, 3-스트림(commit/spec/learn) 및 제로-카피 CandidateBundleDevice 뷰 |
+| `device_arena_runtime` | LibTorch 영구 SoA 슬랩, commit/spec/learn 스트림 및 제로카피 StridedCandidateView |
 | `nvrtc_fused_residual` | SHA-256 디스크 PTX 캐시 기반 NVRTC ODE 식 컴파일러 및 단일 패스 융합 RHS+잔차+WRMS 커널 |
 | `fp64_parity_gate` | CPU 참조 대 GPU 융합 커널 FP64 <= 4 ULP 패리티 및 비유한/0-스케일 차단 검증 게이트 |
 
@@ -438,6 +438,9 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 - cuda/runtime_rhs_nvrtc.cpp
 - CMakeLists.txt
 - tests/cpp/test_libtorch_bridge.cpp
+- cpp/core.cpp
+- include/mosaic_ode/telemetry.hpp
+- research/mosaic_v10/N03/START_SPEC.json
 
 ### 신규 파일 위치 — proposed
 
@@ -451,9 +454,9 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 ### 인터페이스·계산식 — proposed
 
 - DeviceArena: commit_stream/spec_stream/learn_stream (at::cuda::CUDAStream) + 사전 할당된 SoA torch::Tensor 슬랩.
-- DeviceArena::device_view(count, dim) -> CandidateBundleDevice (zero-copy data_ptr<double>()).
+- DeviceArena::device_view(count, dim) -> stride가 명시된 비소유 SoA 뷰. 기존 CandidateBundleDevice의 후보 우선 인덱싱과 분리하고 경계에서만 변환한다.
 - NvrtcRhsCache::compile_or_load(expr_ir, arch) -> CUfunction (SHA-256 디스크 PTX 캐시, 컴파일 시간 계측).
-- nvrtc_fused_rhs_residual_wrms_kernel: 인라인 RHS + STEP/WINDOW 잔차 + 이동 WRMS Warp-Shuffle(__shfl_down_sync) 감축.
+- nvrtc_fused_rhs_residual_wrms_kernel: STEP BDF1 잔차·이동 스케일·안정적 FP64 감축. WINDOW 조합은 같은 인자를 소비하는 N05가 담당한다.
 
 ### 수용 기준
 
@@ -463,6 +466,7 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 | N03-A2 | NVRTC 융합 커널의 FP64 잔차 및 WRMS 점수가 CPU 참조(weaveode_vector_bdf1_scores_from_rhs) 대비 <= 4 ULP 이내 일치한다. | Robertson/Van der Pol/선형 시스템 다차원 패리티 테스트 |
 | N03-A3 | NVRTC SHA-256 디스크 캐시의 콜드 컴파일/웜 캐시 히트 및 소스 변경 시 캐시 무효화가 정확히 동작하고 시간이 WorkCounters에 기록된다. | 캐시 히트·무효화·타이밍 단위 테스트 |
 | N03-A4 | compute-sanitizer --tool memcheck 및 racecheck에서 오류 0건이며, NaN/Inf/0-스케일 입력을 안전하게 차단한다. | compute-sanitizer 실실행 및 부정 입력 테스트 |
+| N03-A5 | 활성 후보의 비유한 스케일과 점수를 성공으로 반환하지 않는다. 비정방·부분 활성 SoA에서 잔차와 점수가 후보별로 정확히 대응한다. | START_SPEC.json 고정밀 대조, 패딩·마스크 보호값 및 스트림 간 재사용 검사 |
 
 ### 실패·복구
 
@@ -470,7 +474,7 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 |---|---|---|
 | `gpu_runtime` | LibTorch CUDA 스트림과 커스텀 커널 스트림 간 동기화 누락으로 레이스가 발생한다. | c10::cuda::CUDAStreamGuard와 cudaEventRecord/StreamWaitEvent를 명시적 경계로 강제한다. |
 | `gpu_runtime` | NVRTC 컴파일 실패 또는 드라이버 PTX 버전 불일치가 발생한다. | 컴파일 로그를 WorkCounters/오류 객체에 보존하고 CPU 백본(N02)으로 무손실 폴백한다. |
-| `numerical` | GPU Warp-Shuffle 합산 순서로 인해 극단 조건수에서 CPU 대비 ULP 차이가 확대된다. | FP64 Kahan/정규화 스케일링과 명시적 ULP/상대오차 허용 경계를 검증한다. |
+| `numerical` | GPU Warp-Shuffle 합산 순서로 인해 극단 조건수에서 CPU 대비 ULP 차이가 확대된다. | 정규화 제곱합, 보상 합산과 연산 순서를 점검하고 독립 고정밀 기준으로 재검증한다. 4 ULP 초과 시 포트 승격을 보류한다. |
 | `environment` | GPU 없는 CI 환경에서 빌드가 깨진다. | WEAVEODE_ENABLE_CUDA/LIBTORCH를 선택 옵션으로 유지하고 CPU-only 패스 회귀를 보존한다. |
 
 **Fallback:** CUDA 디바이스 부재, NVRTC 미지원 콜백, 또는 디바이스 메모리 부족 시 M10-N02 CPU 경로로 자동 무손실 폴백한다.
@@ -495,11 +499,11 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 
 각 항목은 향후 수행할 유한 과업이며 현재 완료 체크가 아니다.
 
-- [ ] **R1.** SoA 레이아웃([dim][cand]) 메모리 코얼레싱 및 RTX 3070(sm_86) 공유 메모리 뱅크 충돌 부재 조건을 분석한다. 산출: `CUDA_ARENA_DESIGN.md: layout`
+- [ ] **R1.** 후보 우선 기존 뷰와 차원 우선 SoA의 stride·최대 용량·마스크 불변식을 정의하고 스레드 배치별 연속 접근과 감축 비용을 비교한다. 산출: `CUDA_ARENA_DESIGN.md: layout`
 - [ ] **R2.** LibTorch c10::cuda::CUDACachingAllocator와 커스텀 커널 포인터 수명·스트림 동기화 불변식을 정식화한다. 산출: `CUDA_ARENA_DESIGN.md: libtorch interop`
-- [ ] **R3.** NVRTC 제한 ODE 수식 IR(산술·초등함수·조건 없는 순수 표현 + 전진 AD JVP 생성) 문법을 고정한다. 산출: `NVRTC_IR_SPEC.md`
+- [ ] **R3.** 제한 ODE 수식 IR 문법과 허용 연산을 고정한다. AD JVP는 별도 권한이 명시된 경우만 허용하고 FUNCTION_ONLY·Forbidden·미제공 ProvidedOnly에서는 생성·실행을 금지한다. 산출: `NVRTC_IR_SPEC.md`
 - [ ] **R4.** SHA-256 PTX 캐시 키(수식 IR + 아키텍처 + 정밀도 + ABI 버전) 무효화 완전성을 검증한다. 산출: `NVRTC_IR_SPEC.md: cache key`
-- [ ] **R5.** FP64 Warp-Shuffle WRMS 감축의 반올림 오차 상계(<= 4 ULP)와 0-스케일/비유한 전파 규칙을 유도한다. 산출: `FP64_PARITY_THEORY.md`
+- [ ] **R5.** 스케일·감축 오버플로 반례와 고정밀 기준값을 먼저 고정한다. FP64 잔차와 WRMS 각각 4 ULP 이내인지 입력 범위별로 검증한다. 산출: `FP64_PARITY_THEORY.md`
 - [ ] **R6.** 핀드 호스트 스테이징과 3-스트림 이벤트 의존 그래프에서 교착(deadlock) 부재를 증명한다. 산출: `CUDA_ARENA_DESIGN.md: stream graph`
 - [ ] **R7.** 단일 런치·H2D/D2H·NVRTC 콜드/웜 비용의 계측 분해식을 WorkCounters에 매핑한다. 산출: `GPU_OVERHEAD_MODEL.md`
 - [ ] **R8.** 비지원 콜백 및 디바이스 OOM 시 CPU 참조 경로로의 안전한 폴백 계약을 확정한다. 산출: `CUDA_ARENA_DESIGN.md: fallback`
@@ -510,11 +514,11 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 
 각 항목은 향후 수행할 유한 과업이며 현재 완료 체크가 아니다.
 
-- [ ] **C1.** 로컬 CUDA 13.5 + LibTorch 2.15 환경에서 패리티·무할당 RED 테스트를 작성한다. 산출: `EXECUTION_INPUTS.json`
+- [ ] **C1.** START_SPEC.json의 스케일·제곱합 넘침 및 제곱 언더플로 세 건을 기존 CPU 함수에서 RED로 재현하고, 신규 GPU 패리티·stride·무할당 테스트의 초기 실패를 기록한다. 산출: `EXECUTION_INPUTS.json`
 - [ ] **C2.** 기존 cuda/*.cu 파일과 test_libtorch_bridge.cpp를 신규 DeviceArena 구조로 매핑한다. 산출: `SOURCE_MAP_N03.json`
 - [ ] **C3.** 선형·Robertson·Van der Pol·극단 스케일/NaN CPU-GPU 패리티 픽스처를 정의한다. 산출: `PARITY_FIXTURES_N03.json`
 - [ ] **C4.** RTX 3070 2 GiB 풀 캡과 compute-sanitizer 실행 절차를 RUN.json에 고정한다. 산출: `RUN.json`
-- [ ] **C5.** libtorch_runtime.hpp, device_arena.cu, nvrtc_cache.cpp, fused_rhs_residual.cu를 구현한다. 산출: `cuda/fused_rhs_residual.cu`
+- [ ] **C5.** CPU 기준의 비유한 스케일 및 감축 결함부터 수정하고 DeviceArena, 제한 IR, PTX 캐시와 융합 커널을 단계별로 구현한다. 산출: `cuda/fused_rhs_residual.cu`
 - [ ] **C6.** test_arena_nvrtc_parity.cu를 빌드·실행해 <= 4 ULP 패리티와 에폭 내 0-할당을 검증한다. 산출: `ctest_cuda_n03.log`
 - [ ] **C7.** compute-sanitizer(memcheck, racecheck) 실실행으로 메모리·스트림 레이스 0건을 확인한다. 산출: `sanitizer_n03.log`
 - [ ] **C8.** NVRTC 콜드/웜 캐시 히트율·시간 및 미지원 콜백 CPU 폴백을 계측 검증한다. 산출: `nvrtc_cache_n03.json`
@@ -526,20 +530,26 @@ cmake --build build-verify --parallel && ctest --test-dir build-verify -R poly_c
 단계: `post_C6`. 기대 판정: CUDA + NVRTC + LibTorch 패리티 테스트 100% 통과
 
 ```bash
-ctest --test-dir build-cuda-verify --output-on-failure
+ctest --test-dir build-cuda-verify -R arena_nvrtc_parity --no-tests=error --timeout 60 --output-on-failure
 ```
 
-단계: `post_C7`. 기대 판정: compute-sanitizer memcheck/racecheck 오류 0건
+단계: `post_C7`. 기대 판정: memcheck 실기 오류 0건
 
 ```bash
-compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_arena_nvrtc_parity
+timeout 60s compute-sanitizer --tool memcheck --error-exitcode 1 ./build-cuda-verify/weaveode_arena_nvrtc_parity
+```
+
+단계: `post_C7`. 기대 판정: racecheck 실기 오류 0건
+
+```bash
+timeout 60s compute-sanitizer --tool racecheck --error-exitcode 1 ./build-cuda-verify/weaveode_arena_nvrtc_parity
 ```
 
 ---
 
 ## M10-N04 — 비대칭 CPU–GPU Cowork 스케줄러 및 무정지 섀도우 프로빙
 
-**목표:** WorkModel v2를 확장한 WorkModel-Cowork 교차 모델과 구간 우위 기권(A1–A3)으로 소차원 저비용 구간에서 CPU 패스트레인을 보호하고, CPU 주행과 병렬로 GPU spec_stream에서 무정지 섀도우 프로빙(강성 스펙트럼·감쇠회전 적합·경쟁 RouteId 시험)을 실행해 VigilODE의 고속 진동 32배 오라우팅과 전환 정지 병목을 근본적으로 극복한다.
+**목표:** CPU 영구 세션을 유지하면서 GPU spec_stream에서 대안 적분기를 시험한다. VigilODE의 구간 우위 기권과 확정 상태 전환을 재사용해 고주파 오라우팅과 전환 대기 비용을 줄이고, 첫 IVP의 초기화·JIT 비용까지 회수 가능한 경우만 GPU로 보낸다.
 
 **계획 상태:** `planned` · 실행/수치 결과: `NOT_RUN` · 결과 판정: 미정.
 
@@ -599,7 +609,8 @@ compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_arena_nvrtc_parit
 
 - CoworkScheduler::evaluate_crossover(dim, rhs_ir, K, W, telemetry) -> { CPU_FAST_LANE, ASYNC_SHADOW_PROBE, GPU_INTERNAL_SPEC }.
 - ShadowProbeLauncher: 핀드 스냅샷을 spec_stream으로 비동기 복사 후 강성 비·감쇠회전 결함·단기 대안 Route 시험.
-- HysteresisPolicy: 최소 확정 윈도우 수, 전환 쿨다운, 구간 우위 임계값(<= 0.8x 예측 비용) 기반 무진동 전환.
+- HysteresisPolicy: 대안 비용 상한 <= 현 경로 비용 하한 × 0.8, 최소 확정 윈도우 2개, 전환 후 유예 4개. 비용 구간이 겹치면 현 경로 유지.
+- shadow_regime_probe_kernel: 허가된 수식과 재생 가능한 스냅샷만 시험한다. 세션·상태 세대가 지난 결과는 폐기하고 모든 시험 비용을 합산한다.
 
 ### 수용 기준
 
@@ -642,7 +653,7 @@ compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_arena_nvrtc_parit
 각 항목은 향후 수행할 유한 과업이며 현재 완료 체크가 아니다.
 
 - [ ] **R1.** WorkModel-Cowork 교차 부등식 T_CPU(n,C_f,m) > T_GPU(n,K,W,C_f) + T_launch + T_xfer + T_sync + T_JIT를 정식화한다. 산출: `COWORK_COST_MODEL.md`
-- [ ] **R2.** VigilODE Track A1–A3 구간 우위 기권(interval-dominance abstention) 규칙을 CPU-GPU 선택에 확장한다. 산출: `COWORK_COST_MODEL.md: abstention`
+- [ ] **R2.** VigilODE A1–A3 기권 정책을 평가한다. CPU Ir를 보정한 시간과 GPU 비용을 같은 단위로 비교하며 첫 IVP에 미래 호출의 JIT 상각을 적용하지 않는다. 산출: `COWORK_COST_MODEL.md: abstention`
 - [ ] **R3.** 강성(음의 실수축 고유값)과 고주파 진동(허수축 지배 고유값)을 분리하는 저비용 섀도우 진단량을 유도한다. 산출: `REGIME_DISCRIMINATOR.md`
 - [ ] **R4.** 히스테리시스 전환 상태 기계의 유한 전환 상계와 채터링 부재 조건을 증명한다. 산출: `HYSTERESIS_FSM.md`
 - [ ] **R5.** 더블 버퍼 핀드 스냅샷과 cudaEventQuery 기반 무정지 비동기 프로빙의 데이터 일관성을 증명한다. 산출: `ASYNC_SHADOW_PROTOCOL.md`
@@ -662,7 +673,7 @@ compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_arena_nvrtc_parit
 - [ ] **C4.** 프로브 예산 캡(16 시도) 및 단일 섀도우 스트림 제약을 RUN.json에 고정한다. 산출: `RUN.json`
 - [ ] **C5.** cowork_scheduler.cpp, shadow_probe.cpp, cuda/shadow_regime_probe.cu를 구현한다. 산출: `cpp/cowork/cowork_scheduler.cpp`
 - [ ] **C6.** test_cowork_switcher.cpp를 빌드·실행해 기권·무정지 전환·비용 계수 정확성을 검증한다. 산출: `ctest_n04.log`
-- [ ] **C7.** 고주파 진동 오라우팅 0건 및 Van der Pol 강성 전환 구간 오차/시간 프로파일을 측정한다. 산출: `cowork_profile_n04.json`
+- [ ] **C7.** 진동·강성 전환과 늦게 도착한 프로브를 재현하고 비재생 콜백의 추가 호출 0회, 전환 전후 오차·상태·폐기 비용을 검증한다. 산출: `cowork_profile_n04.json`
 - [ ] **C8.** compute-sanitizer racecheck 및 CPU-only 폴백 회귀를 검증한다. 산출: `sanitizer_n04.log`
 - [ ] **C9.** 단일 독립 동시성·수치 리뷰 후 지적 결함만 수정·재검증한다. 산출: `C9_REVIEW.md`
 - [ ] **C10.** N04 출력 포트 2종을 EXECUTION_STATE.json에 기록하고 종결한다. 산출: `NODE_CLOSEOUT.json`
@@ -718,6 +729,7 @@ compute-sanitizer --tool racecheck ./build-cuda-verify/weaveode_cowork_switcher_
 - W=1 윈도우 방정식은 순차 STEP 이산 방정식과 수학적으로 항등이며 FP64에서 동일 근을 복원한다.
 - FULL 범위는 기본값이 아니며 명시적 opt-in 및 메모리/비용 게이트 통과 시(W <= 64)에만 활성화한다.
 - 인과적 동시 스테이지 전파는 정확한 산술에서 최대 7회 갱신에 수렴하되, FP64 구현은 매 스윕 원 잔차 검사로 조기 종료한다.
+- 같은 h·같은 시작 상태에서 순차, 인과 스윕, W=1/2/4/8을 비교한다. 정체 시 마지막 확정 상태에서 STEP으로 복귀하며 폐기한 스윕 비용도 집계한다.
 
 ### 범위 밖 목표
 
@@ -864,6 +876,7 @@ compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_window_causal_tes
 - EESS는 절대 비제약 전체 궤적을 샘플링하지 않으며 2–4D 분기/소프트 축소 좌표 xi=(a,b,theta_H,m)에서만 작동한다.
 - 위상(H0/H1/병합 프로파일)은 관측·예산 배분·공유 선형화 그룹화에만 관여하며 스텝 수락을 인증하지 않는다.
 - 지속 호몰로지는 호모토피 동치를 함의하지 않으며, 선언된 잔차 잡음 모형 없이는 일반화-베이즈/Gibbs 용어를 사용한다.
+- 동일 후보와 난수 시드에서 위상 스케줄링 유무만 변경한다. 대표점 보존율과 경로 예산 변화를 기록하고 거절 주입 후 세대·라벨·난수 상태까지 복원한다.
 
 ### 범위 밖 목표
 
@@ -1008,6 +1021,7 @@ compute-sanitizer --tool racecheck ./build-cuda-verify/weaveode_gpu_topology_ees
 - 단순 접힘(특이 H_x, 정칙 [H_x, H_lambda])과 진성 특이 끝점(가역 좌표 변환으로 수리 불가)은 엄격히 분리 처리한다.
 - FUNCTION_ONLY 레인은 축소 분기 민감 공간에 한정되며 J=0, JVP=0, FD_J=0 텔레메트리를 강제한다.
 - 일반 고전 보정(damped Newton/JFNK/Broyden/Anderson)을 먼저 시도하고 정체/분기 애매성 시에만 호모토피로 에스컬레이션한다.
+- 동일 시작점에서 정칙·단순 접힘·특이 끝점의 경로 수, 누락·중복 분기 및 방향 반전을 별도로 센다. 경로 성공만으로 ODE 스텝을 수락하지 않는다.
 
 ### 범위 밖 목표
 
@@ -1154,6 +1168,7 @@ compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_homotopy_lanes_te
 - 공유 선형화 재사용은 VigilODE 식 (C14) 결함 ||I - M(theta)P_0|| < 1 조건이 만족되거나 잔차가 수축할 때만 허용되며, 현재 잔차 평가는 항상 현재 연산자 M(theta)로 수행한다.
 - 다항식 몫 전처리는 선언되거나 검증된 저차 관계 q(B) 및 q(1) 분모 여유 검사를 통과해야만 활성화한다.
 - 블록 Krylov는 K개 독립 Krylov 대비 동일 잔차 허용오차에서 실제 JVP 횟수 또는 벽시계 시간 비교를 의무화한다.
+- 그룹별 동일 RHS 집합으로 독립 GMRES, 공유 기저, 블록, 몫 전처리를 비교한다. 실제 JVP 벡터 수와 배치 런치 수를 구분하고 선형화가 어긋나면 그룹을 분할한다.
 
 ### 범위 밖 목표
 
@@ -1301,6 +1316,7 @@ compute-sanitizer --tool memcheck ./build-cuda-verify/weaveode_block_krylov_quot
 - 사전학습 가중치는 0바이트(필수 없음)이며, 새로운 IVP는 항상 중립/영(zero) 출력 상태로 콜드스타트한다.
 - 온라인 학습 갱신은 트랜잭션으로 실행되며 비유한값 또는 국소 목적함수 악화 시 디바이스 스냅샷(Tensor::copy_)으로 원자적 롤백한다.
 - FP32/TF32는 제안·전처리기·온라인 학습에만 허용되며, 단 한 번도 FP64 원 방정식 인증 게이트를 우회할 수 없다.
+- 동일 IVP에서 학습 비활성·활성의 갱신 대기와 폐기 비용을 비교한다. 거절·NaN·오래된 세대 주입 후 파라미터와 옵티마이저 상태까지 복원한다.
 
 ### 범위 밖 목표
 
@@ -1450,6 +1466,7 @@ compute-sanitizer --tool racecheck ./build-cuda-verify/weaveode_online_fp64_gate
 - 그래프 캡처는 고정 DeviceArena 주소 및 안정화된 커널 시그니처 위에서만 수행하며 그래프 내부 동적 할당은 0회다.
 - 조건부 루프(WHILE)는 유한 상한(max_inner_epochs <= 16)으로 반드시 종료하며 호스트-디바이스 교착을 허용하지 않는다.
 - 그래프 인스턴스화(capture/instantiate) 시간은 WorkCounters에 기록하고 총벽시계 비용에 포함한다.
+- 동일 확정 상태에서 그래프와 비그래프 스트림을 대조한다. 최초 캡처·인스턴스화 시간, 재사용 시간, 런치 수를 분리하고 차원 변경 시 주소 재사용 오류를 검사한다.
 
 ### 범위 밖 목표
 
@@ -1559,7 +1576,7 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 
 ## M10-N11 — 다인자 상호작용 절제(B,W,E,T,H,M,G,A) 및 G0-MOSAIC 공정 벤치마크 자격 검증
 
-**목표:** SCIENTIFIC_CONTRACT.md 필수 다인자 상호작용 절제(B, B+T+E, B+T+H, B+E+H, B+W+M, B+G+E+T+H, B+G+E+T+H+M+W, A)와 외부 생산급 솔버(SUNDIALS CVODE, SciPy/Hairer RADAU5/DOP853, Diffsol, VigilODE) 대비 동일 달성 오차(1e-4/1e-6/1e-8, 15 AB/BA 블록) 공정 자격 캠페인을 실행해 v1.0 기본 활성 정책을 과학적으로 확정한다.
+**목표:** SCIENTIFIC_CONTRACT.md 필수 다인자 상호작용 절제(B, B+T+E, B+T+H, B+E+H, B+W+M, B+G+E+T+H, B+G+E+T+H+M+W, A)와 외부 생산급 솔버(SUNDIALS CVODE, SciPy/Hairer RADAU5/DOP853, Diffsol, VigilODE) 대비 동일 달성 오차(1e-4/1e-6/1e-8, 15 AB/BA 블록) 공정 자격 캠페인을 실행해 v1.0 기본 활성 정책을 과학적으로 확정한다. VALIDATION_PROTOCOL.md §4의 사전 지정 단일 IVP 12개 셀에서 첫 실행 순가속을 판정한다.
 
 **계획 상태:** `planned` · 실행/수치 결과: `NOT_RUN` · 결과 판정: 미정.
 
@@ -1582,7 +1599,7 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 | port | 의미 |
 |---|---|
 | `interaction_ablation_ledger` | 모듈 B,W,E,T,H,M,G,A 팩토리얼 상호작용 로그-비용 및 전체 비용 분해 원장 |
-| `g0_mosaic_qualification_report` | 동일 달성 오차 AB/BA 외부 대조 및 G0-MOSAIC 자격 판정 보고서 |
+| `g0_mosaic_qualification_report` | 첫 단일 IVP 12개 셀의 CPU 단독 대 협업 판정, 별도 warm·외부 솔버 대조 및 G0-MOSAIC 자격 보고서 |
 
 ### 가정·적용 범위
 
@@ -1613,8 +1630,8 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 ### 인터페이스·계산식 — proposed
 
 - InteractionAblationRunner: B, B+T+E, B+T+H, B+E+H, B+W+M, B+G+E+T+H, B+G+E+T+H+M+W, B+A+G+... 조합 자동 계측.
-- PairedABBABenchmark: 3 warmups + 15 alternating AB/BA blocks + 10,000 bootstrap CI (seed=20261214).
-- G0MosaicEvaluator: 관측 차수 >= 4.8, 허위 수락 0.0, 핫루프 할당 0, 동일 오차 속도비/강건성 종합 판정.
+- PairedABBABenchmark: cold는 워밍업 없이 새 프로세스, warm은 워밍업 3회 후 각각 15 AB/BA 쌍과 부트스트랩 10,000회(seed=20261214).
+- G0MosaicEvaluator: 기존 수치·무할당·오라우팅 게이트와 cold_single_ivp 요건의 논리곱. warm·외부 비교·강건성은 별도 보고한다.
 
 ### 수용 기준
 
@@ -1624,13 +1641,14 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 | N11-A2 | 외부 솔버(CVODE/RADAU5/Diffsol/VigilODE 중 가용 비교군) 대비 1e-4/1e-6/1e-8 엄격 매칭 쌍 15 AB/BA 블록 결과가 cold/warm 분리 산출된다. | 교차 솔버 원시 JSON 및 부트스트랩 CI 검증 |
 | N11-A3 | 전체 캠페인에서 허위 수락 0건, 소차원 비강성 퇴행 없음, 고속 진동 오라우팅 0건이 확인된다. | 전수 계약 감사 스크립트 통과 |
 | N11-A4 | 불리한 결과·미매칭 케이스가 누락 없이 보존되고, 상호작용 증거에 기반한 v1.0 기본 활성/opt-in 모듈 정책이 확정된다. | 독립 리뷰 및 FAILURE_LOG 동기화 확인 |
+| N11-A5 | cold_single_ivp 필수 12개 셀 모두 엄격 매칭, 전체 기하평균 속도비 95% 신뢰구간 하한 > 1, 세 문제군 각각 기하평균 >= 1. | 독립 프로세스, 초기화·JIT 포함 15쌍씩, 블록 부트스트랩 10,000회. 누락·미매칭·시간 초과는 정식 출시 불가. |
 
 ### 실패·복구
 
 | 분류 | 조건 | 반환/수정 |
 |---|---|---|
-| `numerical` | 특정 문제에서 엄격 매칭 오차 비(<= 1.25)를 달성하지 못한다. | 해당 행을 unmatched로 명시 보존하고 속도비 집계에서 제외한다. |
-| `environment` | 일부 외부 비교 솔버 바이너리(예: Diffsol/CVODE)가 호스트에 미설치되어 있다. | 가용 비교군(SciPy RADAU5/DOP853/BDF, VigilODE 등)을 실실행하고 미설치 팔은 Unavailable로 명시한다. |
+| `numerical` | 특정 문제에서 엄격 매칭 오차 비(<= 1.25)를 달성하지 못한다. | 미매칭 행과 원자료를 보존한다. 주 평가 셀이면 G0 미달로 판정하고 남은 부분집합을 전체 속도비로 사용하지 않는다. |
+| `environment` | 일부 외부 비교 솔버 바이너리(예: Diffsol/CVODE)가 호스트에 미설치되어 있다. | 가용 비교군(SciPy Radau/DOP853/BDF, VigilODE 등)을 실실행하고 미설치 팔은 Unavailable로 명시한다. |
 | `numerical` | 특정 모듈(예: EESS/온라인)이 모든 상호작용 조합에서도 순비용을 악화시킨다. | 사전 제거 대신 상호작용 원장에 부정 결과를 기록하고 기본값에서 opt-in으로 격하한다. |
 | `gpu_runtime` | 장시간 캠페인 중 GPU 열 스로틀링 또는 타이밍 편차가 발생한다. | 교대 AB/BA 블록과 부트스트랩 95% 신뢰구간 및 클럭/온도 메타데이터를 함께 보고한다. |
 
@@ -1660,9 +1678,9 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 
 - [ ] **R1.** 모듈 B,W,E,T,H,M,G,A의 팩토리얼 상호작용 실험 설계 및 로그-비용 상호작용 지표 해석 규칙을 고정한다. 산출: `ABLATION_DESIGN.md`
 - [ ] **R2.** 동일 달성 오차 매칭 조건(E+d<=tau, d<=tau/100, max(E+d)/min(E-d)<=1.25) 및 참조해 검증 규약을 확정한다. 산출: `MATCHED_ERROR_SPEC.md`
-- [ ] **R3.** 훈련/교정 코호트와 동결 확인 코호트를 분리해 holdout 누수 0을 보장한다. 산출: `COHORT_SPLIT.json`
+- [ ] **R3.** cold_single_ivp의 4개 문제·차원 조합과 정확도 3개를 확인용으로 잠근다. 교정용 입력·튜닝 이력과 분리하고 확인 결과를 재튜닝에 사용하지 않는다. 산출: `COHORT_SPLIT.json`
 - [ ] **R4.** cold(JIT+초기화 포함) 대 warm 및 plain timing 대 계측 실행 분리 규약을 고정한다. 산출: `TIMING_PROTOCOL.md`
-- [ ] **R5.** 15 AB/BA 교대 블록 및 10,000회 부트스트랩 신뢰구간 통계 절차를 정의한다. 산출: `STATS_PROTOCOL.md`
+- [ ] **R5.** 셀별 15개 AB/BA 쌍의 로그 시간비와 동일 가중 기하평균을 계산한다. 셀 안에서 쌍 단위 복원추출 10,000회로 95% 구간을 계산한다. 산출: `STATS_PROTOCOL.md`
 - [ ] **R6.** G0-MOSAIC 통과 / qualified_limited / refuted_within_scope 판정 결정 트리를 고정한다. 산출: `G0_DECISION_TREE.md`
 - [ ] **R7.** 부정 결과 보존 및 약한 단독 모듈의 상호작용 기반 기본값/opt-in 승강 규칙을 정의한다. 산출: `MODULE_PRUNING_POLICY.md`
 - [ ] **R8.** 외부 비교 솔버(CVODE, RADAU5, DOP853, Diffsol, VigilODE) 가용성 및 동일 조건 대조 계약을 정리한다. 산출: `EXTERNAL_COMPARATORS.json`
@@ -1678,9 +1696,9 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 - [ ] **C3.** 호스트 툴체인·GPU 클럭·외부 비교 솔버 버전과 리소스 캡을 RUN.json에 고정한다. 산출: `RUN.json`
 - [ ] **C4.** 훈련/교정 코호트에서 오차-전용 허용오차 교정을 수행하고 파라미터를 동결한다. 산출: `CALIBRATION_FREEZE.json`
 - [ ] **C5.** 필수 상호작용 조합(B ~ B+G+E+T+H+M+W, A) 팩토리얼 실험을 실행하고 원시 로그를 저장한다. 산출: `INTERACTION_LEDGER.json`
-- [ ] **C6.** 동결 확인 코호트에서 외부 솔버 대비 15 AB/BA 블록 공정 캠페인을 cold/warm 분리 실행한다. 산출: `CROSS_SOLVER_RAW.json`
-- [ ] **C7.** 허위 수락 0건, 핫루프 할당 0건, 고속 진동 무오라우팅 및 부정 결과 누락 0건을 감사한다. 산출: `AUDIT_N11.json`
-- [ ] **C8.** 상호작용 근거에 따라 v1.0 기본 활성 모듈 및 opt-in 모듈 정책을 확정하고 FAILURE_LOG를 갱신한다. 산출: `DEFAULT_POLICY_V1.json`
+- [ ] **C6.** 주 평가 CPU 단독과 협업 첫 실행을 독립 프로세스로 대조한다. warm과 외부 솔버 비교도 별도 실행하고 미완주 행까지 남긴다. 산출: `CROSS_SOLVER_RAW.json`
+- [ ] **C7.** 필수 180쌍 완전성, 신뢰구간·문제군 경계값, warm 대체 금지, 허위 수락·할당·오라우팅 0건 및 부정 결과 보존을 감사한다. 산출: `AUDIT_N11.json`
+- [ ] **C8.** 교정에서 동결한 기본·선택 정책의 상호작용을 판정하고 FAILURE_LOG를 갱신한다. 결과를 보고 정책을 변경하면 해당 변경판의 자격을 주장하지 않는다. 산출: `DEFAULT_POLICY_V1.json`
 - [ ] **C9.** 단일 독립 벤치마크·통계·공정성 리뷰를 수행하고 지적 결함만 수정·재검증한다. 산출: `C9_REVIEW.md`
 - [ ] **C10.** N11 출력 포트 2종을 EXECUTION_STATE.json에 기록하고 N12 종결 게이트로 인계한다. 산출: `NODE_CLOSEOUT.json`
 
@@ -1772,6 +1790,7 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 | N12-A2 | 클린 워크트리에서 Wheel 빌드, 격리 가상환경 설치, 스모크 실행, 오프라인 소스 ZIP/Git 번들 SHA-256 무결성이 100% 통과한다. | 클린 환경 설치 및 아카이브/번들 verify 테스트 |
 | N12-A3 | SUPPORT_MATRIX.json이 N01–N11 전 노드 증거와 1:1 연결되며 미검증/보류/DAE 연구전용 경계를 누락 없이 명시한다. | 주장-근거 추적성 감사 |
 | N12-A4 | EXECUTION_STATE.json이 dag_status=DAG_CLOSED, next_node=null, ready_nodes=[]로 닫히며 자동 후속 노드가 0개다. | DAG 종결 검증 및 원격 push readback |
+| N12-A5 | N11 cold_single_ivp 및 전체 과학·패키징 기준을 모두 통과해야 PRODUCTION_RELEASE가 가능하다. | 원시 시간 쌍에서 게이트 재계산. 미매칭, 하한 1, 개별 문제군 퇴행, warm 단독 우위로는 정식 출시 차단 |
 
 ### 실패·복구
 
@@ -1807,7 +1826,7 @@ compute-sanitizer --tool synccheck ./build-cuda-verify/weaveode_conditional_grap
 - [ ] **R2.** ODE 주력, 정칙 질량행렬 실험적, DAE 연구 전용의 3-티어 지원 경계와 비-주장 목록을 확정한다. 산출: `SUPPORT_SCOPE_CONTRACT.md`
 - [ ] **R3.** C ABI v2 심볼 안정성·버전 호환성·weaveode v1 감가상각(deprecation) 정책을 정식화한다. 산출: `ABI_STABILITY_POLICY.md`
 - [ ] **R4.** LibTorch 동적 링크(torch>=2.2) 및 CPU-only 폴백 배포 매트릭스를 확정한다. 산출: `DISTRIBUTION_MATRIX.md`
-- [ ] **R5.** 최종 출시 게이트 결정 트리(PRODUCTION_RELEASE vs SCOPED_RC vs HOLD)를 명문화한다. 산출: `RELEASE_DECISION_TREE.md`
+- [ ] **R5.** 허위 수락·검증 누락·복원 실패는 HOLD, 안전성 입증 후 성능 미달은 SCOPED_RC, 전수 통과는 PRODUCTION_RELEASE로 판정한다. 산출: `RELEASE_DECISION_TREE.md`
 - [ ] **R6.** 오래된/변조된 아카이브 및 더티 워크트리 패키징을 차단하는 부정 픽스처 사양을 정의한다. 산출: `PACKAGING_NEGATIVE_SPEC.json`
 - [ ] **R7.** ASan/UBSan/compute-sanitizer 및 재현성 시드 감사 체크리스트를 고정한다. 산출: `SANITIZER_AUDIT_SPEC.md`
 - [ ] **R8.** 원래 V0 부정 결과와 N11 열세 케이스의 영구 보존 및 CHANGELOG 기재 규칙을 확인한다. 산출: `HONEST_DISCLOSURE_CHECK.md`
