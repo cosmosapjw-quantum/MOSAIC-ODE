@@ -1,0 +1,11 @@
+{
+  "node": "M10-N07",
+  "base_commit": "ad30dec91f936b082bc31cc319b501f6692a1259",
+  "resource_limits": {
+    "parallel_paths_max": 32,
+    "homotopy_nodes_max": 64,
+    "newton_iters_per_node_max": 25,
+    "escalation_wall_seconds_max": 5,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

@@ -3,9 +3,9 @@
   "plan_id": "MOSAIC-V10-PROD-20261214",
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
-  "next_node": "M10-N07",
+  "next_node": "M10-N08",
   "ready_nodes": [
-    "M10-N07"
+    "M10-N08"
   ],
   "completed_nodes": [
     "M10-N01",
@@ -13,7 +13,8 @@
     "M10-N03",
     "M10-N04",
     "M10-N05",
-    "M10-N06"
+    "M10-N06",
+    "M10-N07"
   ],
   "available_ports": {
     "core_abi_v2": {
@@ -105,6 +106,18 @@
       "status": "Verified",
       "header": "include/mosaic_ode/topology.hpp",
       "evidence": "research/mosaic_v10/N06/NODE_CLOSEOUT.json"
+    },
+    "multilane_homotopy_engine": {
+      "producer": "M10-N07",
+      "status": "Verified",
+      "header": "include/mosaic_ode/homotopy.hpp",
+      "evidence": "research/mosaic_v10/N07/NODE_CLOSEOUT.json"
+    },
+    "branch_endgame_auditor": {
+      "producer": "M10-N07",
+      "status": "Verified",
+      "header": "include/mosaic_ode/homotopy.hpp",
+      "evidence": "research/mosaic_v10/N07/NODE_CLOSEOUT.json"
     }
   },
   "nodes": {
@@ -145,12 +158,13 @@
       "closeout": "research/mosaic_v10/N06/NODE_CLOSEOUT.json"
     },
     "M10-N07": {
-      "execution_state": "ready",
-      "outcome": null,
-      "record_directory": "research/mosaic_v10/N07"
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
+      "record_directory": "research/mosaic_v10/N07",
+      "closeout": "research/mosaic_v10/N07/NODE_CLOSEOUT.json"
     },
     "M10-N08": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10/N08"
     },

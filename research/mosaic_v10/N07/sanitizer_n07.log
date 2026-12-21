@@ -1,0 +1,10 @@
+========= COMPUTE-SANITIZER
+lambda=1 recovered=3 rhs=121 jac=0 jvp=0 fd=0
+lambda=0.0001 recovered=3 rhs=177 jac=0 jvp=0 fd=0
+lambda=1e-12 recovered=3 rhs=125 jac=0 jvp=0 fd=0
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+lambda=1 recovered=3 rhs=121 jac=0 jvp=0 fd=0
+lambda=0.0001 recovered=3 rhs=177 jac=0 jvp=0 fd=0
+lambda=1e-12 recovered=3 rhs=125 jac=0 jvp=0 fd=0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

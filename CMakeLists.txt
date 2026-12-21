@@ -181,3 +181,8 @@ if(TARGET mosaic_gpu)
   mosaic_gpu_test(topology_eess tests/cuda/test_topology_eess.cpp)
   # See node report for qualified scope.
 endif()
+if(TARGET mosaic_gpu)
+  target_sources(mosaic_gpu PRIVATE cuda/homotopy.cu)
+  mosaic_gpu_test(homotopy tests/cuda/test_homotopy.cpp)
+  # See node report for qualified scope.
+endif()

@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N07",
+  "base_commit": "ad30dec91f936b082bc31cc319b501f6692a1259",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Analytically reduced fold and pitchfork normal forms",
+  "produced_ports": [
+    {
+      "port": "multilane_homotopy_engine",
+      "status": "Verified",
+      "header": "include/mosaic_ode/homotopy.hpp",
+      "consumers": [
+        "M10-N08",
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N07/HOMOTOPY_LANE_RESULTS.json"
+    },
+    {
+      "port": "branch_endgame_auditor",
+      "status": "Verified",
+      "header": "include/mosaic_ode/homotopy.hpp",
+      "consumers": [
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N07/HOMOTOPY_LANE_RESULTS.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N07-A1": "PASS scalar and lifted folds, 16 paths with matching CPU continuations",
+    "N07-A2": "LIMITED three branches at each of three lambda values, exclusion by separation",
+    "N07-A3": "PASS zero Jacobian, JVP and FD calls",
+    "N07-A4": "PASS partial resume and reversal injection"
+  },
+  "artifacts_sha256": {
+    "HOMOTOPY_LANE_RESULTS.json": "9c930eb06b50c141767fd1e46bdbbdbb8e7897e0322f724bfdbf74a43b296585",
+    "REPORT_KO.md": "b05ed1d8216d3d321a2061733861f9cacc15aba39a86e1feffe71b8f767d8ec9",
+    "RUN.json": "c114c33113841069f879636d1e400f80faed4bbba8bc927b2151bd86965cfb57",
+    "ctest_cuda_n07.log": "0d541c03191c61925c5e1710a7a8dd6d5e39f6f81a8ca2039702456fbc1bc26c",
+    "sanitizer_n07.log": "f71db3dd4797d4416241d5293062d28a81ffc90b24deb5bbc02652f0845c8d95"
+  }
+}
