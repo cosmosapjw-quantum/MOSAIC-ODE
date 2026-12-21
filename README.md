@@ -2,7 +2,7 @@
 
 MOSAIC-ODE is a **GPU-assisted, topology-aware, online-adaptive integrated ODE solver** in pre-product bootstrap form.
 
-The [v1.0 roadmap](SSOT.md) has 12 fixed nodes. [N01](research/mosaic_v10/N01/REPORT_KO.md) and [N02](research/mosaic_v10/N02/REPORT_KO.md) have completed their contract and CPU checks. [N03 startup specification](research/mosaic_v10/N03/START_KO.md) is the next development entry. See the [execution ledger](research/mosaic_v10/EXECUTION_STATE.json) for live status.
+The [v1.0 roadmap](SSOT.md) has 12 fixed nodes. [N01](research/mosaic_v10/N01/REPORT_KO.md) and [N02](research/mosaic_v10/N02/REPORT_KO.md) have completed their contract and CPU checks. [N03](research/mosaic_v10/N03/REPORT_KO.md) verifies bounded FP64 candidate scoring for three RHS families. See the [execution ledger](research/mosaic_v10/EXECUTION_STATE.json) for live status.
 
 Production qualification requires a [cold single-IVP comparison](docs/ssot/mosaic-v1.0-prod-20261214/VALIDATION_PROTOCOL.md#cold-single-ivp) against a CPU-only baseline on Brusselator, Gray–Scott and Allen–Cahn. Initialization and JIT are included. No release speedup has been established.
 
@@ -28,7 +28,7 @@ This repository descends from the verified WeaveODE Integrated V0 coding loop. T
 
 ## What is not claimed yet
 
-- The LibTorch/CUDA bridge smoke test covers interoperability. Solver kernel parity, automatic CPU–GPU switching and end-to-end speedup await qualification.
+- The LibTorch/CUDA bridge smoke test covers interoperability. End-to-end speedup awaits qualification.
 - No production-grade universal variable-order BDF implementation.
 - No calibrated Bayesian uncertainty claim.
 - No broad DAE production support; DAE work is research-only.

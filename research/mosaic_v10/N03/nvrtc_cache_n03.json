@@ -1,0 +1,12 @@
+{
+  "first_compile_ns": 23400554,
+  "total_compile_ns": 76103865,
+  "warm_hit": true,
+  "corruption_rebuilt": true,
+  "different_model_miss": true,
+  "fallbacks": [
+    "opaque",
+    "simulated_resource_exhaustion",
+    "invalid_cache_path"
+  ]
+}

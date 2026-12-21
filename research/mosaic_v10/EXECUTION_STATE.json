@@ -3,13 +3,15 @@
   "plan_id": "MOSAIC-V10-PROD-20261214",
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
-  "next_node": "M10-N03",
+  "next_node": "M10-N04",
   "ready_nodes": [
-    "M10-N03"
+    "M10-N04",
+    "M10-N06"
   ],
   "completed_nodes": [
     "M10-N01",
-    "M10-N02"
+    "M10-N02",
+    "M10-N03"
   ],
   "available_ports": {
     "core_abi_v2": {
@@ -47,6 +49,24 @@
       "status": "Verified",
       "header": "include/mosaic_ode/work_model.hpp",
       "evidence": "research/mosaic_v10/N02/NODE_CLOSEOUT.json"
+    },
+    "device_arena_runtime": {
+      "producer": "M10-N03",
+      "status": "Verified",
+      "header": "include/mosaic_ode/libtorch_runtime.hpp",
+      "evidence": "research/mosaic_v10/N03/NODE_CLOSEOUT.json"
+    },
+    "nvrtc_fused_residual": {
+      "producer": "M10-N03",
+      "status": "Verified",
+      "header": "include/mosaic_ode/libtorch_runtime.hpp",
+      "evidence": "research/mosaic_v10/N03/NODE_CLOSEOUT.json"
+    },
+    "fp64_parity_gate": {
+      "producer": "M10-N03",
+      "status": "Verified",
+      "header": "include/mosaic_ode/libtorch_runtime.hpp",
+      "evidence": "research/mosaic_v10/N03/NODE_CLOSEOUT.json"
     }
   },
   "nodes": {
@@ -63,12 +83,13 @@
       "closeout": "research/mosaic_v10/N02/NODE_CLOSEOUT.json"
     },
     "M10-N03": {
-      "execution_state": "ready",
-      "outcome": null,
-      "record_directory": "research/mosaic_v10/N03"
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
+      "record_directory": "research/mosaic_v10/N03",
+      "closeout": "research/mosaic_v10/N03/NODE_CLOSEOUT.json"
     },
     "M10-N04": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10/N04"
     },
@@ -78,7 +99,7 @@
       "record_directory": "research/mosaic_v10/N05"
     },
     "M10-N06": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10/N06"
     },

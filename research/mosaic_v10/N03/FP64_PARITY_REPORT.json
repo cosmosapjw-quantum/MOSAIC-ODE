@@ -1,0 +1,10 @@
+{
+  "active_components": 1056588,
+  "max_residual_ulp": 0,
+  "max_wrms_ulp": 2,
+  "ulp_limit": 4,
+  "cupti_warm_malloc_free": 0,
+  "memcheck_errors": 0,
+  "racecheck_hazards": 0,
+  "log": "profile.log"
+}

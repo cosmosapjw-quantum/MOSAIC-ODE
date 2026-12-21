@@ -1,0 +1,30 @@
+[
+  {
+    "existing": "cpp/core.cpp",
+    "task": "Check weaveode_vector_bdf1_scores_from_rhs against an independent high-precision reference before GPU parity."
+  },
+  {
+    "existing": "cuda/candidate_bundle.cuh",
+    "task": "Keep the packed candidate-major contract and add a separate strided device view."
+  },
+  {
+    "existing": "cuda/vector_candidate_score.cu",
+    "task": "Use the unfused path as a control for the new fused_rhs_residual.cu kernel."
+  },
+  {
+    "existing": "cuda/runtime_rhs_nvrtc.cpp",
+    "task": "Reuse compile_to_ptx under a restricted expression IR and a keyed module cache."
+  },
+  {
+    "existing": "include/mosaic_ode/telemetry.hpp",
+    "task": "Reuse attempt accounting and collect device allocation counts outside the stable ABI."
+  },
+  {
+    "existing": "tests/cpp/test_libtorch_bridge.cpp",
+    "task": "Extend the pointer and stream checks in a dedicated GPU test that requires device execution."
+  },
+  {
+    "existing": "CMakeLists.txt",
+    "task": "Register arena_nvrtc_parity when CUDA, NVRTC and LibTorch are all enabled. Keep the CPU build independent."
+  }
+]

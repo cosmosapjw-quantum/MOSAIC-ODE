@@ -1,0 +1,3 @@
+# R5 · independent checks
+
+Use the original factor r = (y - previous) - h*f and scale s = atol + rtol*max(abs(y),abs(previous)). Reject nonfinite operands, factors, nonpositive or nonfinite s and unrepresentable results. For z = abs(r/s), maintain a maximum m and the sum of (z/m)^2, with the all-zero case explicit. Merging two such pairs rescales each sum by the square of its maximum divided by the new maximum. Thus no unscaled z² is formed. Distinguish underflow of an intermediate square from final rounding. Use fixed arithmetic order without contraction for CPU/GPU comparison. A 4 ULP check on fixtures is not a universal bound near cancellation. WRMS alone cannot authorize acceptance.

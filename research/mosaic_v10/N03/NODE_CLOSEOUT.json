@@ -1,0 +1,68 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N03",
+  "base_commit": "0193aa91cfec9d7dc02dca213f4e36990c7305b4",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Three closed RHS families, BDF1 scoring, no generic AD or speed claim",
+  "produced_ports": [
+    {
+      "port": "device_arena_runtime",
+      "status": "Verified",
+      "header": "include/mosaic_ode/libtorch_runtime.hpp",
+      "consumers": [
+        "M10-N04",
+        "M10-N06"
+      ],
+      "evidence": "research/mosaic_v10/N03/FP64_PARITY_REPORT.json"
+    },
+    {
+      "port": "nvrtc_fused_residual",
+      "status": "Verified",
+      "header": "include/mosaic_ode/libtorch_runtime.hpp",
+      "consumers": [
+        "M10-N04",
+        "M10-N05",
+        "M10-N06"
+      ],
+      "evidence": "research/mosaic_v10/N03/FP64_PARITY_REPORT.json"
+    },
+    {
+      "port": "fp64_parity_gate",
+      "status": "Verified",
+      "header": "include/mosaic_ode/libtorch_runtime.hpp",
+      "consumers": [
+        "M10-N05",
+        "M10-N09"
+      ],
+      "evidence": "research/mosaic_v10/N03/FP64_PARITY_REPORT.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N03-A1": "PASS",
+    "N03-A2": "PASS",
+    "N03-A3": "PASS",
+    "N03-A4": "PASS",
+    "N03-A5": "PASS"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "47834cc3b068475b2d073e9c081970f316f452d641abc738b42c8c79573dcfac",
+    "CUDA_ARENA_DESIGN.md": "2ed4f972157335755da5be3f66e63961334415751756e26b9eb6fd769e37766e",
+    "EXECUTION_INPUTS.json": "3d7388cae00bb59ea37200342815d1a19b839fa48e3fcbe6105298dd15aa4b32",
+    "FP64_PARITY_REPORT.json": "e12ff068dade7ddf71db4e1d3aea1373602243af65a0da4e722963e81f14c385",
+    "FP64_PARITY_THEORY.md": "1c1f4c2666e7b4f83b8c8aaa72b4f0e7b2c2572ed297dc8700723d5c8ef2efc8",
+    "GPU_OVERHEAD_MODEL.md": "b90dc9bcae639c161e6cba30e7704fb8110c69e2528685c6a35eb5fa0d11df73",
+    "NVRTC_IR_SPEC.md": "182d7447448871ae89ede5777c5ece38e474f3a9bdb3b02f68f7ea4a9e733561",
+    "PARITY_FIXTURES_N03.json": "bd5dce775a502467920cb4fe079cce22f62dea5c4d7adb903290344b4795188c",
+    "PORT_HANDOFF_N03.json": "5902aa9eef3bfe906206fb4ff79055dd14118c909aac794bff3c7aa0a0d63c26",
+    "REPORT_KO.md": "d7ddb5dff817eced823b1c34b879fc9d7d35f8700b1a3d522c327802c1465b57",
+    "RUN.json": "8008fd41597b187235a8867dd28362b8849b15e354eae8be12b3f8aa64f47b6e",
+    "SOURCE_MAP_N03.json": "347d4317a043f2fde698eba8bb858cfc8dcda6c9b2e251465164113c8e3b0694",
+    "START_KO.md": "0e64234d063dde1d21b4eac275eec3cfec70061c7e48f0b525daff254b4ff1ab",
+    "START_SPEC.json": "a374f7d254a55bad1487f77552a1b50727d61d205a977250c70bb8b7f26f4a0f",
+    "ctest_cuda_n03.log": "f4f57943c82571e8366d79070e690bac1c426819af53dfb3752f0d89b2cca1fd",
+    "nvrtc_cache_n03.json": "7f8d88e5d89d8fe1575e7cad2b418169bb95849fada3b933a80e8362a6fffd82",
+    "profile.log": "4baf6da1f4c953e4c159366c2c03a565170d4ee9a1677338e4249372bbe13191",
+    "sanitizer_n03.log": "abdcf789f9547295d9c1e0a2632bd91ce9abd91dae3b27ffee598c754682459c"
+  }
+}

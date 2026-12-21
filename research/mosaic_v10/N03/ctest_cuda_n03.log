@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+Test project /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+    Start 7: arena_nvrtc_parity
+1/1 Test #7: arena_nvrtc_parity ...............   Passed    1.08 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   1.09 sec

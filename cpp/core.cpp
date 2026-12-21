@@ -22,6 +22,32 @@ bool finite_array(const double *values, std::size_t count) {
     return true;
 }
 
+// Scaled sum of squares. Squaring first and casting before sqrt can turn
+// a representable norm into zero or infinity.
+struct ScaledRms {
+    long double peak = 0.0L;
+    long double sum = 0.0L;
+
+    void add(long double z) {
+        z = std::abs(z);
+        if (z > peak) {
+            const auto ratio = peak / z;
+            sum = 1.0L + sum * ratio * ratio;
+            peak = z;
+        } else if (z > 0) {
+            const auto ratio = z / peak;
+            sum += ratio * ratio;
+        }
+    }
+
+    bool finish(std::size_t n, double &out) const {
+        const auto value = peak * std::sqrt(sum / n);
+        if (!std::isfinite(value) || value > std::numeric_limits<double>::max()) return false;
+        out = static_cast<double>(value);
+        return true;
+    }
+};
+
 class DisjointSet {
 public:
     explicit DisjointSet(std::size_t n) : parent_(n), rank_(n, 0) {
@@ -73,6 +99,7 @@ extern "C" weaveode_status weaveode_score_bdf1_candidates(
     double *scores) {
     if (system == nullptr || system->abi_version != WEAVEODE_ABI_VERSION || system->rhs == nullptr ||
         n_candidates == 0 || dimension == 0 || scores == nullptr ||
+        n_candidates > std::numeric_limits<std::size_t>::max() / dimension ||
         !finite_array(candidates, n_candidates * dimension) || !finite_array(previous, dimension) ||
         !finite_array(atol, dimension) || !std::isfinite(t) || !std::isfinite(h) || !(h > 0.0) ||
         !std::isfinite(rtol) || rtol < 0.0) {
@@ -98,6 +125,7 @@ extern "C" weaveode_status weaveode_wrms_scores(
     const double *scales,
     double *scores) {
     if (n_candidates == 0 || dimension == 0 || scores == nullptr ||
+        n_candidates > std::numeric_limits<std::size_t>::max() / dimension ||
         !finite_array(residuals, n_candidates * dimension) ||
         !finite_array(scales, dimension)) {
         return WEAVEODE_INVALID_ARGUMENT;
@@ -109,13 +137,13 @@ extern "C" weaveode_status weaveode_wrms_scores(
     }
 
     for (std::size_t i = 0; i < n_candidates; ++i) {
-        long double sum = 0.0L;
+        ScaledRms rms;
         for (std::size_t j = 0; j < dimension; ++j) {
             const long double value = static_cast<long double>(residuals[i * dimension + j]) /
                                       static_cast<long double>(scales[j]);
-            sum += value * value;
+            rms.add(value);
         }
-        scores[i] = std::sqrt(static_cast<double>(sum / static_cast<long double>(dimension)));
+        if (!rms.finish(dimension, scores[i])) return WEAVEODE_NUMERICAL_FAILURE;
     }
     return WEAVEODE_OK;
 }
@@ -146,10 +174,11 @@ extern "C" weaveode_status weaveode_poly_bdf1_scores(
         }
         const double residual = y - y_prev - h * f;
         const double scale = atol + rtol * std::max(std::abs(y_prev), std::abs(y));
-        if (!(scale > 0.0) || !std::isfinite(residual)) {
+        if (!(scale > 0.0) || !std::isfinite(scale) || !std::isfinite(residual)) {
             return WEAVEODE_NUMERICAL_FAILURE;
         }
         scores[i] = std::abs(residual) / scale;
+        if (!std::isfinite(scores[i])) return WEAVEODE_NUMERICAL_FAILURE;
     }
     return WEAVEODE_OK;
 }
@@ -166,6 +195,7 @@ extern "C" weaveode_status weaveode_vector_bdf1_scores_from_rhs(
     double rtol,
     double *scores) {
     if (n_candidates == 0 || dimension == 0 || scores == nullptr ||
+        n_candidates > std::numeric_limits<std::size_t>::max() / dimension ||
         !finite_array(candidates, n_candidates * dimension) ||
         !finite_array(rhs_values, n_candidates * dimension) ||
         !finite_array(previous, dimension) || !finite_array(atol, dimension) ||
@@ -179,20 +209,20 @@ extern "C" weaveode_status weaveode_vector_bdf1_scores_from_rhs(
     }
 
     for (std::size_t i = 0; i < n_candidates; ++i) {
-        long double sum = 0.0L;
+        ScaledRms rms;
         for (std::size_t j = 0; j < dimension; ++j) {
             const std::size_t index = i * dimension + j;
             const double y = candidates[index];
             const double residual = y - previous[j] - h * rhs_values[index];
             const double scale = atol[j] + rtol * std::max(std::abs(previous[j]), std::abs(y));
-            if (!(scale > 0.0) || !std::isfinite(residual)) {
+            if (!(scale > 0.0) || !std::isfinite(scale) || !std::isfinite(residual)) {
                 return WEAVEODE_NUMERICAL_FAILURE;
             }
             const long double z = static_cast<long double>(residual) /
                                   static_cast<long double>(scale);
-            sum += z * z;
+            rms.add(z);
         }
-        scores[i] = std::sqrt(static_cast<double>(sum / static_cast<long double>(dimension)));
+        if (!rms.finish(dimension, scores[i])) return WEAVEODE_NUMERICAL_FAILURE;
     }
     return WEAVEODE_OK;
 }

@@ -1,0 +1,7 @@
+{
+  "cpu_red": "tests/test_n03_scores.py: 4 failed, 2 passed before repair",
+  "gpu_red": "arena_nvrtc_parity missing, ctest exit 8",
+  "input": "START_SPEC.json",
+  "gpu": "RTX 3070 sm_86",
+  "profile": "weaveode_arena_nvrtc_parity --profile"
+}

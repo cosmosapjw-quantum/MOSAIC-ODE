@@ -1,0 +1,8 @@
+count=3 dim=5 score_ulp=0 residual_ulp=0
+count=33 dim=257 score_ulp=1 residual_ulp=0
+count=256 dim=4096 score_ulp=2 residual_ulp=0
+count=5 dim=3 score_ulp=2 residual_ulp=0
+count=5 dim=2 score_ulp=2 residual_ulp=0
+count=5 dim=2 score_ulp=2 residual_ulp=0
+cupti_malloc_free=0
+tested=1056588 first_compile_ns=23400554 compile_ns=76103865 launches=61 h2d=17115049 d2h=8523832 sync_ns=3669951

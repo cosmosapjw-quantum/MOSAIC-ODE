@@ -1,0 +1,14 @@
+{
+  "inputs": [
+    "core_abi_v2",
+    "work_telemetry_contract"
+  ],
+  "models": [
+    "Linear",
+    "Robertson",
+    "VanDerPol"
+  ],
+  "index": "state[j*pitch+i]",
+  "invalid": "nonfinite score, never commit",
+  "header": "include/mosaic_ode/libtorch_runtime.hpp"
+}

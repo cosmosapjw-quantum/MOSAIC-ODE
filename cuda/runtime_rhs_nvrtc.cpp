@@ -3,17 +3,13 @@
 
 #if defined(WEAVEODE_ENABLE_NVRTC)
 #include <nvrtc.h>
+#include "runtime_rhs_nvrtc.hpp"
 
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace weaveode::cuda_jit {
-
-struct PtxResult {
-    std::string PTX;
-    std::string log;
-};
 
 PtxResult compile_to_ptx(const std::string &cuda_source, const std::string &name,
                          const std::vector<std::string> &options) {
@@ -35,10 +31,14 @@ PtxResult compile_to_ptx(const std::string &cuda_source, const std::string &name
         throw std::runtime_error("nvrtc compilation failed: " + log);
     }
     size_t ptx_size = 0;
-    nvrtcGetPTXSize(program, &ptx_size);
+    if (nvrtcGetPTXSize(program, &ptx_size) != NVRTC_SUCCESS || !ptx_size) {
+        nvrtcDestroyProgram(&program);
+        throw std::runtime_error("invalid NVRTC PTX size");
+    }
     std::string ptx(ptx_size, '\0');
-    nvrtcGetPTX(program, ptx.data());
+    status = nvrtcGetPTX(program, ptx.data());
     nvrtcDestroyProgram(&program);
+    if (status != NVRTC_SUCCESS) throw std::runtime_error("NVRTC PTX retrieval failed");
     return {std::move(ptx), std::move(log)};
 }
 

@@ -1,0 +1,15 @@
+{
+  "resource_limits": {
+    "device_pool_gib_max": 2.0,
+    "candidates_max": 256,
+    "state_dimension_max": 4096,
+    "test_wall_seconds_max": 60,
+    "unchanged_diagnostic_retries_max": 1
+  },
+  "base_commit": "0193aa91cfec9d7dc02dca213f4e36990c7305b4",
+  "device": "sm_86",
+  "cuda": "13.5",
+  "libtorch": "2.15.0+cu132",
+  "storage": "incremental builds, peak writes under 100 MB",
+  "free_bytes_before": 32615133184
+}
