@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N09",
+  "base_commit": "48a9f2ec35b7b8d15dd6f1072d0d9df78a7ecc6b",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Scalar backward Euler FP32 proposals, device update and FP64 gate",
+  "produced_ports": [
+    {
+      "port": "native_cuda_online_learner",
+      "status": "Verified",
+      "header": "include/mosaic_ode/online_adapter.hpp",
+      "consumers": [
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N09/ONLINE_ADAPTATION_COMPARISON.json"
+    },
+    {
+      "port": "fp64_certification_authority",
+      "status": "Verified",
+      "header": "include/mosaic_ode/online_adapter.hpp",
+      "consumers": [
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N09/ONLINE_ADAPTATION_COMPARISON.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N09-A1": "LIMITED cold zero plus 128-step proposal-cost diagnostics",
+    "N09-A2": "PASS 3 rollbacks and pause. NaN and runaway adapter rejected",
+    "N09-A3": "LIMITED native streams and snapshot tested. Timeline overlap unverified",
+    "N09-A4": "PASS CPU vs device decisions on 4 batches of 4096"
+  },
+  "artifacts_sha256": {
+    "FAILURE_LOG.md": "8990e5dc24cd3b332d0f5a99112b0fcbc75c01cd32b60c9e8bb7632574cd4f72",
+    "ONLINE_ADAPTATION_COMPARISON.json": "18094b3f40f2cb3eda94ba3fb60bdb19849f8f501194ace20504f0bc48bc0ed2",
+    "REPORT_KO.md": "9c81d7d1800d81cc38fc6b5a794c781f846eaf3ffb8d3b4ca482f4a72894bf15",
+    "RUN.json": "421e32106887bef2be84b53cb76621441f7bd46182880ebb810bce10c569a47e",
+    "ctest_cuda_n09.log": "efebe4ba851ba713061b387350e36f425d0ea6433531ce55babab416de163c2e",
+    "sanitizer_n09.log": "03727a028839d63adef48b30969d65968276d00137d23059b6dc72e78acbeaae"
+  }
+}

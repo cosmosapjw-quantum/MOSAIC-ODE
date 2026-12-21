@@ -1,0 +1,12 @@
+{
+  "node": "M10-N09",
+  "base_commit": "48a9f2ec35b7b8d15dd6f1072d0d9df78a7ecc6b",
+  "resource_limits": {
+    "online_rank_max": 16,
+    "online_state_mib_max": 16,
+    "learn_updates_per_accepted_step_max": 1,
+    "consecutive_rollback_pause_threshold": 3,
+    "test_wall_seconds_max": 120,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

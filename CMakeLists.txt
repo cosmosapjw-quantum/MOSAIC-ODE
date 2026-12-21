@@ -191,3 +191,8 @@ if(TARGET mosaic_gpu)
   mosaic_gpu_test(shared_krylov tests/cuda/test_shared_krylov.cpp)
   # See node report for qualified scope.
 endif()
+if(TARGET mosaic_gpu)
+  target_sources(mosaic_gpu PRIVATE cuda/online_adapter.cu)
+  mosaic_gpu_test(online_adapter tests/cuda/test_online_adapter.cpp)
+  set_source_files_properties(cuda/online_adapter.cu PROPERTIES COMPILE_OPTIONS "--fmad=false")
+endif()

@@ -1,0 +1,14 @@
+{
+  "pretrained_bytes": 0,
+  "cases": 16384,
+  "run": [
+    "mode=extrapolation steps=128 mean_abs_proposal_error=0.025990099 us=0.811",
+    "mode=Broyden steps=128 mean_abs_proposal_error=0.0038671875 us=0.741",
+    "mode=Anderson1 steps=128 mean_abs_proposal_error=7.2993911e-17 us=0.812",
+    "mode=rank1 steps=128 mean_abs_proposal_error=0.015474551 us=1423.613"
+  ],
+  "sanitizers": [
+    "========= ERROR SUMMARY: 0 errors",
+    "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)"
+  ]
+}
