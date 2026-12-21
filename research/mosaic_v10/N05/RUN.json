@@ -1,0 +1,15 @@
+{
+  "node": "M10-N05",
+  "base_commit": "733c128936ccb534efbbe5ca0565a56f6a120283",
+  "resource_limits": {
+    "window_widths_default": [
+      2,
+      4,
+      8
+    ],
+    "full_scope_max_steps": 64,
+    "causal_sweeps_max": 7,
+    "test_wall_seconds_max": 120,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

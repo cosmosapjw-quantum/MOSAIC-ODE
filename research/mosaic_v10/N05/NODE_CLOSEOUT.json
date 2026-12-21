@@ -1,0 +1,39 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N05",
+  "base_commit": "733c128936ccb534efbbe5ca0565a56f6a120283",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "BDF1 for three model families up to dimension 3, autonomous scalar Riccati stages",
+  "produced_ports": [
+    {
+      "port": "multiscope_window_engine",
+      "status": "Verified",
+      "header": "include/mosaic_ode/window.hpp",
+      "consumers": [
+        "M10-N08"
+      ],
+      "evidence": "research/mosaic_v10/N05/WINDOW_PRECOND_BENCH.json"
+    },
+    {
+      "port": "causal_stage_cuda_kernels",
+      "status": "Verified",
+      "header": "include/mosaic_ode/window.hpp",
+      "consumers": [],
+      "evidence": "research/mosaic_v10/N05/WINDOW_PRECOND_BENCH.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N05-A1": "PASS",
+    "N05-A2": "PASS scalar",
+    "N05-A3": "PASS versus Jacobi, no PDE claim",
+    "N05-A4": "PASS"
+  },
+  "artifacts_sha256": {
+    "REPORT_KO.md": "1ba17fc044de8a651be28b72e2faa40ea751dc18bba2947af26c141a08366f7c",
+    "RUN.json": "f817d28b33d17b2389601483f7a8d9e4b13bf149a9e3ca5d5c43205ef5b6e03b",
+    "WINDOW_PRECOND_BENCH.json": "8190762b53c93d897edf0998fe501cd1ea55f71817757588850ec10f9237d429",
+    "ctest_cuda_n05.log": "b519a5ad37819d33ad81fbe413776565c01a70a9ef34bc6a70bdb957db4526b3",
+    "sanitizer_n05.log": "45fd871d4dedc0442b806312493092eeb7ff31383b7bb661525141b4feecc6d2"
+  }
+}

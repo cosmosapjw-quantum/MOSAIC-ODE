@@ -3,16 +3,16 @@
   "plan_id": "MOSAIC-V10-PROD-20261214",
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
-  "next_node": "M10-N05",
+  "next_node": "M10-N06",
   "ready_nodes": [
-    "M10-N05",
     "M10-N06"
   ],
   "completed_nodes": [
     "M10-N01",
     "M10-N02",
     "M10-N03",
-    "M10-N04"
+    "M10-N04",
+    "M10-N05"
   ],
   "available_ports": {
     "core_abi_v2": {
@@ -80,6 +80,18 @@
       "status": "Verified",
       "header": "include/mosaic_ode/cowork.hpp",
       "evidence": "research/mosaic_v10/N04/NODE_CLOSEOUT.json"
+    },
+    "multiscope_window_engine": {
+      "producer": "M10-N05",
+      "status": "Verified",
+      "header": "include/mosaic_ode/window.hpp",
+      "evidence": "research/mosaic_v10/N05/NODE_CLOSEOUT.json"
+    },
+    "causal_stage_cuda_kernels": {
+      "producer": "M10-N05",
+      "status": "Verified",
+      "header": "include/mosaic_ode/window.hpp",
+      "evidence": "research/mosaic_v10/N05/NODE_CLOSEOUT.json"
     }
   },
   "nodes": {
@@ -108,9 +120,10 @@
       "closeout": "research/mosaic_v10/N04/NODE_CLOSEOUT.json"
     },
     "M10-N05": {
-      "execution_state": "ready",
-      "outcome": null,
-      "record_directory": "research/mosaic_v10/N05"
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
+      "record_directory": "research/mosaic_v10/N05",
+      "closeout": "research/mosaic_v10/N05/NODE_CLOSEOUT.json"
     },
     "M10-N06": {
       "execution_state": "ready",

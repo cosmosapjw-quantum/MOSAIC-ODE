@@ -1,0 +1,45 @@
+========= COMPUTE-SANITIZER
+n=1 W=1 jacobi=1 overlap=1 triangular=1 diff=0
+n=1 W=2 jacobi=2 overlap=1 triangular=1 diff=0
+n=1 W=4 jacobi=4 overlap=2 triangular=1 diff=1.11e-16
+n=1 W=8 jacobi=8 overlap=4 triangular=1 diff=2.22e-16
+n=3 W=1 jacobi=2 overlap=2 triangular=2 diff=0
+n=3 W=2 jacobi=3 overlap=2 triangular=2 diff=1.66e-17
+n=3 W=4 jacobi=5 overlap=3 triangular=2 diff=7.7e-16
+n=3 W=8 jacobi=9 overlap=5 triangular=2 diff=5.04e-14
+n=2 W=1 jacobi=2 overlap=2 triangular=2 diff=0
+n=2 W=2 jacobi=3 overlap=2 triangular=2 diff=5.42e-20
+n=2 W=4 jacobi=5 overlap=3 triangular=2 diff=2.22e-16
+n=2 W=8 jacobi=9 overlap=5 triangular=2 diff=2.22e-16
+causal 32/32 stages bitwise equal
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+n=1 W=1 jacobi=1 overlap=1 triangular=1 diff=0
+n=1 W=2 jacobi=2 overlap=1 triangular=1 diff=0
+n=1 W=4 jacobi=4 overlap=2 triangular=1 diff=1.11e-16
+n=1 W=8 jacobi=8 overlap=4 triangular=1 diff=2.22e-16
+n=3 W=1 jacobi=2 overlap=2 triangular=2 diff=0
+n=3 W=2 jacobi=3 overlap=2 triangular=2 diff=1.66e-17
+n=3 W=4 jacobi=5 overlap=3 triangular=2 diff=7.7e-16
+n=3 W=8 jacobi=9 overlap=5 triangular=2 diff=5.04e-14
+n=2 W=1 jacobi=2 overlap=2 triangular=2 diff=0
+n=2 W=2 jacobi=3 overlap=2 triangular=2 diff=5.42e-20
+n=2 W=4 jacobi=5 overlap=3 triangular=2 diff=2.22e-16
+n=2 W=8 jacobi=9 overlap=5 triangular=2 diff=2.22e-16
+causal 32/32 stages bitwise equal
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+========= COMPUTE-SANITIZER
+n=1 W=1 jacobi=1 overlap=1 triangular=1 diff=0
+n=1 W=2 jacobi=2 overlap=1 triangular=1 diff=0
+n=1 W=4 jacobi=4 overlap=2 triangular=1 diff=1.11e-16
+n=1 W=8 jacobi=8 overlap=4 triangular=1 diff=2.22e-16
+n=3 W=1 jacobi=2 overlap=2 triangular=2 diff=0
+n=3 W=2 jacobi=3 overlap=2 triangular=2 diff=1.66e-17
+n=3 W=4 jacobi=5 overlap=3 triangular=2 diff=7.7e-16
+n=3 W=8 jacobi=9 overlap=5 triangular=2 diff=5.04e-14
+n=2 W=1 jacobi=2 overlap=2 triangular=2 diff=0
+n=2 W=2 jacobi=3 overlap=2 triangular=2 diff=5.42e-20
+n=2 W=4 jacobi=5 overlap=3 triangular=2 diff=2.22e-16
+n=2 W=8 jacobi=9 overlap=5 triangular=2 diff=2.22e-16
+causal 32/32 stages bitwise equal
+========= ERROR SUMMARY: 0 errors
