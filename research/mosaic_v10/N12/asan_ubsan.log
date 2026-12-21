@@ -1,0 +1,16 @@
+Internal ctest changing into directory: build-verify/asan
+Test project build-verify/asan
+    Start 1: c_api_smoke
+1/5 Test #1: c_api_smoke ......................   Passed    0.01 sec
+    Start 2: candidate_bundle_smoke
+2/5 Test #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+    Start 3: c_api_v2_smoke
+3/5 Test #3: c_api_v2_smoke ...................   Passed    0.01 sec
+    Start 4: capabilities_and_units
+4/5 Test #4: capabilities_and_units ...........   Passed    0.01 sec
+    Start 5: poly_cpu_backbone
+5/5 Test #5: poly_cpu_backbone ................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.06 sec

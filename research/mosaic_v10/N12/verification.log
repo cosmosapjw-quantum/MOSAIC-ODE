@@ -1,0 +1,23 @@
+56 passed in 3.66s
+{"status": "VALID", "plan_id": "MOSAIC-V10-PROD-20261214", "summary": {"nodes": 12, "theory_steps": 120, "coding_steps": 120, "ports": 27, "edges": 36, "topological_order": ["M10-N01", "M10-N02", "M10-N03", "M10-N04", "M10-N05", "M10-N06", "M10-N07", "M10-N08", "M10-N09", "M10-N10", "M10-N11", "M10-N12"]}, "negative_probes_passed": 4, "require_repo": true}
+1/5 Test #1: c_api_smoke ......................   Passed    0.00 sec
+2/5 Test #2: candidate_bundle_smoke ...........   Passed    0.00 sec
+3/5 Test #3: c_api_v2_smoke ...................   Passed    0.00 sec
+4/5 Test #4: capabilities_and_units ...........   Passed    0.00 sec
+5/5 Test #5: poly_cpu_backbone ................   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 5
+ 1/14 Test  #1: c_api_smoke ......................   Passed    0.00 sec
+ 2/14 Test  #2: candidate_bundle_smoke ...........   Passed    0.00 sec
+ 3/14 Test  #3: c_api_v2_smoke ...................   Passed    0.00 sec
+ 4/14 Test  #4: capabilities_and_units ...........   Passed    0.00 sec
+ 5/14 Test  #5: poly_cpu_backbone ................   Passed    0.01 sec
+ 6/14 Test  #6: libtorch_bridge_smoke ............   Passed    0.90 sec
+ 7/14 Test  #7: arena_nvrtc_parity ...............   Passed    0.75 sec
+ 8/14 Test  #8: cowork_switcher ..................   Passed    0.66 sec
+ 9/14 Test  #9: window_and_causal ................   Passed    0.57 sec
+10/14 Test #10: topology_eess ....................   Passed    0.60 sec
+11/14 Test #11: homotopy .........................   Passed    0.64 sec
+12/14 Test #12: shared_krylov ....................   Passed    0.63 sec
+13/14 Test #13: online_adapter ...................   Passed    0.62 sec
+14/14 Test #14: graph_epoch ......................   Passed    0.62 sec
+100% tests passed, 0 tests failed out of 14

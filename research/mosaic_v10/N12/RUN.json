@@ -1,0 +1,10 @@
+{
+  "node": "M10-N12",
+  "base_commit": "fe4d0795e3e734962894525b2368d22358680dec",
+  "resource_limits": {
+    "packaging_and_audit_wall_seconds_max": 1800,
+    "independent_review_passes_max": 1,
+    "automatic_next_nodes": 0,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

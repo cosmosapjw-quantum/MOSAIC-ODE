@@ -1,0 +1,141 @@
+{
+  "rows": [
+    {
+      "node": "M10-N01",
+      "outcome": "achieved",
+      "scientific_status": "cpu_fixture",
+      "runtime_scope": "C ABI v2 queries, guards and counters. See N12 enum repair.",
+      "known_limits": "C ABI v2 queries, guards and counters. See N12 enum repair.",
+      "evidence": {
+        "research/mosaic_v10/N01/NODE_CLOSEOUT.json": "49b41e09bb8a9ea4353d4cb4da325f7b7f662427b13f02ba5d289c751c3b6ff4",
+        "research/mosaic_v10/N01/REPORT_KO.md": "17ca10027babf992b6c3bf8a367b3426059582bdf9c3fe22e31247a487c01e73"
+      },
+      "commit": "5aeb262fa491dafbc331aacc19ee5d524537f893"
+    },
+    {
+      "node": "M10-N02",
+      "outcome": "achieved",
+      "scientific_status": "cpu_fixture",
+      "runtime_scope": "CPU numerical fixtures only. No general solver ranking.",
+      "known_limits": "CPU numerical fixtures only. No general solver ranking.",
+      "evidence": {
+        "research/mosaic_v10/N02/NODE_CLOSEOUT.json": "1716344ad7a55f07b5bc83133eb964551593dac3c6511b730f038d5cfe2006a0",
+        "research/mosaic_v10/N02/REPORT_KO.md": "1df8c19886226fbf9660a9743d50e53102cbe1b17ed4e1d794b5e95358d0fb60"
+      },
+      "commit": "e7ae3187f7021e6b0a394e4f9dfd737ebd8da80e"
+    },
+    {
+      "node": "M10-N03",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "Three closed RHS families, BDF1 scoring, no generic AD or speed claim",
+      "known_limits": "No arbitrary IR or JVP generation.",
+      "evidence": {
+        "research/mosaic_v10/N03/NODE_CLOSEOUT.json": "b1849b916fdf1eb7d0c740782f68cc380f62f5d0c24a6576f5aefca24e40b677",
+        "research/mosaic_v10/N03/REPORT_KO.md": "d7ddb5dff817eced823b1c34b879fc9d7d35f8700b1a3d522c327802c1465b57"
+      },
+      "commit": "5bae93e060fc1dde53eb515586ed2db8e92bdaa4"
+    },
+    {
+      "node": "M10-N04",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "Autonomous two-state provided J, user supplied cost bands, no general speed claim",
+      "known_limits": "Cost intervals supplied. No automatic PDE probe.",
+      "evidence": {
+        "research/mosaic_v10/N04/NODE_CLOSEOUT.json": "2020447e04b2fa2efae3f79923f77ad46a596a00ded5d136491a7f9b6cdc9160",
+        "research/mosaic_v10/N04/REPORT_KO.md": "f26d9f58230e459b67b629f7dc37d6309427ba40fe1a8d73af1d8735563350a8"
+      },
+      "commit": "733c128936ccb534efbbe5ca0565a56f6a120283"
+    },
+    {
+      "node": "M10-N05",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "BDF1 for three model families up to dimension 3, autonomous scalar Riccati stages",
+      "known_limits": "No large PDE or BDF2 window.",
+      "evidence": {
+        "research/mosaic_v10/N05/NODE_CLOSEOUT.json": "10ec87acb0093f3c1e6c2d85810dcdf3065306c00a7619ae24bb7635b1c50b2b",
+        "research/mosaic_v10/N05/REPORT_KO.md": "1ba17fc044de8a651be28b72e2faa40ea751dc18bba2947af26c141a08366f7c"
+      },
+      "commit": "ff05d47d6382f9669e1b47978f8040f701e4d8d8"
+    },
+    {
+      "node": "M10-N06",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "2–4D reduced inputs, 1–11 points, longest H1 interval only",
+      "known_limits": "Preprojected samples. No general branch recovery.",
+      "evidence": {
+        "research/mosaic_v10/N06/NODE_CLOSEOUT.json": "c4ffddb5d05fb78aca73b26fccda7b5bfa39e6d0ee7a67f36013800effd8ebfd",
+        "research/mosaic_v10/N06/REPORT_KO.md": "08171ebd21d7c4406e2eec0ab35a77a22a67f1728a9ef79910eb7713418dbfeb"
+      },
+      "commit": "ad30dec91f936b082bc31cc319b501f6692a1259"
+    },
+    {
+      "node": "M10-N07",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "Analytically reduced fold and pitchfork normal forms",
+      "known_limits": "No general singular reducer.",
+      "evidence": {
+        "research/mosaic_v10/N07/NODE_CLOSEOUT.json": "e48e7c887f66eeac4de11cd11765a3e854c8e1bec7027d9721bfb3b06e248746",
+        "research/mosaic_v10/N07/REPORT_KO.md": "b05ed1d8216d3d321a2061733861f9cacc15aba39a86e1feffe71b8f767d8ec9"
+      },
+      "commit": "57e10e06f330863194378e14c0e5e79575bae6bd"
+    },
+    {
+      "node": "M10-N08",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "Dense n<=16, K<=4, exact matrix groups only",
+      "known_limits": "No sparse scaling or wall-clock claim.",
+      "evidence": {
+        "research/mosaic_v10/N08/NODE_CLOSEOUT.json": "5e48712d4146853ff7259a04e359934facd6f15a012fd19ae06b407ac156d5b3",
+        "research/mosaic_v10/N08/REPORT_KO.md": "4730981d962f0bb826af31808d3b9aa031fe8d6da8b1ea01cf791231b69d6127"
+      },
+      "commit": "48a9f2ec35b7b8d15dd6f1072d0d9df78a7ecc6b"
+    },
+    {
+      "node": "M10-N09",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "Scalar backward Euler FP32 proposals, device update and FP64 gate",
+      "known_limits": "No timeline overlap or solver speed claim.",
+      "evidence": {
+        "research/mosaic_v10/N09/NODE_CLOSEOUT.json": "e5c8d00928134cb6850b1db0df431accfa9de309e3a365dd2a6173d3ed3fe55f",
+        "research/mosaic_v10/N09/REPORT_KO.md": "9c81d7d1800d81cc38fc6b5a794c781f846eaf3ffb8d3b4ca482f4a72894bf15"
+      },
+      "commit": "e498de25fd0ac19b0dfa450cca4be58cd7a6f5d4"
+    },
+    {
+      "node": "M10-N10",
+      "outcome": "qualified_limited",
+      "scientific_status": "research_only",
+      "runtime_scope": "Scalar step doubling, one bound graph per instance",
+      "known_limits": "Submission time only.",
+      "evidence": {
+        "research/mosaic_v10/N10/NODE_CLOSEOUT.json": "7937fa3967554d935db513573d0deebcc0633454ca9dc5a9ffb03fcdafa7f53e",
+        "research/mosaic_v10/N10/REPORT_KO.md": "96c303d2e27aa68ce5e3650e47e870e69609ec5963ca5e93179dd36e9c751c3e"
+      },
+      "commit": "e63ec5506d7c54f118e65d70b08dc6fed3ff163e"
+    },
+    {
+      "node": "M10-N11",
+      "outcome": "inconclusive",
+      "scientific_status": "hold",
+      "runtime_scope": "Audited incomplete ledger and negative qualification report. No admission of performance claims.",
+      "known_limits": "No qualified pairs or complete native factorial.",
+      "evidence": {
+        "research/mosaic_v10/N11/NODE_CLOSEOUT.json": "4c5f316b76e2ac62c7ef83761858fa143043dce18f21e1af6937e8b37f4df8b5",
+        "research/mosaic_v10/N11/QUALIFICATION_REPORT_KO.md": "039ce4dc579a0b2e0b69dddc9000bc8847519ff48d0facdcdbb46155724ed181"
+      },
+      "commit": "fe4d0795e3e734962894525b2368d22358680dec"
+    }
+  ],
+  "identity_mass_ode": "pre-product",
+  "regular_mass": "experimental",
+  "dae": "research_only",
+  "gpu": "RTX 3070, CUDA 13.5, torch 2.15.0+cu132",
+  "precision": "FP64 authority, FP32 proposals only"
+}

@@ -1,0 +1,13 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "dag_status": "DAG_CLOSED",
+  "next_node": null,
+  "ready_nodes": [],
+  "automatic_next_nodes": 0,
+  "release_decision": "HOLD",
+  "package_source": "c3637079c001c3854253e9879a1dc35a2d248c41",
+  "valid_cold_pairs": 0,
+  "required_cold_pairs": 180,
+  "unmeasured_interactions": 4,
+  "production_claim": false
+}

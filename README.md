@@ -2,7 +2,7 @@
 
 MOSAIC-ODE is a **GPU-assisted, topology-aware, online-adaptive integrated ODE solver** in pre-product bootstrap form.
 
-The [v1.0 roadmap](SSOT.md) has 12 fixed nodes. [N01](research/mosaic_v10/N01/REPORT_KO.md) and [N02](research/mosaic_v10/N02/REPORT_KO.md) have completed their contract and CPU checks. [N03](research/mosaic_v10/N03/REPORT_KO.md) verifies bounded FP64 candidate scoring for three RHS families. See the [execution ledger](research/mosaic_v10/EXECUTION_STATE.json) for live status.
+The [12-node v1.0 evaluation](SSOT.md) closed with a **HOLD** decision. [N03–N10](research/mosaic_v10/N12/SUPPORT_MATRIX.json) cover bounded CUDA and CPU experiments. [N11](research/mosaic_v10/N11/QUALIFICATION_REPORT_KO.md) recorded 12 CPU trajectories and no eligible cold pairs. The [N12 package](research/mosaic_v10/N12/RELEASE_REPORT_KO.md) remains a local 0.2.0a0 research build.
 
 Production qualification requires a [cold single-IVP comparison](docs/ssot/mosaic-v1.0-prod-20261214/VALIDATION_PROTOCOL.md#cold-single-ivp) against a CPU-only baseline on Brusselator, Gray–Scott and Allen–Cahn. Initialization and JIT are included. No release speedup has been established.
 

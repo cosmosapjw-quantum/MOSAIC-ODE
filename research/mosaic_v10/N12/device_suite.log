@@ -1,0 +1,69 @@
+libtorch_bridge_smoke memcheck
+========= ERROR SUMMARY: 0 errors
+libtorch_bridge_smoke racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+libtorch_bridge_smoke synccheck
+========= ERROR SUMMARY: 0 errors
+arena_nvrtc_parity memcheck
+========= ERROR SUMMARY: 0 errors
+arena_nvrtc_parity racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+arena_nvrtc_parity synccheck
+========= ERROR SUMMARY: 0 errors
+cowork_switcher memcheck
+mu=100 transitions=1 probes=8 discarded=7 error=8.00380864e-11
+mu=1000 transitions=1 probes=8 discarded=7 error=1.914128426e-11
+========= ERROR SUMMARY: 0 errors
+cowork_switcher racecheck
+mu=100 transitions=0 probes=2 discarded=2 error=0
+mu=1000 transitions=0 probes=3 discarded=3 error=0
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+cowork_switcher synccheck
+mu=100 transitions=1 probes=8 discarded=7 error=8.00380864e-11
+mu=1000 transitions=1 probes=8 discarded=7 error=1.914128426e-11
+========= ERROR SUMMARY: 0 errors
+window_and_causal memcheck
+========= ERROR SUMMARY: 0 errors
+window_and_causal racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+window_and_causal synccheck
+========= ERROR SUMMARY: 0 errors
+topology_eess memcheck
+========= ERROR SUMMARY: 0 errors
+topology_eess racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+topology_eess synccheck
+========= ERROR SUMMARY: 0 errors
+homotopy memcheck
+========= ERROR SUMMARY: 0 errors
+homotopy racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+homotopy synccheck
+========= ERROR SUMMARY: 0 errors
+shared_krylov memcheck
+========= ERROR SUMMARY: 0 errors
+shared_krylov racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+shared_krylov synccheck
+========= ERROR SUMMARY: 0 errors
+online_adapter memcheck
+mode=Broyden steps=128 mean_abs_proposal_error=0.0038671875 us=3.867
+mode=Anderson1 steps=128 mean_abs_proposal_error=7.2993911e-17 us=3.457
+mode=rank1 steps=128 mean_abs_proposal_error=0.015474551 us=15571.653
+========= ERROR SUMMARY: 0 errors
+online_adapter racecheck
+mode=Broyden steps=128 mean_abs_proposal_error=0.0038671875 us=1.152
+mode=Anderson1 steps=128 mean_abs_proposal_error=7.2993911e-17 us=1.112
+mode=rank1 steps=128 mean_abs_proposal_error=0.015474551 us=1309923.687
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+online_adapter synccheck
+mode=Broyden steps=128 mean_abs_proposal_error=0.0038671875 us=1.743
+mode=Anderson1 steps=128 mean_abs_proposal_error=7.2993911e-17 us=1.753
+mode=rank1 steps=128 mean_abs_proposal_error=0.015474551 us=8250.059
+========= ERROR SUMMARY: 0 errors
+graph_epoch memcheck
+========= ERROR SUMMARY: 0 errors
+graph_epoch racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+graph_epoch synccheck
+========= ERROR SUMMARY: 0 errors

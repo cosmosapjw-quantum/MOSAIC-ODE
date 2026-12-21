@@ -1,0 +1,56 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N12",
+  "base_commit": "fe4d0795e3e734962894525b2368d22358680dec",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Local pre-product package only. No RC or production release.",
+  "produced_ports": [
+    {
+      "port": "support_matrix_v1",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N12/SUPPORT_MATRIX.json",
+      "consumers": [],
+      "evidence": "research/mosaic_v10/N12/DAG_CLOSEOUT.json"
+    },
+    {
+      "port": "release_package_v1",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N12/SHA256SUMS",
+      "consumers": [],
+      "evidence": "research/mosaic_v10/N12/DAG_CLOSEOUT.json"
+    },
+    {
+      "port": "dag_closeout_v1",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N12/DAG_CLOSEOUT.json",
+      "consumers": [],
+      "evidence": "research/mosaic_v10/N12/DAG_CLOSEOUT.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N12-A1": "LIMITED sanitizer suites pass. CUPTI scoped to N03",
+    "N12-A2": "PASS installed wheel and offline recovery",
+    "N12-A3": "PASS evidence linked for N01 through N11",
+    "N12-A4": "DAG_CLOSED with zero successors",
+    "N12-A5": "HOLD missing qualification and safety evidence"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "0dde487502d1c23028011820d20f33a30c738b61544667ea1de644e0e8bc55c2",
+    "DAG_CLOSEOUT.json": "3d2f31dad44611c8aebfcb188e48bd773e8319a4e03d3ec941fb9095023959d0",
+    "RELEASE_REPORT_KO.md": "e50df55875c54ebd5207bf375535220da604370744593d31651421854009531d",
+    "RUN.json": "a968165cbc27a46e5b9ec019f7172cf5d590b879b8d92b44fad6375c88c57151",
+    "SHA256SUMS": "4c230d31d7a9f5d2a9bfb9bf54de70609a303b6695c21ac1d0a871782d94cc0e",
+    "SOURCE_COMMIT": "97b89c6dce6a77d70b4df880da217d2d8e863cde74705f43445616e8f0cad39e",
+    "SUPPORT_MATRIX.json": "c87dab9803a45e47ec137b10ec59bd4829ec6a69ec3b169dc6479ab86ec250d0",
+    "allocations.log": "42351589d06ef523d373bfbff8e68a7f4f339cd3904fa385f755be14783f5e10",
+    "asan_before.log": "babda259d6ee88ef42e63d9af968cadc87e31b90bf644f022d9c4f343db7d7e8",
+    "asan_ubsan.log": "834f645aed0e170b637002b32d6f96518e809ba572e3049c706c014fda71831b",
+    "bundle_verify_v1.log": "da54ac7824c85185da3ca6b5fd5d3b10d02432a38fc8a3fce0a76b33b88fcfc3",
+    "device_suite.log": "dfdf95ef4311a5dcdba829c84ca5ec55882e476795dd298f051b491711292b9a",
+    "installed_memcheck.log": "1db9a9ba5afbbe5db7783e311cff546f85c272a25a171b3ce1c6ea805b56f2df",
+    "installed_smoke.py": "24abaf059ca94eededbfeeba0d7f42089ce63c08ea9ce6a5facee124f3436128",
+    "package.log": "4930ae78a533f99c6e14fe0f76b7a13d77da64d8a363ef19d075545f9b89edf1",
+    "verification.log": "ebcde1388ba47513065035d0b4fb62433c5e06cb243b98a12cc37df1f6a4138b"
+  }
+}

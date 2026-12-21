@@ -1,0 +1,25 @@
+SOURCE_COMMIT: OK
+mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl: OK
+source.zip: OK
+source.bundle: OK
+artifacts/bootstrap/n12-c363707/source.bundle is okay
+The bundle contains this ref:
+c3637079c001c3854253e9879a1dc35a2d248c41 HEAD
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1
+No errors detected in compressed data of source.zip.
+ 0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvrtc.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libtorch.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc10.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc10_cuda.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcuda.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libtorch_cpu.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libtorch_cuda.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../torch/lib:$ORIGIN/../nvidia/cu13/lib:$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib]
+installed 0.2.0a0 torch 2.15.0+cu132 cpu_exp_error 7.62852003788339e-11 arena_probe=0

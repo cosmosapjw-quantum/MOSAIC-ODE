@@ -2,11 +2,9 @@
   "schema_version": "1.0.0",
   "plan_id": "MOSAIC-V10-PROD-20261214",
   "plan_version": "1.0.0",
-  "dag_status": "IN_PROGRESS",
-  "next_node": "M10-N12",
-  "ready_nodes": [
-    "M10-N12"
-  ],
+  "dag_status": "DAG_CLOSED",
+  "next_node": null,
+  "ready_nodes": [],
   "completed_nodes": [
     "M10-N01",
     "M10-N02",
@@ -18,7 +16,8 @@
     "M10-N08",
     "M10-N09",
     "M10-N10",
-    "M10-N11"
+    "M10-N11",
+    "M10-N12"
   ],
   "available_ports": {
     "core_abi_v2": {
@@ -164,6 +163,24 @@
       "status": "Verified",
       "header": "research/mosaic_v10/N11/QUALIFICATION_REPORT_KO.md",
       "evidence": "research/mosaic_v10/N11/NODE_CLOSEOUT.json"
+    },
+    "support_matrix_v1": {
+      "producer": "M10-N12",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N12/SUPPORT_MATRIX.json",
+      "evidence": "research/mosaic_v10/N12/NODE_CLOSEOUT.json"
+    },
+    "release_package_v1": {
+      "producer": "M10-N12",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N12/SHA256SUMS",
+      "evidence": "research/mosaic_v10/N12/NODE_CLOSEOUT.json"
+    },
+    "dag_closeout_v1": {
+      "producer": "M10-N12",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N12/DAG_CLOSEOUT.json",
+      "evidence": "research/mosaic_v10/N12/NODE_CLOSEOUT.json"
     }
   },
   "nodes": {
@@ -234,9 +251,11 @@
       "closeout": "research/mosaic_v10/N11/NODE_CLOSEOUT.json"
     },
     "M10-N12": {
-      "execution_state": "ready",
-      "outcome": null,
-      "record_directory": "research/mosaic_v10/N12"
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
+      "record_directory": "research/mosaic_v10/N12",
+      "closeout": "research/mosaic_v10/N12/NODE_CLOSEOUT.json"
     }
-  }
+  },
+  "release_decision": "HOLD"
 }
