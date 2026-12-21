@@ -1,0 +1,46 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N11",
+  "base_commit": "e63ec5506d7c54f118e65d70b08dc6fed3ff163e",
+  "execution_state": "completed",
+  "outcome": "inconclusive",
+  "scope": "Audited incomplete ledger and negative qualification report. No admission of performance claims.",
+  "produced_ports": [
+    {
+      "port": "interaction_ablation_ledger",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N11/INTERACTION_LEDGER.json",
+      "consumers": [
+        "M10-N12"
+      ],
+      "evidence": "research/mosaic_v10/N11/QUALIFICATION.json"
+    },
+    {
+      "port": "g0_mosaic_qualification_report",
+      "status": "Verified",
+      "header": "research/mosaic_v10/N11/QUALIFICATION_REPORT_KO.md",
+      "consumers": [
+        "M10-N12"
+      ],
+      "evidence": "research/mosaic_v10/N11/QUALIFICATION.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N11-A1": "LIMITED three diagnostic interactions. Four combinations unavailable",
+    "N11-A2": "NOT RUN dedicated external comparisons",
+    "N11-A3": "INCOMPLETE no full-campaign safety claim",
+    "N11-A4": "LIMITED failure record retained, no feature promotion",
+    "N11-A5": "FAIL no eligible pairs, speed undefined"
+  },
+  "artifacts_sha256": {
+    "FAILURE_LOG.md": "ef60f25869bbab1bb2afa7f6ed17bac7a6d39ce917a7722cb95c837f5451589d",
+    "INTERACTION_LEDGER.json": "a0e53d8bb223be409ae9d5b1eec47a9d09234ec00e9b3289481667dcdd788895",
+    "QUALIFICATION.json": "716bcb0f04b9e7cfda4366a6e4a6c374550398f10e671996b21226ed83d50f52",
+    "QUALIFICATION_REPORT_KO.md": "039ce4dc579a0b2e0b69dddc9000bc8847519ff48d0facdcdbb46155724ed181",
+    "RUN.json": "5a7560fa1a56b94e18a4724f4a4b3f3cef6b89c2878fd80dc5491d29b307ad0c",
+    "cold_pairs.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cpu_diagnostic.jsonl": "60ea19c3fd8289c13423115e3c445e0691e7b611e6071cddc943aa8e0d2ca722",
+    "references.jsonl": "6872ec857ce1e3cd42f41299a17b5b013ba87e42f1cda5f95c463d152d0615d5",
+    "warm_pairs.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

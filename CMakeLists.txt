@@ -201,3 +201,6 @@ if(TARGET mosaic_gpu)
   mosaic_gpu_test(graph_epoch tests/cuda/test_graph_epoch.cpp)
   # See node report for qualified scope.
 endif()
+
+add_executable(mosaic_cohort_cpu EXCLUDE_FROM_ALL benchmarks/cohort_cpu.cpp)
+target_link_libraries(mosaic_cohort_cpu PRIVATE weaveode_core)

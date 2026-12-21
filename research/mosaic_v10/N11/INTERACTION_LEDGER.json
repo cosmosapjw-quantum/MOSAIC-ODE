@@ -1,0 +1,242 @@
+{
+  "scope": "Python scalar y'=y^2, 101 points, diagnostic_only, one observation per combination",
+  "measurements": {
+    "B": {
+      "seconds": 0.054700848006177694,
+      "components": {
+        "search": 0.009134546155110002,
+        "topology": 1.696869730949402e-05,
+        "continuation": 6.361521081998944e-05,
+        "refinement": 0.04542221425799653
+      },
+      "work": {
+        "residual_evaluations": 800,
+        "rhs_evaluations": 1100,
+        "jacobian_evaluations": 500,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 500,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 300,
+        "topology_evaluations": 0,
+        "eess_candidate_evaluations": 0,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913231158428e-07,
+        1.0255960167238065e-07
+      ]
+    },
+    "BT": {
+      "seconds": 0.046420227037742734,
+      "components": {
+        "search": 0.0006533709238283336,
+        "topology": 0.002151183900423348,
+        "continuation": 4.309497307986021e-05,
+        "refinement": 0.04350343410624191
+      },
+      "work": {
+        "residual_evaluations": 800,
+        "rhs_evaluations": 1100,
+        "jacobian_evaluations": 500,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 500,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 300,
+        "topology_evaluations": 100,
+        "eess_candidate_evaluations": 0,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913231158428e-07,
+        1.0255960167238065e-07
+      ]
+    },
+    "BE": {
+      "seconds": 0.044896487961523235,
+      "components": {
+        "search": 0.0016960841021500528,
+        "topology": 1.669931225478649e-05,
+        "continuation": 5.967676406726241e-05,
+        "refinement": 0.04305935499724001
+      },
+      "work": {
+        "residual_evaluations": 800,
+        "rhs_evaluations": 1100,
+        "jacobian_evaluations": 500,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 500,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 3300,
+        "topology_evaluations": 0,
+        "eess_candidate_evaluations": 3300,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913231158428e-07,
+        1.0255960167238065e-07
+      ]
+    },
+    "BH": {
+      "seconds": 0.06466193601954728,
+      "components": {
+        "search": 0.0006754663190804422,
+        "topology": 1.6243138816207647e-05,
+        "continuation": 0.042720511090010405,
+        "refinement": 0.021174866473302245
+      },
+      "work": {
+        "residual_evaluations": 2200,
+        "rhs_evaluations": 600,
+        "jacobian_evaluations": 1000,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 1000,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 300,
+        "topology_evaluations": 0,
+        "eess_candidate_evaluations": 0,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913236705778e-07,
+        1.025596017278918e-07
+      ]
+    },
+    "BTE": {
+      "seconds": 0.016017033020034432,
+      "components": {
+        "search": 0.001586192927788943,
+        "topology": 0.001972376077901572,
+        "continuation": 4.1381921619176865e-05,
+        "refinement": 0.012352856225334108
+      },
+      "work": {
+        "residual_evaluations": 200,
+        "rhs_evaluations": 300,
+        "jacobian_evaluations": 100,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 100,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 3300,
+        "topology_evaluations": 100,
+        "eess_candidate_evaluations": 3300,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913231158428e-07,
+        1.0255960167238065e-07
+      ]
+    },
+    "BTH": {
+      "seconds": 0.06581772101344541,
+      "components": {
+        "search": 0.0006751531036570668,
+        "topology": 0.0020826191175729036,
+        "continuation": 0.042234829161316156,
+        "refinement": 0.020743592060171068
+      },
+      "work": {
+        "residual_evaluations": 2200,
+        "rhs_evaluations": 600,
+        "jacobian_evaluations": 1000,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 1000,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 300,
+        "topology_evaluations": 100,
+        "eess_candidate_evaluations": 0,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913236705778e-07,
+        1.025596017278918e-07
+      ]
+    },
+    "BEH": {
+      "seconds": 0.0644533209851943,
+      "components": {
+        "search": 0.0016768229543231428,
+        "topology": 1.727993367239833e-05,
+        "continuation": 0.041977459739428014,
+        "refinement": 0.020705147297121584
+      },
+      "work": {
+        "residual_evaluations": 2200,
+        "rhs_evaluations": 600,
+        "jacobian_evaluations": 1000,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 1000,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 3300,
+        "topology_evaluations": 0,
+        "eess_candidate_evaluations": 3300,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913236705778e-07,
+        1.025596017278918e-07
+      ]
+    },
+    "BTEH": {
+      "seconds": 0.02303307398688048,
+      "components": {
+        "search": 0.0016156570054590702,
+        "topology": 0.0020173978991806507,
+        "continuation": 0.011833974975161254,
+        "refinement": 0.007491599302738905
+      },
+      "work": {
+        "residual_evaluations": 600,
+        "rhs_evaluations": 200,
+        "jacobian_evaluations": 200,
+        "jvp_evaluations": 0,
+        "accepted_steps": 0,
+        "rejected_steps": 0,
+        "newton_iterations": 200,
+        "krylov_iterations": 0,
+        "native_candidate_evaluations": 3300,
+        "topology_evaluations": 100,
+        "eess_candidate_evaluations": 3300,
+        "online_updates": 0,
+        "fallbacks": 0
+      },
+      "errors": [
+        5.869913236705778e-07,
+        1.025596017278918e-07
+      ]
+    }
+  },
+  "pairwise_log_cost_interaction": {
+    "TE": 0.8665629324414361,
+    "TH": -0.18186032538546293,
+    "EH": -0.1942881823558107
+  },
+  "unavailable": {
+    "BWM": "no shared native trajectory driver for these modules",
+    "BGETH": "no shared native trajectory driver for these modules",
+    "BGETHMW": "no shared native trajectory driver for these modules",
+    "BAGETHMW": "no shared native trajectory driver for these modules"
+  },
+  "default": "classical_cpu",
+  "pruned": []
+}

@@ -1,0 +1,8 @@
+{"model": "brusselator", "n": 512, "method": "BDF", "seconds": 0.3752519470290281, "nfev": 3817, "sha256": "ad76752717e4744d6fcc4018ff6d42c8508daf65dbe2d5e73b5197b47b0f6d0f"}
+{"model": "brusselator", "n": 512, "method": "Radau", "seconds": 1.4367185390437953, "nfev": 31009, "sha256": "da481718f368687870b50ff6c44c8d102cdd436eee36a0534e45f5e43b397c00"}
+{"model": "brusselator", "n": 2048, "method": "BDF", "seconds": 0.792106740991585, "nfev": 3831, "sha256": "6206fe3e6aa5d54f54bbbbe312032459c5c53e1d7bdd55197003670dcc981792"}
+{"model": "brusselator", "n": 2048, "method": "Radau", "seconds": 2.8745154259959236, "nfev": 30848, "sha256": "a7ea3ed991bbfcff84c891e56e77652820ac92845f38bf6790df73a41e91ebe9"}
+{"model": "gray_scott", "n": 2048, "method": "BDF", "seconds": 0.8807506050216034, "nfev": 1314, "sha256": "10d454f599d9117f0c8a38a4d0f2adc83e401ace3de938a916c39eb7ee2f47dd"}
+{"model": "gray_scott", "n": 2048, "method": "Radau", "seconds": 2.053544931986835, "nfev": 9576, "sha256": "ffb17036875264de54789bbffde03e197d6aeafaa639d0774d4c35a34ffca9c1"}
+{"model": "allen_cahn", "n": 4096, "method": "BDF", "seconds": 1.2734047260018997, "nfev": 796, "sha256": "df33a4fc52afcffddc0d1fc79018b346b4f0b77f1638d485009a881f5667a596"}
+{"model": "allen_cahn", "n": 4096, "method": "Radau", "seconds": 2.8052444540080614, "nfev": 4458, "sha256": "bad91fbdc321f371ef2a46cf9c306f120e908e3a16a5928596e92554a1152f4b"}

@@ -1,0 +1,19 @@
+{
+  "node": "M10-N11",
+  "base_commit": "e63ec5506d7c54f118e65d70b08dc6fed3ff163e",
+  "resource_limits": {
+    "campaign_total_wall_seconds_max": 7200,
+    "per_solver_run_wall_seconds_max": 120,
+    "per_run_memory_gib_max": 8,
+    "per_run_attempts_max": 100000,
+    "bootstrap_samples": 10000,
+    "seed": 20261214,
+    "unchanged_diagnostic_retries_max": 1
+  },
+  "timing_authority": "diagnostic_only",
+  "scipy": "1.18.1",
+  "numpy": "2.5.4",
+  "torch": "2.15.0+cu132",
+  "gpu": "NVIDIA GeForce RTX 3070, 620.73.04, 210 MHz",
+  "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+}
