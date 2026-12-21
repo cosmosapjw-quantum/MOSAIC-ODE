@@ -186,3 +186,8 @@ if(TARGET mosaic_gpu)
   mosaic_gpu_test(homotopy tests/cuda/test_homotopy.cpp)
   # See node report for qualified scope.
 endif()
+if(TARGET mosaic_gpu)
+  target_sources(mosaic_gpu PRIVATE cuda/shared_krylov.cu)
+  mosaic_gpu_test(shared_krylov tests/cuda/test_shared_krylov.cpp)
+  # See node report for qualified scope.
+endif()

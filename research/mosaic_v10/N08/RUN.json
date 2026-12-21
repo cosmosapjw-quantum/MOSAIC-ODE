@@ -1,0 +1,12 @@
+{
+  "node": "M10-N08",
+  "base_commit": "57e10e06f330863194378e14c0e5e79575bae6bd",
+  "resource_limits": {
+    "block_width_K_max": 32,
+    "krylov_restart_m_max": 40,
+    "quotient_degree_d_max": 8,
+    "max_linear_iters_per_group": 80,
+    "test_wall_seconds_max": 120,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

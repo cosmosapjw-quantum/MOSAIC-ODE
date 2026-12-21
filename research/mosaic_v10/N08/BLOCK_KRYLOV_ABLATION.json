@@ -1,0 +1,14 @@
+{
+  "k": 4,
+  "n": 8,
+  "degree": 4,
+  "run": [
+    "dim=1 independent=28 shared=10 polynomial=16 basis_vectors=6->3 defect_bound=0.0016",
+    "dim=2 independent=28 shared=10 polynomial=20 basis_vectors=6->4 defect_bound=0.0081",
+    "dim=0 independent=36 shared=12 polynomial=12 basis_vectors=8->2 defect_bound=0.0256"
+  ],
+  "sanitizers": [
+    "========= ERROR SUMMARY: 0 errors",
+    "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)"
+  ]
+}

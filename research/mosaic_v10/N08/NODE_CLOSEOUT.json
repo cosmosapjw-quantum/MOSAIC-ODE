@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N08",
+  "base_commit": "57e10e06f330863194378e14c0e5e79575bae6bd",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Dense n<=16, K<=4, exact matrix groups only",
+  "produced_ports": [
+    {
+      "port": "shared_lin_block_krylov",
+      "status": "Verified",
+      "header": "include/mosaic_ode/shared_krylov.hpp",
+      "consumers": [
+        "M10-N09",
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N08/BLOCK_KRYLOV_ABLATION.json"
+    },
+    {
+      "port": "quotient_preconditioner_cuda",
+      "status": "Verified",
+      "header": "include/mosaic_ode/shared_krylov.hpp",
+      "consumers": [
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N08/BLOCK_KRYLOV_ABLATION.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N08-A1": "LIMITED independent vs shared solves with CPU long-double residual and noncontraction test",
+    "N08-A2": "PASS 4 proportional RHS at n=8 only",
+    "N08-A3": "PASS nonnormal basis dimension 8 to 2, products 12 to 12",
+    "N08-A4": "PASS changed operator or label splits group"
+  },
+  "artifacts_sha256": {
+    "BLOCK_KRYLOV_ABLATION.json": "5b33aabea861c3acafab0b8ad8296eb2f9f7abc9797e8d6a583c610654dedc49",
+    "REPORT_KO.md": "4730981d962f0bb826af31808d3b9aa031fe8d6da8b1ea01cf791231b69d6127",
+    "RUN.json": "0135eda23e893f6487df179a8398e86c616b49f8be2bcb421c432653e1c204b5",
+    "ctest_cuda_n08.log": "d1a2ab729b858c07237a10ebf5ee0a3e5794123573b1bdf9b8a02ba72b8dc127",
+    "sanitizer_n08.log": "738c074b40d84c112ae3b1fe767974dfe8e5082655dbec42d8e07406f76c59e3"
+  }
+}
