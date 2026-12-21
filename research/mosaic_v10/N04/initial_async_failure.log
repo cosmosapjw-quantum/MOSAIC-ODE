@@ -1,0 +1,64 @@
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+UpdateCTestConfiguration  from :/home/cosmosapjw/MOSAIC-ODE/build-cuda-verify/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/cosmosapjw/MOSAIC-ODE/build-cuda-verify/DartConfiguration.tcl
+Test project /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 5
+    Start 5: poly_cpu_backbone
+
+5: Test command: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify/weaveode_poly_cpu_backbone_test
+5: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+5: Test timeout computed to be: 10000000
+5: Running M10-N02 poly_cpu_backbone suite...
+5:   [N02-A1] DOPRI5 fixed-step global order = 5.2563 (errs: 1.270e-08, 2.899e-10, 7.584e-12)
+5:   [N02-A1] TSIT5 fixed-step global order = 5.4021 (errs: 4.768e-09, 9.443e-11, 2.233e-12)
+5:   [N02-A3] PersistentExplicitSession DOPRI5/TSIT5 bit-equivalence & 0-alloc PASSED
+5:   [N02-A1] LawsonDopri5 fixed-step global order = 5.2926 (errs: 4.296e-06, 9.286e-08, 2.369e-09)
+5:   [N02-A1] Magnus4 fixed-step global order = 4.0000 (errs: 1.560e-06, 9.751e-08, 6.094e-09)
+5:   [N02-A1] RODAS5P(backend=0) Kaps global order = 4.9509 (errs: 1.344e-09, 4.466e-11, 1.444e-12)
+5:   [N02-A1] RODAS5P(backend=2) Kaps global order = 4.9509 (errs: 1.344e-09, 4.466e-11, 1.444e-12)
+5:   [N02-A1] RODAS5P(backend=4) Kaps global order = 4.9513 (errs: 1.344e-09, 4.466e-11, 1.444e-12)
+5:   [N02-A1] RODAS5P(SeparableFft) periodic heat global order = 6.5979
+5:   [N02-A4] Mismatched SeparableFFT refusal, fallback & lower-tri guard PASSED
+5:   [N02-A1] Nordsieck BDF2 global order = 1.9649 (errs: 3.232e-04, 8.516e-05, 2.181e-05)
+5:   [N02-A1] Nordsieck BDF3 global order = 2.9508 (errs: 1.383e-05, 1.863e-06, 2.410e-07)
+5:   [N02-A1] Nordsieck BDF4 global order = 3.9742 (errs: 8.007e-07, 5.203e-08, 3.310e-09)
+5:   [N02-A1] Nordsieck BDF5 global order = 4.9805 (errs: 5.594e-08, 1.801e-09, 5.706e-11)
+5:   [N02-A2] Robertson [0,1e3]: RODAS5P steps=61 mass_err=1.33e-15 | BDF steps=215 mass_err=4.44e-16 diff=5.82e-07
+5:   [N02-A2] HIRES [0,321.8122]: RODAS5P steps=161 | BDF steps=263 | diff=2.25e-07
+5:   [N02-A2] Van der Pol mu=100 [0,2]: RODAS5P steps=303 err=3.42e-07 | BDF steps=600 err=5.68e-07
+5:   [N02-A2] Van der Pol mu=1000 [0,2]: RODAS5P steps=428 err=3.22e-07 | BDF steps=796 err=2.18e-06
+5:   [N02-A2] Oregonator [0,360]: RODAS5P steps=928 | BDF steps=1332 (demotions=12) | rel_diff=2.45e-05
+5:   [N02-A2] Brusselator-1D (n=64 Banded vs Dense): steps=91 | diff=0.00e+00
+5:   [WorkModelCpu] exact checked u128 Ir & overflow safety PASSED
+5: test_poly_cpu_backbone: ALL PASSED (0 hot-loop heap allocs, all N02-A1..A4 verified)
+1/2 Test #5: poly_cpu_backbone ................   Passed    0.01 sec
+test 8
+    Start 8: cowork_switcher
+
+8: Test command: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify/weaveode_cowork_switcher
+8: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+8: Test timeout computed to be: 10000000
+8: error<1e-6 && r.transitions==1 && r.work.cuda_kernel_launches==8
+8: baseline status=0 outputs=9 rhs=7579 jac=0 launches=0
+8: mu=100 transitions=1 probes=6 discarded=5 error=8.00380864e-11
+2/2 Test #8: cowork_switcher ..................***Failed    0.75 sec
+error<1e-6 && r.transitions==1 && r.work.cuda_kernel_launches==8
+baseline status=0 outputs=9 rhs=7579 jac=0 launches=0
+mu=100 transitions=1 probes=6 discarded=5 error=8.00380864e-11
+
+
+The following tests passed:
+	poly_cpu_backbone
+
+50% tests passed, 1 tests failed out of 2
+
+Total Test time (real) =   0.76 sec
+
+The following tests FAILED:
+	  8 - cowork_switcher (Failed)

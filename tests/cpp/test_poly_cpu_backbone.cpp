@@ -1166,9 +1166,30 @@ void test_work_model_cpu_exact_and_overflow() {
     std::printf("  [WorkModelCpu] exact checked u128 Ir & overflow safety PASSED\n");
 }
 
+void test_rounded_landing() {
+    mosaic_system_vtable_v2 sys{};
+    sys.abi_version = MOSAIC_ODE_ABI_VERSION;
+    sys.dimension = 1;
+    sys.rhs = [](void *, double, const double *, std::size_t, double *f) {
+        f[0] = 0.0;
+        return MOSAIC_OK;
+    };
+    AdaptiveStepConfig cfg;
+    cfg.initial_step = std::nextafter(1.0, 0.0);
+    const double times[]{1.0, 2.0, 3.0};
+    const double initial[]{2.0};
+    PersistentExplicitSession session;
+    MOSAIC_CHECK(session.configure(ExplicitRkMethod::Dopri5, sys, nullptr, initial, times, 3, cfg) == MOSAIC_OK);
+    SessionAdvance advance{};
+    MOSAIC_CHECK(session.advance_to(2, 1, {}, &advance) == MOSAIC_OK);
+    MOSAIC_CHECK(session.advance_to(3, 1, {}, &advance) == MOSAIC_OK);
+    MOSAIC_CHECK(session.is_complete() && session.checkpoint().y[0] == 2.0);
+}
+
 }  // namespace
 
 int main() {
+    test_rounded_landing();
     std::printf("Running M10-N02 poly_cpu_backbone suite...\n");
     test_n02_a1_explicit_orders_and_a3_persistent_session();
     test_n02_a1_lawson_and_magnus_krylov();

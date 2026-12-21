@@ -2,7 +2,7 @@
 
 **활성 계획:** `MOSAIC-V10-PROD-20261214`, version `1.0.0`, 2026-12-14 Asia/Seoul.
 **Canonical branch:** `main` · **기준선 커밋:** `a799934c32cdb08d37eb2e335e98ce23f243b73e` (`0.2.0a0` integrated pre-product bootstrap).
-**현재 상태** · 최근 완료 [`M10-N03`](research/mosaic_v10/N03/REPORT_KO.md) (qualified_limited) · 다음 진입 `M10-N04` · 가용 노드 M10-N04, M10-N06
+**현재 상태** · 최근 완료 [`M10-N04`](research/mosaic_v10/N04/REPORT_KO.md) (qualified_limited) · 다음 진입 `M10-N05` · 가용 노드 M10-N05, M10-N06
 
 **2026-12-20 계획 보강** · [N03 착수 명세](research/mosaic_v10/N03/START_KO.md)와 [코드 대응표·입력·실행 한도](research/mosaic_v10/N03/START_SPEC.json)는 준비 자료다. N03의 연구·구현·검증 결과는 실행 후 원장에 기록한다.
 

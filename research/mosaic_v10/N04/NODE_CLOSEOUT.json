@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N04",
+  "base_commit": "5bae93e060fc1dde53eb515586ed2db8e92bdaa4",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Autonomous two-state provided J, user supplied cost bands, no general speed claim",
+  "produced_ports": [
+    {
+      "port": "cowork_scheduler",
+      "status": "Verified",
+      "header": "include/mosaic_ode/cowork.hpp",
+      "consumers": [
+        "M10-N09",
+        "M10-N10"
+      ],
+      "evidence": "research/mosaic_v10/N04/COWORK_CROSSOVER_CALIBRATION.json"
+    },
+    {
+      "port": "shadow_probe_switcher",
+      "status": "Verified",
+      "header": "include/mosaic_ode/cowork.hpp",
+      "consumers": [],
+      "evidence": "research/mosaic_v10/N04/COWORK_CROSSOVER_CALIBRATION.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N04-A1": "PASS diagnostic",
+    "N04-A2": "PASS rotation Jacobians",
+    "N04-A3": "DOPRI5 to RODAS5P only",
+    "N04-A4": "PASS bounded slots"
+  },
+  "artifacts_sha256": {
+    "COWORK_COST_MODEL.md": "e6b5d88f49a1382db41beeca8063a99dca420a6794bfd17e17f9c5336e33b227",
+    "COWORK_CROSSOVER_CALIBRATION.json": "8a0d825cdc9d0853dc36f80bfcb217395acc4e8dedb5fad790f24ea8ed0c353b",
+    "REPORT_KO.md": "f26d9f58230e459b67b629f7dc37d6309427ba40fe1a8d73af1d8735563350a8",
+    "RUN.json": "4234909350a260c23273d3360aca525f50946cae9b55c1cc8508dec338fa7fc7",
+    "ctest_n04.log": "aa6ccb2b7523c26d5b603ec2a148d7e727454d7cd3e37b09946bbb44bebb85e1",
+    "initial_async_failure.log": "cc47fbb4af9189e2464ad663e628cf3e561f39a25fbe08d0257ebcbefd0785fb",
+    "sanitizer_n04.log": "bb0171428909b7af8f9d898b1ac5a5c6e44aa1809af21c1ea3468d59fc44a0e9"
+  }
+}

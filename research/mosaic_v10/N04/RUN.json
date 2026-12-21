@@ -1,0 +1,11 @@
+{
+  "node": "M10-N04",
+  "base_commit": "5bae93e060fc1dde53eb515586ed2db8e92bdaa4",
+  "resource_limits": {
+    "shadow_probe_attempts_max": 16,
+    "concurrent_shadow_streams_max": 1,
+    "calibration_wall_seconds_max": 120,
+    "memory_gib_max": 4,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

@@ -273,7 +273,8 @@ mosaic_status PersistentExplicitSession::advance_to(
         double h = proposed_h_;
         bool clipped = false;
         const double rem = next_obs - t_;
-        if (h >= rem) {
+        // A rounded sum may land on next_obs even when h is just below rem.
+        if (h >= rem || t_ + h >= next_obs) {
             h = rem;
             clipped = true;
         }

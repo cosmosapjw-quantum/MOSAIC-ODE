@@ -3,15 +3,16 @@
   "plan_id": "MOSAIC-V10-PROD-20261214",
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
-  "next_node": "M10-N04",
+  "next_node": "M10-N05",
   "ready_nodes": [
-    "M10-N04",
+    "M10-N05",
     "M10-N06"
   ],
   "completed_nodes": [
     "M10-N01",
     "M10-N02",
-    "M10-N03"
+    "M10-N03",
+    "M10-N04"
   ],
   "available_ports": {
     "core_abi_v2": {
@@ -67,6 +68,18 @@
       "status": "Verified",
       "header": "include/mosaic_ode/libtorch_runtime.hpp",
       "evidence": "research/mosaic_v10/N03/NODE_CLOSEOUT.json"
+    },
+    "cowork_scheduler": {
+      "producer": "M10-N04",
+      "status": "Verified",
+      "header": "include/mosaic_ode/cowork.hpp",
+      "evidence": "research/mosaic_v10/N04/NODE_CLOSEOUT.json"
+    },
+    "shadow_probe_switcher": {
+      "producer": "M10-N04",
+      "status": "Verified",
+      "header": "include/mosaic_ode/cowork.hpp",
+      "evidence": "research/mosaic_v10/N04/NODE_CLOSEOUT.json"
     }
   },
   "nodes": {
@@ -89,12 +102,13 @@
       "closeout": "research/mosaic_v10/N03/NODE_CLOSEOUT.json"
     },
     "M10-N04": {
-      "execution_state": "ready",
-      "outcome": null,
-      "record_directory": "research/mosaic_v10/N04"
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
+      "record_directory": "research/mosaic_v10/N04",
+      "closeout": "research/mosaic_v10/N04/NODE_CLOSEOUT.json"
     },
     "M10-N05": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10/N05"
     },

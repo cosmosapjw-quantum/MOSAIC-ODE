@@ -1,0 +1,34 @@
+{
+  "timing_authority": "diagnostic_only",
+  "dimensions": [
+    1,
+    2,
+    8
+  ],
+  "median_ratios": [
+    1.015631,
+    1.018544,
+    1.020097
+  ],
+  "pairs": 15,
+  "window_trial_cost_bands_ns": {
+    "explicit": [
+      100000,
+      120000
+    ],
+    "implicit": [
+      5000,
+      10000
+    ],
+    "probe": [
+      1000,
+      1500
+    ]
+  },
+  "bands_source": "injected policy fixture, not hardware calibration",
+  "max_vdp_errors": [
+    8.00380864e-11,
+    1.914128426e-11
+  ],
+  "rotation_misroutes": 0
+}

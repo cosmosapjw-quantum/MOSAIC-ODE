@@ -1,0 +1,9 @@
+========= COMPUTE-SANITIZER
+baseline status=0 outputs=9 rhs=7579 jac=0 launches=0
+mu=100 transitions=0 probes=2 discarded=2 error=0
+baseline status=0 outputs=9 rhs=57061 jac=0 launches=0
+mu=1000 transitions=0 probes=2 discarded=2 error=0
+dim=1 fast_lane_median_ratio=1.006906
+dim=2 fast_lane_median_ratio=1.013425
+dim=8 fast_lane_median_ratio=1.005612
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
