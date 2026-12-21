@@ -176,3 +176,8 @@ if(TARGET mosaic_gpu)
   set_source_files_properties(cuda/causal_stage_sweep.cu PROPERTIES COMPILE_OPTIONS "--fmad=false")
   mosaic_gpu_test(window_and_causal tests/cuda/test_window.cpp)
 endif()
+if(TARGET mosaic_gpu)
+  target_sources(mosaic_gpu PRIVATE cuda/reduced_topology.cu)
+  mosaic_gpu_test(topology_eess tests/cuda/test_topology_eess.cpp)
+  # See node report for qualified scope.
+endif()

@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N06",
+  "base_commit": "ff05d47d6382f9669e1b47978f8040f701e4d8d8",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "2–4D reduced inputs, 1–11 points, longest H1 interval only",
+  "produced_ports": [
+    {
+      "port": "gpu_topology_observer",
+      "status": "Verified",
+      "header": "include/mosaic_ode/topology.hpp",
+      "consumers": [
+        "M10-N07",
+        "M10-N08"
+      ],
+      "evidence": "research/mosaic_v10/N06/TOPOLOGY_EESS_PARITY.json"
+    },
+    {
+      "port": "device_eess_population",
+      "status": "Verified",
+      "header": "include/mosaic_ode/topology.hpp",
+      "consumers": [
+        "M10-N07"
+      ],
+      "evidence": "research/mosaic_v10/N06/TOPOLOGY_EESS_PARITY.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N06-A1": "PASS 15 H0 partitions and longest S1 bar vs CPU GF(2)",
+    "N06-A2": "PASS 1000 denied publications",
+    "N06-A3": "PASS two components and chirp-phase loop change path budget",
+    "N06-A4": "PASS rejects nonfinite and oversized residuals"
+  },
+  "artifacts_sha256": {
+    "REPORT_KO.md": "08171ebd21d7c4406e2eec0ab35a77a22a67f1728a9ef79910eb7713418dbfeb",
+    "RUN.json": "d847a4cee12703664b31463f58de97cb201e9c2361f877d6fd82b7856038001d",
+    "TOPOLOGY_EESS_PARITY.json": "712f226305436946a6895037d9c08d7be594dd2e70115879f8693f7095b8881f",
+    "ctest_cuda_n06.log": "e3d6f953113c573fe5932ad99d45b9b56467e51aa6a6d1c12eba775fec7c4c86",
+    "sanitizer_n06.log": "70136e90914c0adaa6e8931e8e05f8e4de21f3301a862a853106c424fefad0ee"
+  }
+}

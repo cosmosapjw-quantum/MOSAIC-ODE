@@ -1,0 +1,11 @@
+{
+  "node": "M10-N06",
+  "base_commit": "ff05d47d6382f9669e1b47978f8040f701e4d8d8",
+  "resource_limits": {
+    "reduced_dim_max": 4,
+    "eess_max_points": 128,
+    "h1_point_limit": 64,
+    "test_wall_seconds_max": 60,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "cpu_gf2": [
+    0.7653668647301803,
+    1.8477590650225735
+  ],
+  "run": [
+    "h0_cases=15 h1=[0.7653668647301805,1.847759065022573) paths=2 rollback=1000"
+  ],
+  "sanitizers": [
+    "========= ERROR SUMMARY: 0 errors",
+    "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)"
+  ]
+}
