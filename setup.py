@@ -1,5 +1,6 @@
 from __future__ import annotations
 from pathlib import Path
+import os
 import numpy
 from setuptools import Extension, find_packages, setup
 ROOT = Path(__file__).parent
@@ -19,4 +20,10 @@ native = Extension(
     language="c++",
     extra_compile_args=["-std=c++20", "-O3", "-Wall", "-Wextra", "-Wpedantic"],
 )
-setup(name="mosaic-ode", version="0.2.0a0", description="GPU-assisted topology-aware online-adaptive integrated ODE solver pre-product", package_dir={"": "src"}, packages=find_packages("src"), ext_modules=[native], install_requires=["numpy>=1.26", "scipy>=1.11", "torch>=2.2"], python_requires=">=3.11")
+# The isolated packaging script stages the optional C++ runtime in the
+# temporary wheel source tree. A regular CPU build has no CUDA build dependency.
+gpu = os.environ.get("MOSAIC_PACKAGE_GPU") == "1"
+if gpu and not (ROOT / "src/mosaic_ode/libmosaic_gpu.so").is_file():
+    raise RuntimeError("build the companion with scripts/package_release_v1.sh first")
+
+setup(package_data={"mosaic_ode": ["libmosaic_gpu.so"]} if gpu else {}, name="mosaic-ode", version="0.2.0a0", description="GPU-assisted topology-aware online-adaptive integrated ODE solver pre-product", package_dir={"": "src"}, packages=find_packages("src"), ext_modules=[native], install_requires=["numpy>=1.26", "scipy>=1.11", "torch>=2.2"], python_requires=">=3.11")

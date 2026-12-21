@@ -1,3 +1,4 @@
+#include <cstring>
 #include "mosaic_ode/capabilities.hpp"
 #include "mosaic_ode/c_api.h"
 #include "mosaic_ode/telemetry.hpp"
@@ -167,10 +168,20 @@ int main() {
         MOSAIC_CHECK(cap_mass.refusal == MOSAIC_REFUSAL_MASS_EXPERIMENTAL_NOT_ENABLED);
 
         // C9 FFI defense: out-of-range enum values across C ABI must be rejected.
-        sys.system_scope = static_cast<mosaic_system_scope>(99);
+        std::memset(&sys.system_scope, 0xff, sizeof(sys.system_scope));
         const auto cap_bad_enum = mosaic_ode::PolySolverSession::query_capabilities(sys, opts);
         MOSAIC_CHECK(cap_bad_enum.status == MOSAIC_INVALID_ARGUMENT);
         MOSAIC_CHECK(cap_bad_enum.refusal == MOSAIC_REFUSAL_ABI_MISMATCH);
+
+        sys.system_scope = MOSAIC_SYSTEM_ODE_IDENTITY_MASS;
+        auto malformed = opts;
+        std::memset(&malformed.regime, 0xff, sizeof(malformed.regime));
+        MOSAIC_CHECK(mosaic_ode::PolySolverSession::query_capabilities(sys, malformed).status ==
+                     MOSAIC_INVALID_ARGUMENT);
+        malformed = opts;
+        std::memset(&malformed.derivative_policy, 0xff, sizeof(malformed.derivative_policy));
+        MOSAIC_CHECK(mosaic_ode::PolySolverSession::query_capabilities(sys, malformed).status ==
+                     MOSAIC_INVALID_ARGUMENT);
 
         // Moving WRMS guard also executes with 0 heap allocations.
         const double y0[2] = {0.0, 1.0};

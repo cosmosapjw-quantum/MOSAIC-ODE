@@ -1,12 +1,21 @@
 #include "mosaic_ode/capabilities.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <type_traits>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 
 namespace {
+
+// Read the object representation first. Loading an out-of-range C enum
+// as a C++ value before validating it can itself be undefined behavior.
+template<class E>
+auto enum_bits(const E &field) noexcept {
+    return std::bit_cast<std::make_unsigned_t<std::underlying_type_t<E>>>(field);
+}
 
 bool all_finite(const double *values, std::size_t count) noexcept {
     if (values == nullptr) {
@@ -102,11 +111,11 @@ extern "C" mosaic_status mosaic_query_capabilities_v2(
                     "ABI version mismatch (expected MOSAIC_ODE_ABI_VERSION=2)");
         return out->status;
     }
-    if (static_cast<unsigned int>(system->system_scope) >
+    if (enum_bits(system->system_scope) >
             static_cast<unsigned int>(MOSAIC_SYSTEM_DAE) ||
-        static_cast<unsigned int>(options->regime) >
+        enum_bits(options->regime) >
             static_cast<unsigned int>(MOSAIC_REGIME_BRANCH_CRITICAL) ||
-        static_cast<unsigned int>(options->derivative_policy) >
+        enum_bits(options->derivative_policy) >
             static_cast<unsigned int>(MOSAIC_DERIV_ALLOW_FD)) {
         set_refusal(out, MOSAIC_INVALID_ARGUMENT, MOSAIC_REFUSAL_ABI_MISMATCH,
                     "out-of-range enum value across C ABI boundary");
@@ -540,9 +549,9 @@ extern "C" mosaic_status mosaic_convert_residual_sign_v2(
     const double *residual_in,
     size_t dimension,
     double *residual_out) {
-    if (static_cast<unsigned int>(from_kind) >
+    if (enum_bits(from_kind) >
             static_cast<unsigned int>(MOSAIC_RESIDUAL_PROJECTED_SUBSPACE) ||
-        static_cast<unsigned int>(to_kind) >
+        enum_bits(to_kind) >
             static_cast<unsigned int>(MOSAIC_RESIDUAL_PROJECTED_SUBSPACE)) {
         return MOSAIC_INVALID_ARGUMENT;
     }

@@ -149,7 +149,16 @@ endif()
 
 if(WEAVEODE_ENABLE_LIBTORCH AND WEAVEODE_ENABLE_CUDA AND WEAVEODE_ENABLE_NVRTC)
   find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-  add_library(mosaic_gpu STATIC cuda/device_arena.cpp cuda/nvrtc_cache.cpp)
+  option(MOSAIC_PACKAGE_GPU "Build relocatable LibTorch CUDA companion for the wheel" OFF)
+  if(MOSAIC_PACKAGE_GPU)
+    add_library(mosaic_gpu SHARED cuda/device_arena.cpp cuda/nvrtc_cache.cpp cuda/package_probe.cpp)
+    set_target_properties(mosaic_gpu PROPERTIES
+      BUILD_WITH_INSTALL_RPATH TRUE
+      INSTALL_RPATH "$ORIGIN/../torch/lib;$ORIGIN/../nvidia/cu13/lib;$ORIGIN/../nvidia/cuda_runtime/lib;$ORIGIN/../nvidia/cuda_nvrtc/lib")
+    target_link_options(mosaic_gpu PRIVATE ${_WEAVEODE_LIBTORCH_LINK_FLAGS})
+  else()
+    add_library(mosaic_gpu STATIC cuda/device_arena.cpp cuda/nvrtc_cache.cpp)
+  endif()
   target_link_libraries(mosaic_gpu PUBLIC weaveode_core CUDA::cudart
     PRIVATE weaveode_nvrtc CUDA::nvrtc CUDA::cuda_driver OpenSSL::Crypto "${TORCH_LIBRARIES}")
   function(mosaic_gpu_test name source)
