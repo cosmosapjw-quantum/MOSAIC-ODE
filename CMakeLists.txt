@@ -196,3 +196,8 @@ if(TARGET mosaic_gpu)
   mosaic_gpu_test(online_adapter tests/cuda/test_online_adapter.cpp)
   set_source_files_properties(cuda/online_adapter.cu PROPERTIES COMPILE_OPTIONS "--fmad=false")
 endif()
+if(TARGET mosaic_gpu)
+  target_sources(mosaic_gpu PRIVATE cuda/graph_epoch.cu)
+  mosaic_gpu_test(graph_epoch tests/cuda/test_graph_epoch.cpp)
+  # See node report for qualified scope.
+endif()

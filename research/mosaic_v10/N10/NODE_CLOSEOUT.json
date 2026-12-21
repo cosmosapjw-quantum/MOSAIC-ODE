@@ -1,0 +1,32 @@
+{
+  "plan_id": "MOSAIC-V10-PROD-20261214",
+  "node_id": "M10-N10",
+  "base_commit": "e498de25fd0ac19b0dfa450cca4be58cd7a6f5d4",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "scope": "Scalar step doubling, one bound graph per instance",
+  "produced_ports": [
+    {
+      "port": "cuda_graph_epoch_runtime",
+      "status": "Verified",
+      "header": "include/mosaic_ode/graph_epoch.hpp",
+      "consumers": [
+        "M10-N11"
+      ],
+      "evidence": "research/mosaic_v10/N10/GRAPH_LATENCY_PROFILE.json"
+    }
+  ],
+  "acceptance_summary": {
+    "N10-A1": "PASS identical states and acceptance masks",
+    "N10-A2": "PASS 15/15 host submission wins, not end-to-end",
+    "N10-A3": "PASS memcheck/racecheck/synccheck. Bounded at 16",
+    "N10-A4": "LIMITED explicit opt-out and changed binding stream replay"
+  },
+  "artifacts_sha256": {
+    "GRAPH_LATENCY_PROFILE.json": "8bb772ed2439c9a0a60057aeb5840291469425a0cc795b39926a23c94a73b31a",
+    "REPORT_KO.md": "96c303d2e27aa68ce5e3650e47e870e69609ec5963ca5e93179dd36e9c751c3e",
+    "RUN.json": "209105379a79f5ef955748f940cd9556d103de5ccf58eab0dbb73aae5b94670c",
+    "ctest_cuda_n10.log": "177c2e3273f7281c3d0b812ebf4eca99fe551178e7249a6cd5c43421ca6df7cd",
+    "sanitizer_n10.log": "d73fcb44e9bc4071c415883b438cb543aeb39ce796a9d5294c0380f378bbc8c0"
+  }
+}

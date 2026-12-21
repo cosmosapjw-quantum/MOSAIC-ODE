@@ -1,0 +1,10 @@
+{
+  "node": "M10-N10",
+  "base_commit": "e498de25fd0ac19b0dfa450cca4be58cd7a6f5d4",
+  "resource_limits": {
+    "graph_cache_entries_max": 8,
+    "max_inner_epochs_per_launch": 16,
+    "test_wall_seconds_max": 120,
+    "unchanged_diagnostic_retries_max": 1
+  }
+}
