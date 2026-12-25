@@ -1,0 +1,337 @@
+UTC_START=2026-12-25T12:52:00Z
+SHA256(libmosaic_cuda_fast.so)=ed8dc9ccffa1ada442ea7b2d691d920e643534f2f55dfad10fb2d9f904bb47b3
+SHA256(build-cuda-verify/weaveode_nd_shadow_probe)=b9f75d5025ce3dde26b6945ef343be0e7b56ce0ed81aef000f0d5921b0087765
+SHA256(build-cuda-verify/weaveode_full_dim_pde_kernels)=bc28527e7427b8a6e6ec1588f977439f57fb768cf3c03e2226dbc2208f2f49f1
+SHA256(build-cuda-verify/weaveode_vector_modules)=cde1703aacd58349c80ee6b2d54de921a6992376a62e71fc0d57eeb105bc5ce3
+SHA256(build-cuda-verify/mosaic_native_factorial_driver)=ee251b810bc39e613d755cc5a1330157ec23faf0d65ad16e489d7ab58f3111d8
+SHA256(build-verify/mosaic_cohort_cowork_v10r)=5eada063a3821067c544ee5c7b6b06e58129278ed76d4665f97904edf602ab24
+--- compute-sanitizer --tool memcheck build-cuda-verify/weaveode_nd_shadow_probe ---
+========= COMPUTE-SANITIZER
+nd_shadow_probe tests PASSED (load_sync_ns=191991 create_sync_ns=231466837 destroy_sync_ns=1043783)
+========= ERROR SUMMARY: 0 errors
+RC(memcheck:weaveode_nd_shadow_probe)=0
+--- compute-sanitizer --tool memcheck build-cuda-verify/weaveode_full_dim_pde_kernels ---
+========= COMPUTE-SANITIZER
+[init] create_sync_ns=223702304 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=590811
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=2986868
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=3673079
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=5334334
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=6349182
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=6751168
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=11440980
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=65925869 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=10567.44 cpu_banded_step_us=361.87
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=12182.40 cpu_banded_step_us=735.30
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=6465450)
+========= ERROR SUMMARY: 0 errors
+RC(memcheck:weaveode_full_dim_pde_kernels)=0
+--- compute-sanitizer --tool memcheck build-cuda-verify/weaveode_vector_modules ---
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=42.601 destroy_sync_ns=3809085)
+========= ERROR SUMMARY: 0 errors
+RC(memcheck:weaveode_vector_modules)=0
+--- compute-sanitizer --tool racecheck build-cuda-verify/weaveode_nd_shadow_probe ---
+========= COMPUTE-SANITIZER
+nd_shadow_probe tests PASSED (load_sync_ns=175741 create_sync_ns=312292448 destroy_sync_ns=1775420)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+RC(racecheck:weaveode_nd_shadow_probe)=0
+--- compute-sanitizer --tool racecheck build-cuda-verify/weaveode_full_dim_pde_kernels ---
+========= COMPUTE-SANITIZER
+[init] create_sync_ns=309908184 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=21329671
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=194492359
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=219292727
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=464775409
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=611527919
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=673991864
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=881462676
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=6117583756 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=612694.29 cpu_banded_step_us=342.56
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=670435.59 cpu_banded_step_us=670.29
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=1192995)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+RC(racecheck:weaveode_full_dim_pde_kernels)=0
+--- compute-sanitizer --tool racecheck build-cuda-verify/weaveode_vector_modules ---
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=36.028 destroy_sync_ns=499047)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+RC(racecheck:weaveode_vector_modules)=0
+--- compute-sanitizer --tool synccheck build-cuda-verify/weaveode_nd_shadow_probe ---
+========= COMPUTE-SANITIZER
+nd_shadow_probe tests PASSED (load_sync_ns=160515 create_sync_ns=223448156 destroy_sync_ns=757998)
+========= ERROR SUMMARY: 0 errors
+RC(synccheck:weaveode_nd_shadow_probe)=0
+--- compute-sanitizer --tool synccheck build-cuda-verify/weaveode_full_dim_pde_kernels ---
+========= COMPUTE-SANITIZER
+[init] create_sync_ns=224533112 arena_fp=0x1000ea00600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=319085
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=1643077
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=2622988
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=977705
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=1875690
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=1374248
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=2288482
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=14525231 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=3555.25 cpu_banded_step_us=340.08
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=3719.79 cpu_banded_step_us=774.73
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=1129754)
+========= ERROR SUMMARY: 0 errors
+RC(synccheck:weaveode_full_dim_pde_kernels)=0
+--- compute-sanitizer --tool synccheck build-cuda-verify/weaveode_vector_modules ---
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=1.988 destroy_sync_ns=485331)
+========= ERROR SUMMARY: 0 errors
+RC(synccheck:weaveode_vector_modules)=0
+--- compute-sanitizer --tool memcheck mosaic_native_factorial_driver BAGETHMW ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"error_message":"","flags":"BAGETHMW","canonical_flags":"BAGETHMW","model":"brusselator","route":"RODAS5P_BANDED","dim":512,"outputs":101,"tau":0.0001,"rtol":0.0001,"atol":1e-06,"seconds":10.808897699,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":212433,"workspace_create_ns":220554492,"step_solve_ns":456873110,"window_ns":485004011,"eess_ns":280733883,"topology_ns":21874,"homotopy_ns":9296778396,"adapter_ns":55030691,"graph_epoch_ns":1847295,"shadow_probe_ns":3526782,"residual_verify_ns":1815713,"teardown_ns":5572070},"counters":{"rhs_evals":3039,"jvp_evals":0,"jacobian_evals":385,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":1965,"linear_factorizations":264,"linear_solves":1020,"krylov_iterations":0,"newton_iterations":156,"accepted_steps":107,"rejected_steps":1,"shadow_probes_discarded":0,"topology_evals":109,"eess_candidate_evals":972,"homotopy_step_evals":22,"cuda_kernel_launches":7205,"libtorch_op_launches":0,"cuda_h2d_bytes":3936800,"cuda_d2h_bytes":5896416,"nvrtc_compile_ns":0,"cuda_sync_ns":10531537341,"online_update_accepted":2,"online_update_rolled_back":3,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":108,"window_converged":108,"window_verified":108,"eess_calls":108,"eess_stencil_calls":0,"eess_commits":107,"eess_rollbacks":1,"topo_calls":108,"topo_total_candidates":972,"topo_pruned_candidates":756,"homotopy_calls":22,"homotopy_converged":22,"homotopy_verified_bdf1":0,"adapter_calls":108,"adapter_updates":2,"adapter_rollbacks":3,"adapter_abstains":102,"adapter_verified":0,"graph_epoch_calls":1,"graph_epoch_used":1,"graph_epoch_host_launches":1,"graph_epoch_proxy_accepted":4,"graph_epoch_proxy_rejected":12,"graph_epoch_proxy_residual_evals":16,"pcr_steps":108,"pcr_fallbacks":0,"probe_submitted":14,"probe_completed":14,"probe_discarded":0,"last_probe_regime":2,"last_probe_nonnormality":2646.216202958796,"residual_verifications":562,"aux_proposals_rejected":346,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":454}}
+========= ERROR SUMMARY: 0 errors
+RC(memcheck:mosaic_native_factorial_driver:BAGETHMW)=0
+--- compute-sanitizer --tool racecheck mosaic_native_factorial_driver BAGETHMW ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"error_message":"","flags":"BAGETHMW","canonical_flags":"BAGETHMW","model":"brusselator","route":"RODAS5P_BANDED","dim":512,"outputs":101,"tau":0.0001,"rtol":0.0001,"atol":1e-06,"seconds":61.300416074,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":208095,"workspace_create_ns":322986779,"step_solve_ns":23344898042,"window_ns":23908464653,"eess_ns":6055634855,"topology_ns":31585,"homotopy_ns":4991329773,"adapter_ns":2574825542,"graph_epoch_ns":88973689,"shadow_probe_ns":7239109,"residual_verify_ns":2465997,"teardown_ns":2140888},"counters":{"rhs_evals":3039,"jvp_evals":0,"jacobian_evals":385,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":1965,"linear_factorizations":264,"linear_solves":1020,"krylov_iterations":0,"newton_iterations":156,"accepted_steps":107,"rejected_steps":1,"shadow_probes_discarded":0,"topology_evals":109,"eess_candidate_evals":972,"homotopy_step_evals":22,"cuda_kernel_launches":7205,"libtorch_op_launches":0,"cuda_h2d_bytes":3936800,"cuda_d2h_bytes":5896416,"nvrtc_compile_ns":0,"cuda_sync_ns":60904994620,"online_update_accepted":2,"online_update_rolled_back":3,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":108,"window_converged":108,"window_verified":108,"eess_calls":108,"eess_stencil_calls":0,"eess_commits":107,"eess_rollbacks":1,"topo_calls":108,"topo_total_candidates":972,"topo_pruned_candidates":756,"homotopy_calls":22,"homotopy_converged":22,"homotopy_verified_bdf1":0,"adapter_calls":108,"adapter_updates":2,"adapter_rollbacks":3,"adapter_abstains":102,"adapter_verified":0,"graph_epoch_calls":1,"graph_epoch_used":1,"graph_epoch_host_launches":1,"graph_epoch_proxy_accepted":4,"graph_epoch_proxy_rejected":12,"graph_epoch_proxy_residual_evals":16,"pcr_steps":108,"pcr_fallbacks":0,"probe_submitted":14,"probe_completed":14,"probe_discarded":0,"last_probe_regime":2,"last_probe_nonnormality":2646.216202958796,"residual_verifications":562,"aux_proposals_rejected":346,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":454}}
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+RC(racecheck:mosaic_native_factorial_driver:BAGETHMW)=0
+--- compute-sanitizer --tool synccheck mosaic_native_factorial_driver BAETHMW ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"error_message":"","flags":"BAETHMW","canonical_flags":"BAETHMW","model":"brusselator","route":"RODAS5P_BANDED","dim":512,"outputs":101,"tau":0.0001,"rtol":0.0001,"atol":1e-06,"seconds":1.064656804,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":213344,"workspace_create_ns":226221454,"step_solve_ns":9531466,"window_ns":358012678,"eess_ns":113802712,"topology_ns":10082,"homotopy_ns":291976414,"adapter_ns":58643522,"graph_epoch_ns":0,"shadow_probe_ns":2317702,"residual_verify_ns":1750847,"teardown_ns":1374505},"counters":{"rhs_evals":2931,"jvp_evals":0,"jacobian_evals":277,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":1965,"linear_factorizations":264,"linear_solves":1020,"krylov_iterations":0,"newton_iterations":156,"accepted_steps":107,"rejected_steps":1,"shadow_probes_discarded":0,"topology_evals":109,"eess_candidate_evals":972,"homotopy_step_evals":22,"cuda_kernel_launches":4180,"libtorch_op_launches":0,"cuda_h2d_bytes":3486176,"cuda_d2h_bytes":5445568,"nvrtc_compile_ns":0,"cuda_sync_ns":1000715324,"online_update_accepted":2,"online_update_rolled_back":3,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":108,"window_converged":108,"window_verified":108,"eess_calls":108,"eess_stencil_calls":0,"eess_commits":107,"eess_rollbacks":1,"topo_calls":108,"topo_total_candidates":972,"topo_pruned_candidates":756,"homotopy_calls":22,"homotopy_converged":22,"homotopy_verified_bdf1":0,"adapter_calls":108,"adapter_updates":2,"adapter_rollbacks":3,"adapter_abstains":102,"adapter_verified":0,"graph_epoch_calls":0,"graph_epoch_used":0,"graph_epoch_host_launches":0,"graph_epoch_proxy_accepted":0,"graph_epoch_proxy_rejected":0,"graph_epoch_proxy_residual_evals":0,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":14,"probe_completed":14,"probe_discarded":0,"last_probe_regime":2,"last_probe_nonnormality":2646.216202958796,"residual_verifications":562,"aux_proposals_rejected":346,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":454}}
+========= ERROR SUMMARY: 0 errors
+RC(synccheck:mosaic_native_factorial_driver:BAETHMW)=0
+--- compute-sanitizer --tool synccheck mosaic_native_factorial_driver BG (cond-graph fallback) ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"error_message":"","flags":"BG","canonical_flags":"BG","model":"brusselator","route":"RODAS5P_BANDED","dim":512,"outputs":101,"tau":0.0001,"rtol":0.0001,"atol":1e-06,"seconds":0.250974958,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":109,"component_ns":{"companion_load_ns":237680,"workspace_create_ns":227599930,"step_solve_ns":9524827,"window_ns":0,"eess_ns":0,"topology_ns":0,"homotopy_ns":0,"adapter_ns":0,"graph_epoch_ns":12510734,"shadow_probe_ns":0,"residual_verify_ns":331418,"teardown_ns":317412},"counters":{"rhs_evals":972,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":108,"linear_factorizations":108,"linear_solves":864,"krylov_iterations":0,"newton_iterations":0,"accepted_steps":107,"rejected_steps":1,"shadow_probes_discarded":0,"topology_evals":0,"eess_candidate_evals":0,"homotopy_step_evals":0,"cuda_kernel_launches":1,"libtorch_op_launches":0,"cuda_h2d_bytes":9352,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":228363040,"online_update_accepted":0,"online_update_rolled_back":0,"fallbacks":109,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":0,"window_converged":0,"window_verified":0,"eess_calls":0,"eess_stencil_calls":0,"eess_commits":0,"eess_rollbacks":0,"topo_calls":0,"topo_total_candidates":0,"topo_pruned_candidates":0,"homotopy_calls":0,"homotopy_converged":0,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":0,"adapter_rollbacks":0,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":1,"graph_epoch_used":0,"graph_epoch_host_launches":0,"graph_epoch_proxy_accepted":0,"graph_epoch_proxy_rejected":0,"graph_epoch_proxy_residual_evals":0,"pcr_steps":108,"pcr_fallbacks":108,"probe_submitted":0,"probe_completed":0,"probe_discarded":0,"last_probe_regime":0,"last_probe_nonnormality":0,"residual_verifications":108,"aux_proposals_rejected":0,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":0}}
+========= ERROR SUMMARY: 0 errors
+RC(synccheck:mosaic_native_factorial_driver:BG)=0
+--- compute-sanitizer --tool memcheck mosaic_cohort_cowork_v10r --arm B --phase warm (GPU PCR) ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"seconds":0.532857865,"outputs":101,"gpu":true,"companion_loaded":true,"gate_decision":"FastCuda","enabled_flags":"BA","route":"RODAS5P_BANDED","companion_load_ns":227671,"workspace_create_ns":223640515,"teardown_ns":1511655,"pcr_steps":108,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":406371078,"error":"","counters":{"rhs_evals":864,"jvp_evals":0,"jacobian_evals":108,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":3024,"libtorch_op_launches":0,"cuda_h2d_bytes":442368,"cuda_d2h_bytes":446688,"nvrtc_compile_ns":0,"cuda_sync_ns":406371078,"fallbacks":0,"hot_loop_heap_allocs":0}}
+========= ERROR SUMMARY: 0 errors
+RC(memcheck:mosaic_cohort_cowork_v10r:warm_B)=0
+--- compute-sanitizer --tool racecheck mosaic_cohort_cowork_v10r --arm B --phase warm (GPU PCR) ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"seconds":23.100089673,"outputs":101,"gpu":true,"companion_loaded":true,"gate_decision":"FastCuda","enabled_flags":"BA","route":"RODAS5P_BANDED","companion_load_ns":227201,"workspace_create_ns":322777734,"teardown_ns":812379,"pcr_steps":108,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":22837080496,"error":"","counters":{"rhs_evals":864,"jvp_evals":0,"jacobian_evals":108,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":3024,"libtorch_op_launches":0,"cuda_h2d_bytes":442368,"cuda_d2h_bytes":446688,"nvrtc_compile_ns":0,"cuda_sync_ns":22837080496,"fallbacks":0,"hot_loop_heap_allocs":0}}
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+RC(racecheck:mosaic_cohort_cowork_v10r:warm_B)=0
+--- compute-sanitizer --tool synccheck mosaic_cohort_cowork_v10r --arm B --phase warm (GPU PCR) ---
+========= COMPUTE-SANITIZER
+{"success":true,"status":0,"seconds":0.283496122,"outputs":101,"gpu":true,"companion_loaded":true,"gate_decision":"FastCuda","enabled_flags":"BA","route":"RODAS5P_BANDED","companion_load_ns":219205,"workspace_create_ns":217830048,"teardown_ns":812529,"pcr_steps":108,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":226557358,"error":"","counters":{"rhs_evals":864,"jvp_evals":0,"jacobian_evals":108,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":3024,"libtorch_op_launches":0,"cuda_h2d_bytes":442368,"cuda_d2h_bytes":446688,"nvrtc_compile_ns":0,"cuda_sync_ns":226557358,"fallbacks":0,"hot_loop_heap_allocs":0}}
+========= ERROR SUMMARY: 0 errors
+RC(synccheck:mosaic_cohort_cowork_v10r:warm_B)=0
+UTC_END=2026-12-25T12:56:55Z

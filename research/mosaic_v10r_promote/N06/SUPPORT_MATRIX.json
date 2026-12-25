@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N06",
+  "policy_sha256": "7fd5d6f3246ce37a33a3b77acca34e6c8f85b74b402610075a4c3e1213a2a757",
+  "upstream_calibration_policy_sha256": "fb8d4da749974605267195b3e3bbd73ed428c479b9a43d4e1fa38547b714d72c",
+  "scope": {
+    "identity_mass_ode": {
+      "status": "scoped_rc",
+      "mainline_solvers": [
+        "RODAS5P_BANDED (CPU persistent multi-output)",
+        "DOPRI5 / TSIT5 (CPU explicit FSAL persistent)",
+        "RODAS5P_PCR (GPU warm Brusselator 1D, n <= 16384, diagnostic crossover >= 4096 1-step / >= 8192 10-step)"
+      ],
+      "cold_gpu_speedup_claim": false,
+      "warm_gpu_crossover_note": "CPU banded LU beats warm GPU PCR on Brusselator n=512 (0.22-0.23x) and n=2048 (0.56-0.57x); GPU PCR crosses over at n=4096 (1.077x 1-step) and n=8192 (1.988x 10-step), reaching 3.136x 10-step at n=16384 (diagnostic_only, shared_host)."
+    },
+    "regular_mass": "experimental",
+    "dae": "research_only",
+    "libtorch_cold_dt_needed_in_cpu_path": false,
+    "wheel_gpu_libraries": [
+      "libmosaic_gpu.so",
+      "libmosaic_cuda_fast.so"
+    ]
+  },
+  "rows": [
+    {
+      "node": "M10R-N01",
+      "outcome": "achieved",
+      "ports": [
+        "persistent_rodas5p_session",
+        "frozen_halfgrid_calibration_v1"
+      ],
+      "summary": "Zero-alloc persistent multi-output RODAS5P session with order-4 dense output and disjoint half-grid calibration achieving 12/12 confirmation accuracy bounds.",
+      "limitations": [
+        "Shared-host diagnostic calibration timing only",
+        "Residual order-reduction noted for stiff boundary points"
+      ],
+      "evidence": {
+        "research/mosaic_v10r_promote/N01/NODE_CLOSEOUT.json": "dc7e89a292dcfb6f9d24dbd3d8ceaaf3f77261f7bfc07abc060b665b7dbd7c76",
+        "research/mosaic_v10r_promote/N01/CALIBRATION_POLICY.json": "8f95d9f2a30bee7aabfd76dde49f42bec2c3b2566d6eea0f562513ef418360ca",
+        "research/mosaic_v10r_promote/N01/C9_REVIEW.md": "e312680fb37b64a988b508ca311c88327af8a9a3034520ff8407ed132e455d02"
+      }
+    },
+    {
+      "node": "M10R-N02",
+      "outcome": "qualified_limited",
+      "ports": [
+        "zero_tax_cold_dispatcher",
+        "nd_gpu_shadow_probe"
+      ],
+      "summary": "Zero-LibTorch/zero-libcudart cold dispatcher via dlopen CompanionLoader plus arbitrary-dimension (1..65536) Rayleigh/non-normality GPU shadow probe.",
+      "limitations": [
+        "FastCuda lazy dlopen verified; LibTorchCuda lazy-load deferred out of FastCuda slice",
+        "RTLD_NODELETE keeps loaded candidate .so resident until process exit"
+      ],
+      "evidence": {
+        "research/mosaic_v10r_promote/N02/NODE_CLOSEOUT.json": "7bd31ca3f136554366c9c5485291994f98f9eb361876380d2822daadaac583c4",
+        "research/mosaic_v10r_promote/N02/readelf_check.log": "454791e858dbefada88fbc6f61fffc7d2d406bf7ad2df1f13d3f6d7bd52e39a8",
+        "research/mosaic_v10r_promote/N02/compute_sanitizer.log": "7e3990b2472081c4d7884db933886ac5fcf191c82de22bf2fc6ca79c818216af",
+        "research/mosaic_v10r_promote/N02/C9_REVIEW.md": "adb736acb97ab5f188df86c1bd3c0c01d133d7ba3d45e09ed3062a49ca13bbf9"
+      }
+    },
+    {
+      "node": "M10R-N03",
+      "outcome": "qualified_limited",
+      "ports": [
+        "full_dim_cuda_rodas5p_pcr",
+        "full_dim_window_preconditioner"
+      ],
+      "summary": "FP64 (--fmad=false) CUDA 2x2 block-tridiagonal PCR 8-stage RODAS5P kernel (n <= 16384) and overlapping W in {1,2,4} BDF1 window preconditioner across Brusselator/Gray-Scott/Allen-Cahn.",
+      "limitations": [
+        "Pentadiagonal PCR, CUDA FFT/block-Krylov sweeps, and hardware CUPTI allocation counters deferred",
+        "Zero hot-loop alloc verified via static audit + arena_fingerprint()/is_pointer_stable()"
+      ],
+      "evidence": {
+        "research/mosaic_v10r_promote/N03/NODE_CLOSEOUT.json": "b40e7b512d8458dd30dfd33f0d3ecfe677b38b27d4d81eec6bb26bb7d0a9f6ad",
+        "research/mosaic_v10r_promote/N03/parity.log": "7b49c12083aba909a182d10dc6dce184aa1b8cb568cd11bee68bbdbd33a13812",
+        "research/mosaic_v10r_promote/N03/compute_sanitizer.log": "87e6ec7d373d3a4c7e9518ed0c9fc8029db41d8cccc67f72f5dae2d334b8f439",
+        "research/mosaic_v10r_promote/N03/C9_REVIEW.md": "eefc8b85f388a7c2715c261d506e49ab546a657e0ca532654acad533f5e4cf8a"
+      }
+    },
+    {
+      "node": "M10R-N04",
+      "outcome": "qualified_limited",
+      "ports": [
+        "vector_reduced_topology_homotopy",
+        "vector_online_adapter_graph_epoch"
+      ],
+      "summary": "Full-vector R^n reduced EESS/GF(2) topology hints, multi-lane homotopy continuation (FUNCTION_ONLY jac=jvp=fd=0), cold-start FP32 SMW rank-r adapter gated by FP64 residual, and DIAG_STIFF CUDA conditional graph epoch.",
+      "limitations": [
+        "Sequential GPU LU, sync dual-stream return, Neumann fold BC, and DIAG_STIFF graph-epoch scope",
+        "CUDA 13.5 synccheck does not instrument device-side conditional graph launch"
+      ],
+      "evidence": {
+        "research/mosaic_v10r_promote/N04/NODE_CLOSEOUT.json": "eb887f34d261cd44cd291c9aecfa19e54cbbb72dd8c775e6c49cf41055eebdbc",
+        "research/mosaic_v10r_promote/N04/compute_sanitizer.log": "db083ad838626db240494829e809fff7c0e8d2d25f001c98b3cc3da7cbe85929",
+        "research/mosaic_v10r_promote/N04/C9_REVIEW.md": "718fd1032a5319d2d728ee35e626ad2732084796de182b1c250de8f6abe920fe"
+      }
+    },
+    {
+      "node": "M10R-N05",
+      "outcome": "qualified_limited",
+      "ports": [
+        "unified_native_factorial_driver",
+        "complete_l3_interaction_ledger"
+      ],
+      "summary": "Unified zero-LibTorch/zero-libcudart factorial driver covering all 8 mandatory combinations (B..BAGETHMW) across 80 fresh processes; frozen confirmation policy chaining M10R-N01.",
+      "limitations": [
+        "coupling_mode: shadow_sidecar_verified (RODAS5P owns step acceptance; pruned: [])",
+        "shared_host P-state warning recorded; all 7 raw interaction quads confounded by 125.86 ms shared cold-init"
+      ],
+      "evidence": {
+        "research/mosaic_v10r_promote/N05/NODE_CLOSEOUT.json": "2fa3d6a565deabe5f33c47183819e2272b6b1f92ad435ee3f2e9ed9063cab727",
+        "research/mosaic_v10r_promote/N05/FROZEN_CONFIRMATION_POLICY.json": "b4957d267a09649199f34474b876c4d586f55cc9378db4d3d953a6c0c63b5d22",
+        "research/mosaic_v10r_promote/N05/INTERACTION_LEDGER.json": "2e0df904d90039eced0731abd8a480e262935ee57196e6e505f3e5e699e2fd90",
+        "research/mosaic_v10r_promote/N05/compute_sanitizer.log": "081a687377cef75a9fa3ea1f279241d5fd054dd19a2fea62fe5502351f6e17b0",
+        "research/mosaic_v10r_promote/N05/C9_REVIEW.md": "bda132df4c8af47664d2b43f38ce85f674c5631704aff35555e45183f2976ec6"
+      }
+    }
+  ]
+}

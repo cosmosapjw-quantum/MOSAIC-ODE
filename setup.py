@@ -26,7 +26,26 @@ native = Extension(
 # The isolated packaging script stages the optional C++ runtime in the
 # temporary wheel source tree. A regular CPU build has no CUDA build dependency.
 gpu = os.environ.get("MOSAIC_PACKAGE_GPU") == "1"
-if gpu and not (ROOT / "src/mosaic_ode/libmosaic_gpu.so").is_file():
-    raise RuntimeError("build the companion with scripts/package_release_v1.sh first")
+if gpu:
+    missing_gpu_libs = [
+        lib
+        for lib in ("libmosaic_gpu.so", "libmosaic_cuda_fast.so")
+        if not (ROOT / "src/mosaic_ode" / lib).is_file()
+    ]
+    if missing_gpu_libs:
+        raise RuntimeError(
+            "build the companion libraries with scripts/package_release_v1.sh first: missing "
+            + ", ".join(missing_gpu_libs)
+        )
 
-setup(package_data={"mosaic_ode": ["libmosaic_gpu.so"]} if gpu else {}, name="mosaic-ode", version="0.2.0a0", description="GPU-assisted topology-aware online-adaptive integrated ODE solver pre-product", package_dir={"": "src"}, packages=find_packages("src"), ext_modules=[native], install_requires=["numpy>=1.26", "scipy>=1.11", "torch>=2.2"], python_requires=">=3.11")
+setup(
+    package_data={"mosaic_ode": ["libmosaic_gpu.so", "libmosaic_cuda_fast.so"]} if gpu else {},
+    name="mosaic-ode",
+    version="0.2.0a0",
+    description="GPU-assisted topology-aware online-adaptive integrated ODE solver pre-product",
+    package_dir={"": "src"},
+    packages=find_packages("src"),
+    ext_modules=[native],
+    install_requires=["numpy>=1.26", "scipy>=1.11", "torch>=2.2"],
+    python_requires=">=3.11",
+)

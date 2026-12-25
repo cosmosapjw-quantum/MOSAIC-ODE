@@ -1,0 +1,44 @@
+UTC_START=2026-12-25T12:51:46Z
+ASAN_BINARY_SHA256=b291a639378e9a174b6532cabce4f0278f545e5aadeb0bc39aded845b26aa9d6
+--- ctest build-verify/asan ---
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+    Start 1: c_api_smoke
+1/8 Test #1: c_api_smoke ......................   Passed    0.01 sec
+    Start 2: candidate_bundle_smoke
+2/8 Test #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+    Start 3: c_api_v2_smoke
+3/8 Test #3: c_api_v2_smoke ...................   Passed    0.01 sec
+    Start 4: capabilities_and_units
+4/8 Test #4: capabilities_and_units ...........   Passed    0.01 sec
+    Start 5: poly_cpu_backbone
+5/8 Test #5: poly_cpu_backbone ................   Passed    0.11 sec
+    Start 6: rodas5p_persistent_session
+6/8 Test #6: rodas5p_persistent_session .......   Passed    0.11 sec
+    Start 7: companion_loader
+7/8 Test #7: companion_loader .................   Passed    0.01 sec
+    Start 8: native_factorial_driver_base
+8/8 Test #8: native_factorial_driver_base .....   Passed    0.13 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.40 sec
+RC(ctest:asan)=0
+--- mosaic_cohort_cowork_v10r ASan arm A cold case 0 ---
+{"success":true,"status":0,"seconds":0.132790102,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"pcr_steps":0,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+RC(asan:cowork_A_cold_c0)=0
+--- mosaic_cohort_cowork_v10r ASan arm B cold case 0 (frozen gate) ---
+{"success":true,"status":0,"seconds":0.135279956,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"pcr_steps":0,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+RC(asan:cowork_B_cold_c0)=0
+--- mosaic_cohort_cowork_v10r ASan arm A cold case 2 (gray_scott) ---
+{"success":true,"status":0,"seconds":0.557919132,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"DOPRI5","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"pcr_steps":0,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":619,"jvp_evals":0,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":0,"linear_solves":0,"accepted_steps":103,"rejected_steps":0,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+RC(asan:cowork_A_cold_c2)=0
+--- mosaic_cohort_cowork_v10r ASan arm A cold case 3 (allen_cahn TSIT5) ---
+{"success":true,"status":0,"seconds":0.859821597,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"TSIT5","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"pcr_steps":0,"pcr_fallbacks":0,"false_acceptances":0,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":613,"jvp_evals":0,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":0,"linear_solves":0,"accepted_steps":102,"rejected_steps":0,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+RC(asan:cowork_A_cold_c3)=0
+--- readelf build-verify/mosaic_cohort_cowork_v10r ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+UTC_END=2026-12-25T12:51:48Z
