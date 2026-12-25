@@ -13,6 +13,7 @@
   "remediation_plan": "docs/ssot/mosaic-v1.0r-promote-20261225/REMEDIATION_PLAN_KO.md",
   "manifest": "docs/ssot/mosaic-v1.0r-promote-20261225/PLAN_MANIFEST.json",
   "execution_state": "research/mosaic_v10r_promote/EXECUTION_STATE.json",
-  "next_node": "M10R-N01",
+  "last_completed_node": "M10R-N01",
+  "next_node": "M10R-N02",
   "automatic_next_versions": 0
 }

@@ -386,12 +386,40 @@ public:
         const SeparableFftSpec *fft_spec = nullptr,
         const CausalMfSpec *causal_spec = nullptr);
 
+    [[nodiscard]] mosaic_status configure_schedule(
+        Rodas5pBackend backend,
+        const mosaic_system_vtable_v2 &system,
+        void *ctx,
+        mosaic_derivative_policy derivative_policy,
+        const double *y0,
+        const double *schedule,
+        std::size_t schedule_len,
+        const AdaptiveStepConfig &config,
+        const double *atol_vector = nullptr,
+        SessionEpochs epochs = {},
+        const SparseCscPatternSpec *sparse_spec = nullptr,
+        const SeparableFftSpec *fft_spec = nullptr,
+        const CausalMfSpec *causal_spec = nullptr);
+
     // Optional override tableau check (e.g. for N02-A4 negative lower-triangular tests).
     [[nodiscard]] mosaic_status set_tableau_checked(const Rodas5pTableau &tableau) noexcept;
+
+    [[nodiscard]] mosaic_status advance_to(
+        double target_time,
+        std::uint64_t attempt_quota,
+        SessionEpochs epochs,
+        SessionAdvance *out_advance) noexcept;
+
+    // Order-4 global (O(h^5) local, degree-4) continuous dense output over the most recently committed step (theta in [0, 1]).
+    // Invalidated before any subsequent trial step overwrites stage buffers.
+    [[nodiscard]] mosaic_status evaluate_dense(double theta, double *y_out) const noexcept;
 
     [[nodiscard]] mosaic_status step_fixed(double h) noexcept;
     [[nodiscard]] mosaic_status solve_to_end() noexcept;
 
+    [[nodiscard]] SessionCheckpointView checkpoint() const noexcept;
+    [[nodiscard]] bool is_complete() const noexcept { return completed_; }
+    [[nodiscard]] bool is_stopped() const noexcept { return stopped_; }
     [[nodiscard]] double current_time() const noexcept { return t_; }
     [[nodiscard]] const double *current_state() const noexcept { return y_.data(); }
     [[nodiscard]] std::size_t dimension() const noexcept { return dim_; }
@@ -440,14 +468,22 @@ private:
     bool prev_rejected_{false};
     bool base_deriv_valid_{false};
     bool initialized_{false};
+    bool has_last_step_{false};
+    bool completed_{false};
+    bool stopped_{false};
+    mosaic_status stop_status_{MOSAIC_OK};
+    SessionEpochs epochs_{};
+    std::size_t next_schedule_idx_{1};
     std::uint64_t attempts_{0};
     double last_backward_error_{0.0};
     double last_causal_leakage_{0.0};
     mosaic_work_counters counters_{};
 
     // Core pre-allocated state & stage buffers
+    std::vector<double> schedule_;
     std::vector<double> atol_vec_;
     std::vector<double> y_;
+    std::vector<double> y_step_base_;
     std::vector<double> y_new_;
     std::vector<double> f0_;
     std::vector<double> ft_;

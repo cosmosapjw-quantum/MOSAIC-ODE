@@ -1,0 +1,18 @@
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+    Start 1: c_api_smoke
+1/6 Test #1: c_api_smoke ......................   Passed    0.01 sec
+    Start 2: candidate_bundle_smoke
+2/6 Test #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+    Start 3: c_api_v2_smoke
+3/6 Test #3: c_api_v2_smoke ...................   Passed    0.01 sec
+    Start 4: capabilities_and_units
+4/6 Test #4: capabilities_and_units ...........   Passed    0.01 sec
+    Start 5: poly_cpu_backbone
+5/6 Test #5: poly_cpu_backbone ................   Passed    0.11 sec
+    Start 6: rodas5p_persistent_session
+6/6 Test #6: rodas5p_persistent_session .......   Passed    0.11 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   0.25 sec

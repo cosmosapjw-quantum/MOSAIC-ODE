@@ -1,0 +1,264 @@
+{
+  "binary_sha256": "d43436a7667c9a25eab60b1f6ed96792e8888093287e30717c5b7a07a2ac5e14",
+  "calibration_cases": [
+    [
+      "brusselator",
+      256
+    ],
+    [
+      "brusselator",
+      1024
+    ],
+    [
+      "gray_scott",
+      512
+    ],
+    [
+      "allen_cahn",
+      1024
+    ]
+  ],
+  "calibration_input_sha256": {
+    "0": "6e994bc8504fd70434b10ab94cf4f5ce7dd84ce08c76545a9c97cbcbef6fb58e",
+    "1": "0731487c423bb3b027054640f5c9c2240b199dd9169c02396e6745fdbe52730d",
+    "2": "147063193509ae5f940045c247773f03cc31dfd50880f7b3da41f94e44e9bc10",
+    "3": "965bb7b70a6139bb1c7f47f07d05ba392456e934d836991f4f875508513a1a32"
+  },
+  "calibration_reference_sha256": {
+    "0-BDF": "96a0eb5915737b63656c69169f7ed5a24f9792d851561beb8a19f7afb08ea08a",
+    "0-Radau": "1126ca79e809e010e6259f1b997437e3f0446dd5f54a8fd654e55aea17b2ffa3",
+    "1-BDF": "51bfb1f17d687046f037691a0378d20172cc1ba5b69b33afd70e1ceaa7aeb633",
+    "1-Radau": "d63ff3e756ad21dc327f5412a69f48289d25e2fbaa20d744244d2e2aef98e73f",
+    "2-BDF": "fd4019419a1a6a5e59d69122d2ec67a55c6baab2ff55191a851a7cea1e5676a2",
+    "2-Radau": "d8a9ca7a0f0ad1ed33460b76326df9c08eeda85f10bd05360e159960cacedfef",
+    "3-BDF": "68fad7b11018a8e5493e3450f2141bebbf768590188089e311569d5e2d8951a8",
+    "3-Radau": "96aa51f8042badcacc9d695c2d39362f66964e67de8441069013b54223004fd9"
+  },
+  "confirmation_references_accessed": false,
+  "disjoint_from_confirmation": true,
+  "git_commit": "e8602eeb2f4aec0433ccae8ff906ea217d6e581a",
+  "host": "diagnostic_only",
+  "node_id": "M10R-N01",
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "policy_sha256": "fb8d4da749974605267195b3e3bbd73ed428c479b9a43d4e1fa38547b714d72c",
+  "protocol_scope": "Arm-A-only pre-N06 disjoint half-grid calibration (not full two-arm \u00a74.2 AB/BA)",
+  "schema_version": 1,
+  "selected": {
+    "0:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "linear_factorizations": 108,
+      "median_s": 0.004975105,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 863,
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001
+    },
+    "0:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "linear_factorizations": 139,
+      "median_s": 0.006873646,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 1109,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06
+    },
+    "0:1e-08": {
+      "atol": 1.0000000000000001e-11,
+      "disagreement": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "linear_factorizations": 382,
+      "median_s": 0.018252755,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 3055,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09
+    },
+    "1:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "linear_factorizations": 108,
+      "median_s": 0.021353385,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 863,
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001
+    },
+    "1:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "linear_factorizations": 139,
+      "median_s": 0.027662109,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 1109,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06
+    },
+    "1:1e-08": {
+      "atol": 1.0000000000000001e-11,
+      "disagreement": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "linear_factorizations": 382,
+      "median_s": 0.076948722,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 3055,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09
+    },
+    "2:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        8.106544325148454e-11,
+        9.037930945374268e-11
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001801769,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 619,
+      "route": "DOPRI5",
+      "rtol": 0.0001
+    },
+    "2:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        8.106544325148454e-11,
+        9.037930945374268e-11
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001744931,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 619,
+      "route": "DOPRI5",
+      "rtol": 1e-06
+    },
+    "2:1e-08": {
+      "atol": 1e-10,
+      "disagreement": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        8.106544325148454e-11,
+        9.037930945374268e-11
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001763636,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 619,
+      "route": "DOPRI5",
+      "rtol": 1e-08
+    },
+    "3:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        5.7319358899737e-10,
+        2.5291289559012786e-09
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.004920162,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 613,
+      "route": "DOPRI5",
+      "rtol": 0.0001
+    },
+    "3:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        1.9796966970046657e-10,
+        8.994540677366077e-10
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.004874527,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 613,
+      "route": "TSIT5",
+      "rtol": 1e-06
+    },
+    "3:1e-08": {
+      "atol": 1e-10,
+      "disagreement": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        2.025058520076662e-10,
+        7.111735514313097e-10
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.005069844,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 643,
+      "route": "DOPRI5",
+      "rtol": 1e-08
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N01",
+  "base_commit": "e8602eeb2f4aec0433ccae8ff906ea217d6e581a",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "produced_ports": [
+    {
+      "port": "persistent_rodas5p_session",
+      "status": "Verified",
+      "header": "include/mosaic_ode/poly_backbone.hpp",
+      "consumers": [
+        "M10R-N02",
+        "M10R-N03"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N01/REPORT_KO.md"
+    },
+    {
+      "port": "frozen_halfgrid_calibration_v1",
+      "status": "Verified",
+      "header": "research/mosaic_v10r_promote/N01/CALIBRATION_POLICY.json",
+      "consumers": [
+        "M10R-N06"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N01/cpu_confirmation_12cells.jsonl"
+    }
+  ],
+  "acceptance_summary": {
+    "M10R-N01-A1": "PASS 0 heap allocs; Brusselator64 factorizations 417->139, RHS 3334->1109; dense_H local order 5.065; invalidated on trial",
+    "M10R-N01-A2": "PASS zero-callback guards including stale schedule clear on configure()",
+    "M10R-N01-A3": "PASS disjoint Arm-A half-grid policy_sha256 fb8d4da749974605267195b3e3bbd73ed428c479b9a43d4e1fa38547b714d72c",
+    "M10R-N01-A4": "PASS 12/12 confirmation cells satisfy outputs==101, E-d>0, d<=tau/100, E+d<=tau (shared-host diagnostic_only)"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "e312680fb37b64a988b508ca311c88327af8a9a3034520ff8407ed132e455d02",
+    "CALIBRATION_POLICY.json": "8f95d9f2a30bee7aabfd76dde49f42bec2c3b2566d6eea0f562513ef418360ca",
+    "REPORT_KO.md": "6195e03beeae3deb73397638861044b3d1a0ba90b2420f82543b1db08b2edbc6",
+    "asan_ubsan.log": "96fdc12bed676fea7485d0bca953b2d681d2d9e356eb18f333e70259a9e903a3",
+    "calibration_runs.jsonl": "8bae4045e4feacf19b06db7450d736eca353251b75104313f627d9f00cfe4f5e",
+    "cpu_confirmation_12cells.jsonl": "b03b4f4e37a481db598eac87baa691e683ebf90b7f9020c755f493c85dd65188"
+  }
+}

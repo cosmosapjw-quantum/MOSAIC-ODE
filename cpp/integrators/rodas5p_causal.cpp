@@ -326,6 +326,7 @@ mosaic_status Rodas5pWorkspace::configure(
         atol_vec_.assign(dim_, config_.atol);
     }
     y_.assign(y0, y0 + dim_);
+    y_step_base_.assign(y0, y0 + dim_);
     y_new_.assign(dim_, 0.0);
     f0_.assign(dim_, 0.0);
     ft_.assign(dim_, 0.0);
@@ -485,7 +486,54 @@ mosaic_status Rodas5pWorkspace::configure(
     last_backward_error_ = 0.0;
     last_causal_leakage_ = 0.0;
     mosaic_work_counters_reset(&counters_);
+    schedule_.clear();
+    epochs_ = {};
+    next_schedule_idx_ = 1;
+    has_last_step_ = false;
+    completed_ = false;
+    stopped_ = false;
+    stop_status_ = MOSAIC_OK;
     initialized_ = true;
+    return MOSAIC_OK;
+}
+
+mosaic_status Rodas5pWorkspace::configure_schedule(
+    Rodas5pBackend backend,
+    const mosaic_system_vtable_v2 &system,
+    void *ctx,
+    mosaic_derivative_policy derivative_policy,
+    const double *y0,
+    const double *schedule,
+    std::size_t schedule_len,
+    const AdaptiveStepConfig &config,
+    const double *atol_vector,
+    SessionEpochs epochs,
+    const SparseCscPatternSpec *sparse_spec,
+    const SeparableFftSpec *fft_spec,
+    const CausalMfSpec *causal_spec) {
+    initialized_ = false;
+    if (schedule == nullptr || schedule_len < 2) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    for (std::size_t i = 0; i < schedule_len; ++i) {
+        if (!std::isfinite(schedule[i])) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        if (i > 0 && !(schedule[i] > schedule[i - 1])) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+    }
+    const mosaic_status st = configure(
+        backend, system, ctx, derivative_policy, y0,
+        schedule[0], schedule[schedule_len - 1], config,
+        atol_vector, sparse_spec, fft_spec, causal_spec);
+    if (st != MOSAIC_OK) return st;
+    schedule_.assign(schedule, schedule + schedule_len);
+    epochs_ = epochs;
+    next_schedule_idx_ = 1;
+    completed_ = false;
+    stopped_ = false;
+    stop_status_ = MOSAIC_OK;
     return MOSAIC_OK;
 }
 
@@ -1155,6 +1203,8 @@ mosaic_status Rodas5pWorkspace::run_causal_mf_attempt(
 
 mosaic_status Rodas5pWorkspace::run_stage_attempt(
     double t, double h, GuardedSystemInvoker &invoker, double *out_wrms) noexcept {
+    // Invalidate prior dense-output snapshot before trial stages mutate u_stages_.
+    has_last_step_ = false;
     if (!base_deriv_valid_) {
         const mosaic_status st = eval_base_derivatives(t, y_.data(), invoker);
         if (st != MOSAIC_OK) return st;
@@ -1284,11 +1334,210 @@ mosaic_status Rodas5pWorkspace::step_fixed(double h) noexcept {
         tx.abort_failure();
         return st;
     }
+    std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
     std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+    has_last_step_ = true;
     t_ += h;
     base_deriv_valid_ = false;
     tx.commit_accepted();
     return MOSAIC_OK;
+}
+
+mosaic_status Rodas5pWorkspace::evaluate_dense(double theta, double *y_out) const noexcept {
+    if (!initialized_ || !has_last_step_ || y_out == nullptr ||
+        !std::isfinite(theta) || theta < 0.0 || theta > 1.0) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (active_backend_ == Rodas5pBackend::CausalMf) {
+        return MOSAIC_UNSUPPORTED_CAPABILITY;
+    }
+    const double th1m = theta * (1.0 - theta);
+    for (std::size_t k = 0; k < dim_; ++k) {
+        const double y0k = y_step_base_[k];
+        const double y1k = y_[k];
+        double r0 = 0.0, r1 = 0.0, r2 = 0.0;
+        for (std::size_t j = 0; j < 8; ++j) {
+            const double uj = u_stages_[j * dim_ + k];
+            r0 += tableau_.dense_H[j] * uj;
+            r1 += tableau_.dense_H[8 + j] * uj;
+            r2 += tableau_.dense_H[16 + j] * uj;
+        }
+        y_out[k] = y0k + theta * (y1k - y0k) + th1m * (r0 + theta * (r1 + theta * r2));
+    }
+    return MOSAIC_OK;
+}
+
+mosaic_status Rodas5pWorkspace::advance_to(
+    double target_time,
+    std::uint64_t attempt_quota,
+    SessionEpochs epochs,
+    SessionAdvance *out_advance) noexcept {
+    if (!initialized_ || out_advance == nullptr || schedule_.size() < 2) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (!(epochs == epochs_)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (completed_) {
+        *out_advance = SessionAdvance::Complete;
+        return MOSAIC_OK;
+    }
+    if (stopped_) {
+        *out_advance = SessionAdvance::Stopped;
+        return stop_status_;
+    }
+    if (!std::isfinite(target_time)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (target_time == t_) {
+        *out_advance = (t_ >= t_final_) ? SessionAdvance::Complete : SessionAdvance::Checkpoint;
+        return MOSAIC_OK;
+    }
+    bool valid_target = false;
+    for (std::size_t idx = next_schedule_idx_; idx < schedule_.size(); ++idx) {
+        if (schedule_[idx] == target_time) {
+            valid_target = true;
+            break;
+        }
+    }
+    if (!valid_target) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+
+    std::uint64_t quota_used = 0;
+    while (t_ < target_time) {
+        if (quota_used >= attempt_quota) {
+            *out_advance = SessionAdvance::Yield;
+            return MOSAIC_OK;
+        }
+        if (attempts_ >= config_.max_attempts) {
+            stopped_ = true;
+            stop_status_ = MOSAIC_RESOURCE_EXHAUSTED;
+            *out_advance = SessionAdvance::Stopped;
+            return stop_status_;
+        }
+        const double next_obs = schedule_[next_schedule_idx_];
+        double h = proposed_h_;
+        bool clipped = false;
+        const double rem = next_obs - t_;
+        if (h >= rem || t_ + h >= next_obs) {
+            h = rem;
+            clipped = true;
+        }
+        if (h < config_.min_step || !(t_ + h > t_)) {
+            stopped_ = true;
+            stop_status_ = MOSAIC_NUMERICAL_FAILURE;
+            *out_advance = SessionAdvance::Stopped;
+            return stop_status_;
+        }
+
+        ++attempts_;
+        ++quota_used;
+        AttemptWorkTransaction tx(&counters_);
+        const mosaic_derivative_mode mode =
+            (active_backend_ == Rodas5pBackend::CausalMf)
+                ? MOSAIC_DERIV_MODE_MATRIX_FREE_JV
+                : ((system_.jacobian_dense != nullptr || system_.jacobian_banded != nullptr ||
+                    sparse_fill_ != nullptr)
+                       ? MOSAIC_DERIV_MODE_EXPLICIT_J
+                       : MOSAIC_DERIV_MODE_FD_J);
+        GuardedSystemInvoker invoker(&system_, ctx_, deriv_policy_, mode, &tx.local());
+
+        double err_norm = 0.0;
+        const mosaic_status st = run_stage_attempt(t_, h, invoker, &err_norm);
+        if (active_backend_ != Rodas5pBackend::SeparableFft) {
+            tx.local().linear_factorizations += 1;
+        }
+        tx.local().linear_solves += 8;
+        if (st == MOSAIC_PERMISSION_DENIED || st == MOSAIC_UNSUPPORTED_CAPABILITY ||
+            st == MOSAIC_CALLBACK_FAILURE || st == MOSAIC_INVALID_ARGUMENT) {
+            tx.abort_failure();
+            stopped_ = true;
+            stop_status_ = st;
+            *out_advance = SessionAdvance::Stopped;
+            return stop_status_;
+        }
+        if (st != MOSAIC_OK || !std::isfinite(err_norm)) {
+            tx.abort_rejected();
+            proposed_h_ = h * config_.reject_max_factor;
+            prev_rejected_ = true;
+            continue;
+        }
+        if (err_norm <= 1.0) {
+            tx.commit_accepted();
+            std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
+            std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+            has_last_step_ = true;
+            base_deriv_valid_ = false;
+
+            double factor = config_.max_factor;
+            if (err_norm > 0.0) {
+                const double f_i = std::clamp(
+                    config_.safety * std::pow(err_norm, -0.2),
+                    config_.min_factor,
+                    config_.max_factor);
+                factor = f_i;
+                if (config_.controller == StepControllerKind::PredictiveCapped &&
+                    has_acc_history_ && !clipped) {
+                    const double err_prev = std::max(1.0e-2, err_acc_);
+                    const double f_p = std::clamp(
+                        config_.safety * (h / h_acc_) *
+                            std::pow(err_prev / (err_norm * err_norm), 0.2),
+                        config_.min_factor,
+                        config_.max_factor);
+                    factor = std::min(f_i, f_p);
+                }
+            }
+            if (prev_rejected_) factor = std::min(factor, 1.0);
+            if (!clipped) {
+                proposed_h_ = std::min(config_.max_step, h * factor);
+                h_acc_ = h;
+                err_acc_ = err_norm;
+                has_acc_history_ = true;
+                prev_rejected_ = false;
+                t_ += h;
+            } else {
+                // Preserve step-size history across clipped/sliver checkpoint landings.
+                if (h >= 0.5 * proposed_h_) {
+                    proposed_h_ = std::min(config_.max_step, std::max(proposed_h_, h * factor));
+                    prev_rejected_ = false;
+                }
+                t_ = next_obs;
+                ++next_schedule_idx_;
+            }
+        } else {
+            tx.abort_rejected();
+            const double factor = std::clamp(
+                config_.safety * std::pow(err_norm, -0.2),
+                config_.min_factor,
+                config_.reject_max_factor);
+            proposed_h_ = h * factor;
+            prev_rejected_ = true;
+        }
+    }
+
+    if (t_ >= t_final_) {
+        completed_ = true;
+        *out_advance = SessionAdvance::Complete;
+    } else {
+        *out_advance = SessionAdvance::Checkpoint;
+    }
+    return MOSAIC_OK;
+}
+
+SessionCheckpointView Rodas5pWorkspace::checkpoint() const noexcept {
+    SessionCheckpointView view{};
+    view.t = t_;
+    view.y = y_.data();
+    view.dimension = dim_;
+    view.proposed_h = proposed_h_;
+    view.attempts = attempts_;
+    view.accepted_steps = counters_.accepted_steps;
+    view.rejected_steps = counters_.rejected_steps;
+    view.fsal_reuses = 0;
+    view.stop_status = stop_status_;
+    view.counters = &counters_;
+    return view;
 }
 
 mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
@@ -1333,7 +1582,9 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
         }
         if (err_norm <= 1.0) {
             tx.commit_accepted();
+            std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
             std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+            has_last_step_ = true;
             base_deriv_valid_ = false;
 
             double factor = config_.max_factor;
