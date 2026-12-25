@@ -1,0 +1,59 @@
+[init] create_sync_ns=127923716 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=30808
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=202392
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=292562
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=245042
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=656648
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=388222
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=563672
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=4337788 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=643.40 cpu_banded_step_us=391.80
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=700.87 cpu_banded_step_us=780.29
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=1140609)

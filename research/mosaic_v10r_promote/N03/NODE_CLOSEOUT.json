@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N03",
+  "base_commit": "5cd460d60a590133a327fa0591c56496d571d277",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "produced_ports": [
+    {
+      "port": "full_dim_cuda_rodas5p_pcr",
+      "status": "Verified",
+      "header": "include/mosaic_ode/pde_cuda_kernels.hpp",
+      "consumers": [
+        "M10R-N04",
+        "M10R-N06"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N03/parity.log"
+    },
+    {
+      "port": "full_dim_window_preconditioner",
+      "status": "Verified",
+      "header": "include/mosaic_ode/pde_cuda_kernels.hpp",
+      "consumers": [
+        "M10R-N05"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N03/compute_sanitizer.log"
+    }
+  ],
+  "acceptance_summary": {
+    "M10R-N03-A1": "PASS --fmad=false 2x2 block-tridiagonal PCR + 8-stage causal RODAS5P reusing frozen_rodas5p_tableau(); RHS & identical-input WRMS 0-1 ULP; n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 wrms_rel=4.827e-10; 2-pass max-scaled DD WRMS hi_ulp=0 lo_ulp=0 zero_scale_inf=1",
+    "M10R-N03-A2": "PASS 27 overlapping W in {1,2,4} BDF1 window cases (Brusselator 1D n=512,514,2048; Gray-Scott 2D side=17,32 zero-Neumann; Allen-Cahn 2D side=17,18,33,64,128 periodic/Jacobi) all <= 9.519e-12, seq_diff <= 1.206e-11",
+    "M10R-N03-A3": "PASS libmosaic_cuda_fast.so has zero libtorch DT_NEEDED and strictly 2 exported C11 symbols (mosaic_get_fast_cuda_api_v1, mosaic_get_fast_cuda_pde_api_v1); build-verify 7/7, ASan/UBSan 7/7, build-cuda-verify 18/18, compute-sanitizer 3/3 0 errors/0 hazards/0 warnings",
+    "M10R-N03-A4": "LIMITED Pentadiagonal PCR, CUDA FFT/block-Krylov sweeps, and hardware CUPTI allocation counters deferred out of slice; zero hot-loop allocation backed by static audit + arena_fingerprint()/is_pointer_stable(); diagnostic warm single-step n=2048 579.46 us GPU vs 474.94 us CPU, n=4096 655.62 us GPU vs 771.37 us CPU"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "eefc8b85f388a7c2715c261d506e49ab546a657e0ca532654acad533f5e4cf8a",
+    "REPORT_KO.md": "4510cd602492327e02da4b18d44ca348fa482d8197bb02a2c43e73063914691a",
+    "asan_ubsan.log": "b3bccc651fffd283ecbb3f44b095f7f0078f4128f9835928e398c1eef597de8e",
+    "compute_sanitizer.log": "87e6ec7d373d3a4c7e9518ed0c9fc8029db41d8cccc67f72f5dae2d334b8f439",
+    "parity.log": "7b49c12083aba909a182d10dc6dce184aa1b8cb568cd11bee68bbdbd33a13812"
+  }
+}

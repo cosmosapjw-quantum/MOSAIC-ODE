@@ -114,10 +114,21 @@ if(WEAVEODE_ENABLE_CUDA)
   find_package(CUDAToolkit REQUIRED)
   add_library(mosaic_cuda_fast SHARED
     cuda/nd_shadow_probe.cu
+    cuda/block_banded_pcr.cu
+    cuda/pde_window_precond.cu
     cuda/fast_companion_api.cu)
   target_include_directories(mosaic_cuda_fast PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(mosaic_cuda_fast PRIVATE weaveode_core CUDA::cudart)
-  set_source_files_properties(cuda/nd_shadow_probe.cu PROPERTIES COMPILE_OPTIONS "--fmad=false")
+  target_link_options(mosaic_cuda_fast PRIVATE
+    "-Wl,--exclude-libs,ALL"
+    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cuda/mosaic_cuda_fast.map")
+  set_target_properties(mosaic_cuda_fast PROPERTIES
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cuda/mosaic_cuda_fast.map")
+  set_source_files_properties(
+    cuda/nd_shadow_probe.cu
+    cuda/block_banded_pcr.cu
+    cuda/pde_window_precond.cu
+    PROPERTIES COMPILE_OPTIONS "--fmad=false")
   set_target_properties(mosaic_cuda_fast PROPERTIES
     CUDA_STANDARD 20
     CUDA_STANDARD_REQUIRED ON
@@ -139,6 +150,16 @@ if(WEAVEODE_ENABLE_CUDA)
   endif()
   add_test(NAME nd_shadow_probe COMMAND weaveode_nd_shadow_probe)
   set_tests_properties(nd_shadow_probe PROPERTIES
+    ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+
+  add_executable(weaveode_full_dim_pde_kernels tests/cuda/test_full_dim_pde_kernels.cpp)
+  target_link_libraries(weaveode_full_dim_pde_kernels PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+  target_include_directories(weaveode_full_dim_pde_kernels PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  if(WEAVEODE_ENABLE_WARNINGS)
+    target_compile_options(weaveode_full_dim_pde_kernels PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME full_dim_pde_kernels COMMAND weaveode_full_dim_pde_kernels)
+  set_tests_properties(full_dim_pde_kernels PROPERTIES
     ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
 endif()
 
