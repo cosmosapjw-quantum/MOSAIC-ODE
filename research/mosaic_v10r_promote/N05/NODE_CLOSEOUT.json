@@ -1,0 +1,46 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N05",
+  "base_commit": "2dbca9a0b495ec59d5ba47b29c6dc2d529bdef75",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "policy_sha256": "7fd5d6f3246ce37a33a3b77acca34e6c8f85b74b402610075a4c3e1213a2a757",
+  "upstream_calibration_policy_sha256": "fb8d4da749974605267195b3e3bbd73ed428c479b9a43d4e1fa38547b714d72c",
+  "coupling_mode": "shadow_sidecar_verified",
+  "produced_ports": [
+    {
+      "port": "unified_native_factorial_driver",
+      "status": "Verified",
+      "header": "include/mosaic_ode/integrated_driver.hpp",
+      "consumers": [
+        "M10R-N06"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N05/compute_sanitizer.log"
+    },
+    {
+      "port": "complete_l3_interaction_ledger",
+      "status": "Verified",
+      "header": "research/mosaic_v10r_promote/N05/INTERACTION_LEDGER.json",
+      "consumers": [
+        "M10R-N06"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N05/raw_factorial.jsonl"
+    }
+  ],
+  "acceptance_summary": {
+    "M10R-N05-A1": "PASS All 8 mandatory combinations (B,BTE,BTH,BEH,BWM,BGETH,BGETHMW,BAGETHMW) + 8 constituent arms run in one zero-LibTorch/zero-libcudart native driver with unavailable=={}; coupling_mode=shadow_sidecar_verified; pruned==[]",
+    "M10R-N05-A2": "LIMITED 80 fresh uncached OS processes (5/arm), all 7 quads error-matched with PCG64 10k bootstrap CIs (raw + cold-init-subtracted active CIs); shared cold-init (125.86 ms) and baseline P-state warning (B 23.90 ms vs GPU-arm 9.15 ms) recorded honestly; BEH/BETH=3.07x wall / 4.00x active",
+    "M10R-N05-A3": "PASS 0 false acceptances across all 80 runs; GraphEpoch DIAG_STIFF proxy counters isolated (all 16 arms acc=107, rej=1); negative/outlier timings preserved verbatim; compute-sanitizer RC=0 (memcheck/racecheck BAGETHMW, synccheck BAETHMW + graceful BG fallback)",
+    "M10R-N05-A4": "PASS FROZEN_CONFIRMATION_POLICY.json frozen strictly prior to M10R-N06 (policy_sha256=7fd5d6f3246ce37a33a3b77acca34e6c8f85b74b402610075a4c3e1213a2a757, chaining M10R-N01 fb8d4da7...; CPU='B', GPU-admitted='BA')"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "bda132df4c8af47664d2b43f38ce85f674c5631704aff35555e45183f2976ec6",
+    "FROZEN_CONFIRMATION_POLICY.json": "b4957d267a09649199f34474b876c4d586f55cc9378db4d3d953a6c0c63b5d22",
+    "INTERACTION_LEDGER.json": "2e0df904d90039eced0731abd8a480e262935ee57196e6e505f3e5e699e2fd90",
+    "REPORT_KO.md": "629aa9293b1d13903086fa33d99bc904d9f5e791cef14620a6429dd270d21ec7",
+    "asan_ubsan.log": "3918dc9763975be8d2b78a4b9f4fcb996d81252154b1cf2cd6f8a39a4813f790",
+    "compute_sanitizer.log": "081a687377cef75a9fa3ea1f279241d5fd054dd19a2fea62fe5502351f6e17b0",
+    "raw_factorial.jsonl": "ec1fa63e47504283944553b7c613d29281728cbcf8a074e47d3c54928a6a6532"
+  }
+}

@@ -4,6 +4,7 @@
 #include <numpy/arrayobject.h>
 
 #include "mosaic_ode/c_api.h"
+#include "mosaic_ode/integrated_driver.hpp"
 #include "mosaic_ode/poly_backbone.hpp"
 #include "mosaic_ode/work_model.hpp"
 #include "weaveode/c_api.h"
@@ -11,7 +12,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -740,6 +743,413 @@ PyObject *py_solve_cpu_backbone(PyObject *, PyObject *args, PyObject *kwargs) {
     return result;
 }
 
+PyObject *py_companion_status(PyObject *, PyObject *args, PyObject *kwargs) {
+    const char *lib_path = nullptr;
+    static char *kwlist[] = {const_cast<char *>("lib_path"), nullptr};
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|z:companion_status", kwlist, &lib_path)) {
+        return nullptr;
+    }
+    mosaic_ode::CompanionProbeStatus st{};
+    Py_BEGIN_ALLOW_THREADS
+    st = mosaic_ode::probe_companion_status(lib_path);
+    Py_END_ALLOW_THREADS
+    const char *tier_name =
+        st.tier == mosaic_ode::CompanionTier::FastCuda
+            ? "FastCuda"
+            : (st.tier == mosaic_ode::CompanionTier::LibTorchCuda ? "LibTorchCuda" : "CpuOnly");
+    return Py_BuildValue(
+        "{s:O,s:s,s:O,s:O,s:O,s:k,s:k,s:k,s:K,s:s}",
+        "loaded", st.loaded ? Py_True : Py_False,
+        "tier", tier_name,
+        "has_core_api", st.has_core_api ? Py_True : Py_False,
+        "has_pde_api", st.has_pde_api ? Py_True : Py_False,
+        "has_vector_api", st.has_vector_api ? Py_True : Py_False,
+        "core_abi_version", static_cast<unsigned long>(st.core_abi_version),
+        "pde_abi_version", static_cast<unsigned long>(st.pde_abi_version),
+        "vector_abi_version", static_cast<unsigned long>(st.vector_abi_version),
+        "load_ns", static_cast<unsigned long long>(st.load_ns),
+        "last_error", st.last_error.c_str());
+}
+
+PyObject *full_counters_to_pydict(const mosaic_work_counters &c) {
+    return Py_BuildValue(
+        "{s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K}",
+        "rhs_evals", static_cast<unsigned long long>(c.rhs_evals),
+        "jvp_evals", static_cast<unsigned long long>(c.jvp_evals),
+        "jacobian_evals", static_cast<unsigned long long>(c.jacobian_evals),
+        "time_deriv_evals", static_cast<unsigned long long>(c.time_deriv_evals),
+        "fd_rhs_evals", static_cast<unsigned long long>(c.fd_rhs_evals),
+        "residual_evals", static_cast<unsigned long long>(c.residual_evals),
+        "linear_factorizations", static_cast<unsigned long long>(c.linear_factorizations),
+        "linear_solves", static_cast<unsigned long long>(c.linear_solves),
+        "krylov_iterations", static_cast<unsigned long long>(c.krylov_iterations),
+        "newton_iterations", static_cast<unsigned long long>(c.newton_iterations),
+        "accepted_steps", static_cast<unsigned long long>(c.accepted_steps),
+        "rejected_steps", static_cast<unsigned long long>(c.rejected_steps),
+        "shadow_probes_discarded", static_cast<unsigned long long>(c.shadow_probes_discarded),
+        "topology_evals", static_cast<unsigned long long>(c.topology_evals),
+        "eess_candidate_evals", static_cast<unsigned long long>(c.eess_candidate_evals),
+        "homotopy_step_evals", static_cast<unsigned long long>(c.homotopy_step_evals),
+        "cuda_kernel_launches", static_cast<unsigned long long>(c.cuda_kernel_launches),
+        "libtorch_op_launches", static_cast<unsigned long long>(c.libtorch_op_launches),
+        "cuda_h2d_bytes", static_cast<unsigned long long>(c.cuda_h2d_bytes),
+        "cuda_d2h_bytes", static_cast<unsigned long long>(c.cuda_d2h_bytes),
+        "nvrtc_compile_ns", static_cast<unsigned long long>(c.nvrtc_compile_ns),
+        "cuda_sync_ns", static_cast<unsigned long long>(c.cuda_sync_ns),
+        "online_update_accepted", static_cast<unsigned long long>(c.online_update_accepted),
+        "online_update_rolled_back", static_cast<unsigned long long>(c.online_update_rolled_back),
+        "fallbacks", static_cast<unsigned long long>(c.fallbacks),
+        "hot_loop_heap_allocs", static_cast<unsigned long long>(c.hot_loop_heap_allocs));
+}
+
+PyObject *component_ns_to_pydict(const mosaic_ode::ComponentTimingsNs &t) {
+    return Py_BuildValue(
+        "{s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K}",
+        "companion_load_ns", static_cast<unsigned long long>(t.companion_load_ns),
+        "workspace_create_ns", static_cast<unsigned long long>(t.workspace_create_ns),
+        "step_solve_ns", static_cast<unsigned long long>(t.step_solve_ns),
+        "window_ns", static_cast<unsigned long long>(t.window_ns),
+        "eess_ns", static_cast<unsigned long long>(t.eess_ns),
+        "topology_ns", static_cast<unsigned long long>(t.topology_ns),
+        "homotopy_ns", static_cast<unsigned long long>(t.homotopy_ns),
+        "adapter_ns", static_cast<unsigned long long>(t.adapter_ns),
+        "graph_epoch_ns", static_cast<unsigned long long>(t.graph_epoch_ns),
+        "shadow_probe_ns", static_cast<unsigned long long>(t.shadow_probe_ns),
+        "residual_verify_ns", static_cast<unsigned long long>(t.residual_verify_ns),
+        "teardown_ns", static_cast<unsigned long long>(t.teardown_ns));
+}
+
+PyObject *module_stats_to_pydict(const mosaic_ode::ModuleExecutionStats &m) {
+    return Py_BuildValue(
+        "{s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:i,s:d,s:K,s:K,s:K,s:K}",
+        "window_calls", static_cast<unsigned long long>(m.window_calls),
+        "window_converged", static_cast<unsigned long long>(m.window_converged),
+        "window_verified", static_cast<unsigned long long>(m.window_verified),
+        "eess_calls", static_cast<unsigned long long>(m.eess_calls),
+        "eess_stencil_calls", static_cast<unsigned long long>(m.eess_stencil_calls),
+        "eess_commits", static_cast<unsigned long long>(m.eess_commits),
+        "eess_rollbacks", static_cast<unsigned long long>(m.eess_rollbacks),
+        "topo_calls", static_cast<unsigned long long>(m.topo_calls),
+        "topo_total_candidates", static_cast<unsigned long long>(m.topo_total_candidates),
+        "topo_pruned_candidates", static_cast<unsigned long long>(m.topo_pruned_candidates),
+        "homotopy_calls", static_cast<unsigned long long>(m.homotopy_calls),
+        "homotopy_converged", static_cast<unsigned long long>(m.homotopy_converged),
+        "homotopy_verified_bdf1", static_cast<unsigned long long>(m.homotopy_verified_bdf1),
+        "adapter_calls", static_cast<unsigned long long>(m.adapter_calls),
+        "adapter_updates", static_cast<unsigned long long>(m.adapter_updates),
+        "adapter_rollbacks", static_cast<unsigned long long>(m.adapter_rollbacks),
+        "adapter_abstains", static_cast<unsigned long long>(m.adapter_abstains),
+        "adapter_verified", static_cast<unsigned long long>(m.adapter_verified),
+        "graph_epoch_calls", static_cast<unsigned long long>(m.graph_epoch_calls),
+        "graph_epoch_used", static_cast<unsigned long long>(m.graph_epoch_used),
+        "graph_epoch_host_launches", static_cast<unsigned long long>(m.graph_epoch_host_launches),
+        "graph_epoch_proxy_accepted", static_cast<unsigned long long>(m.graph_epoch_proxy_accepted),
+        "graph_epoch_proxy_rejected", static_cast<unsigned long long>(m.graph_epoch_proxy_rejected),
+        "graph_epoch_proxy_residual_evals", static_cast<unsigned long long>(m.graph_epoch_proxy_residual_evals),
+        "pcr_steps", static_cast<unsigned long long>(m.pcr_steps),
+        "pcr_fallbacks", static_cast<unsigned long long>(m.pcr_fallbacks),
+        "probe_submitted", static_cast<unsigned long long>(m.probe_submitted),
+        "probe_completed", static_cast<unsigned long long>(m.probe_completed),
+        "probe_discarded", static_cast<unsigned long long>(m.probe_discarded),
+        "last_probe_regime", m.last_probe_regime,
+        "last_probe_nonnormality", m.last_probe_nonnormality,
+        "residual_verifications", static_cast<unsigned long long>(m.residual_verifications),
+        "aux_proposals_rejected", static_cast<unsigned long long>(m.aux_proposals_rejected),
+        "unsupported_module_fallbacks", static_cast<unsigned long long>(m.unsupported_module_fallbacks),
+        "bdf1_candidates_verified", static_cast<unsigned long long>(m.bdf1_candidates_verified));
+}
+
+// Unified native facade: releases the Python GIL for pure native built-in solves
+// (zero Python callbacks in the hot loop); holds GIL when calling Python RHS/Jacobian callbacks.
+PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
+    int case_id = 0;
+    const char *flags_str = "B";
+    double rtol = 1.0e-4;
+    double atol = 1.0e-6;
+    double tau = 1.0e-4;
+    PyObject *y0_obj = Py_None;
+    PyObject *t_span_obj = Py_None;
+    unsigned long long n_outputs = 101ULL;
+    unsigned long long max_attempts = 100000ULL;
+    const char *lib_path = nullptr;
+    const char *policy_str = "provided_only";
+    int use_cold_gate = 0;
+    PyObject *rhs_obj = Py_None;
+    PyObject *jac_obj = Py_None;
+    static char *kwlist[] = {
+        const_cast<char *>("case_id"),
+        const_cast<char *>("flags"),
+        const_cast<char *>("rtol"),
+        const_cast<char *>("atol"),
+        const_cast<char *>("tau"),
+        const_cast<char *>("y0"),
+        const_cast<char *>("t_span"),
+        const_cast<char *>("n_outputs"),
+        const_cast<char *>("max_attempts"),
+        const_cast<char *>("lib_path"),
+        const_cast<char *>("derivative_policy"),
+        const_cast<char *>("use_cold_gate"),
+        const_cast<char *>("rhs"),
+        const_cast<char *>("jacobian"),
+        nullptr,
+    };
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "|isdddOOKKzspOO:solve_ivp_mosaic", kwlist,
+            &case_id, &flags_str, &rtol, &atol, &tau, &y0_obj, &t_span_obj,
+            &n_outputs, &max_attempts, &lib_path, &policy_str, &use_cold_gate,
+            &rhs_obj, &jac_obj)) {
+        return nullptr;
+    }
+
+    std::uint32_t mask = 0u;
+    std::string parse_err;
+    if (!mosaic_ode::parse_module_flags(flags_str, mask, &parse_err)) {
+        PyErr_SetString(PyExc_ValueError, parse_err.c_str());
+        return nullptr;
+    }
+
+    mosaic_derivative_policy deriv_policy = MOSAIC_DERIV_PROVIDED_ONLY;
+    const std::string pstr(policy_str);
+    if (pstr == "forbidden") {
+        deriv_policy = MOSAIC_DERIV_FORBIDDEN;
+    } else if (pstr == "provided_only") {
+        deriv_policy = MOSAIC_DERIV_PROVIDED_ONLY;
+    } else if (pstr == "allow_fd") {
+        deriv_policy = MOSAIC_DERIV_ALLOW_FD;
+    } else {
+        PyErr_SetString(PyExc_ValueError, "unknown derivative_policy");
+        return nullptr;
+    }
+
+    if (jac_obj != nullptr && jac_obj != Py_None) {
+        if (deriv_policy == MOSAIC_DERIV_FORBIDDEN) {
+            PyErr_SetString(PyExc_ValueError, "jacobian passed while derivative_policy='forbidden'");
+            return nullptr;
+        }
+        if (!PyCallable_Check(jac_obj)) {
+            PyErr_SetString(PyExc_TypeError, "jacobian must be callable or None");
+            return nullptr;
+        }
+    }
+
+    // Optional user-supplied Python callback mode (GIL stays held strictly for callbacks).
+    if (rhs_obj != nullptr && rhs_obj != Py_None) {
+        if (!PyCallable_Check(rhs_obj)) {
+            PyErr_SetString(PyExc_TypeError, "rhs must be callable");
+            return nullptr;
+        }
+        if (y0_obj == nullptr || y0_obj == Py_None || t_span_obj == nullptr || t_span_obj == Py_None) {
+            PyErr_SetString(PyExc_ValueError, "y0 and t_span are required when rhs is supplied");
+            return nullptr;
+        }
+        double t0 = 0.0, t_end = 0.0;
+        if (!PyArg_ParseTuple(t_span_obj, "dd:t_span", &t0, &t_end) || !(t_end > t0)) {
+            if (!PyErr_Occurred()) PyErr_SetString(PyExc_ValueError, "invalid t_span");
+            return nullptr;
+        }
+        PyObject *y0_arr_obj =
+            PyArray_FROM_OTF(y0_obj, NPY_DOUBLE, NPY_ARRAY_C_CONTIGUOUS | NPY_ARRAY_ALIGNED);
+        if (!y0_arr_obj) return nullptr;
+        auto *y0_arr = reinterpret_cast<PyArrayObject *>(y0_arr_obj);
+        if (PyArray_NDIM(y0_arr) != 1 || PyArray_DIM(y0_arr, 0) <= 0 || n_outputs < 2ULL) {
+            Py_DECREF(y0_arr_obj);
+            PyErr_SetString(PyExc_ValueError, "y0 must be non-empty 1D float64 and n_outputs >= 2");
+            return nullptr;
+        }
+        const std::size_t dim = static_cast<std::size_t>(PyArray_DIM(y0_arr, 0));
+        const auto *y0_ptr = static_cast<const double *>(PyArray_DATA(y0_arr));
+        PyOdeCallbackCtx cb_ctx{};
+        cb_ctx.rhs_fn = rhs_obj;
+        cb_ctx.jac_fn = (jac_obj != nullptr && jac_obj != Py_None) ? jac_obj : nullptr;
+        mosaic_system_vtable_v2 sys{};
+        sys.abi_version = MOSAIC_ODE_ABI_VERSION;
+        sys.dimension = dim;
+        sys.system_scope = MOSAIC_SYSTEM_ODE_IDENTITY_MASS;
+        sys.is_autonomous = 1u;
+        sys.rhs = py_bridge_rhs;
+        sys.jacobian_dense = cb_ctx.jac_fn != nullptr ? py_bridge_jac : nullptr;
+
+        mosaic_ode::AdaptiveStepConfig cfg{};
+        cfg.rtol = rtol;
+        cfg.atol = atol;
+        cfg.max_attempts = static_cast<std::uint64_t>(max_attempts);
+        std::vector<double> t_grid(static_cast<std::size_t>(n_outputs));
+        for (std::size_t j = 0; j < t_grid.size(); ++j) {
+            t_grid[j] = t0 + (t_end - t0) * static_cast<double>(j) /
+                                 static_cast<double>(t_grid.size() - 1u);
+        }
+        t_grid.back() = t_end;
+        std::vector<double> traj(t_grid.size() * dim, 0.0);
+        std::memcpy(traj.data(), y0_ptr, dim * sizeof(double));
+        mosaic_work_counters counters{};
+        mosaic_work_counters_reset(&counters);
+        if ((mask & ~mosaic_ode::MOSAIC_MOD_B) != 0u) {
+            counters.fallbacks += 1u;  // Python callbacks run CPU base B (GIL held).
+        }
+        mosaic_ode::PersistentExplicitSession session;
+        mosaic_status st = session.configure(
+            mosaic_ode::ExplicitRkMethod::Dopri5, sys, &cb_ctx, y0_ptr,
+            t_grid.data(), t_grid.size(), cfg);
+        std::vector<double> f_scr(dim, 0.0);
+        if (st == MOSAIC_OK) {
+            for (std::size_t j = 1u; j < t_grid.size(); ++j) {
+                mosaic_ode::SessionAdvance adv{};
+                st = session.advance_to(t_grid[j], cfg.max_attempts, {}, &adv);
+                if (st != MOSAIC_OK) break;
+                const auto vr = mosaic_ode::verify_step_residual_fp64(
+                    sys, &cb_ctx, mosaic_ode::DiscreteResidualKind::ExplicitRkOutputCheck,
+                    t_grid[j - 1u], traj.data() + (j - 1u) * dim, session.checkpoint().y,
+                    t_grid[j] - t_grid[j - 1u], rtol, atol, nullptr, nullptr, 0.0, 0.0,
+                    std::numeric_limits<double>::infinity(), f_scr.data(), counters);
+                if (!vr.accepted) {
+                    st = MOSAIC_NUMERICAL_FAILURE;
+                    break;
+                }
+                std::memcpy(traj.data() + j * dim, session.checkpoint().y, dim * sizeof(double));
+            }
+            mosaic_work_counters_accumulate(&counters, &session.counters());
+        }
+        Py_DECREF(y0_arr_obj);
+        if (cb_ctx.had_py_error && PyErr_Occurred()) return nullptr;
+        npy_intp t_dims[1] = {static_cast<npy_intp>(t_grid.size())};
+        npy_intp y_dims[2] = {static_cast<npy_intp>(t_grid.size()), static_cast<npy_intp>(dim)};
+        PyObject *t_obj = PyArray_SimpleNew(1, t_dims, NPY_DOUBLE);
+        PyObject *y_obj = PyArray_SimpleNew(2, y_dims, NPY_DOUBLE);
+        if (!t_obj || !y_obj) {
+            Py_XDECREF(t_obj);
+            Py_XDECREF(y_obj);
+            return nullptr;
+        }
+        std::memcpy(PyArray_DATA(reinterpret_cast<PyArrayObject *>(t_obj)), t_grid.data(),
+                    t_grid.size() * sizeof(double));
+        std::memcpy(PyArray_DATA(reinterpret_cast<PyArrayObject *>(y_obj)), traj.data(),
+                    traj.size() * sizeof(double));
+        PyObject *c_dict = full_counters_to_pydict(counters);
+        if (!c_dict) {
+            Py_DECREF(t_obj);
+            Py_DECREF(y_obj);
+            return nullptr;
+        }
+        return Py_BuildValue(
+            "{s:O,s:i,s:s,s:s,s:s,s:O,s:O,s:O,s:K,s:N,s:N,s:N}",
+            "success", st == MOSAIC_OK ? Py_True : Py_False,
+            "status", static_cast<int>(st),
+            "flags", flags_str,
+            "canonical_flags", mosaic_ode::canonical_module_flags(mask).c_str(),
+            "route", "DOPRI5_PY_CALLBACK",
+            "gpu_used", Py_False,
+            "companion_loaded", Py_False,
+            "gil_released", Py_False,
+            "false_acceptances", static_cast<unsigned long long>(0),
+            "t", t_obj,
+            "y", y_obj,
+            "counters", c_dict);
+    }
+
+    // Pure native built-in solve: zero Python callbacks in hot loop, GIL RELEASED!
+    if (case_id < 0 || case_id > 3) {
+        PyErr_SetString(PyExc_ValueError, "case_id must be in 0..3");
+        return nullptr;
+    }
+    double t0 = 0.0;
+    double t_end = mosaic_ode::builtin_case_t_end(case_id);
+    if (t_span_obj != nullptr && t_span_obj != Py_None) {
+        if (!PyArg_ParseTuple(t_span_obj, "dd:t_span", &t0, &t_end) || !(t_end > t0)) {
+            if (!PyErr_Occurred()) PyErr_SetString(PyExc_ValueError, "invalid t_span");
+            return nullptr;
+        }
+    }
+
+    PyObject *y0_arr_obj = nullptr;
+    const double *y0_ptr = nullptr;
+    std::size_t y0_len = 0u;
+    if (y0_obj != nullptr && y0_obj != Py_None) {
+        y0_arr_obj =
+            PyArray_FROM_OTF(y0_obj, NPY_DOUBLE, NPY_ARRAY_C_CONTIGUOUS | NPY_ARRAY_ALIGNED);
+        if (!y0_arr_obj) return nullptr;
+        auto *y0_arr = reinterpret_cast<PyArrayObject *>(y0_arr_obj);
+        if (PyArray_NDIM(y0_arr) != 1) {
+            Py_DECREF(y0_arr_obj);
+            PyErr_SetString(PyExc_ValueError, "y0 must be a 1D float64 array");
+            return nullptr;
+        }
+        y0_ptr = static_cast<const double *>(PyArray_DATA(y0_arr));
+        y0_len = static_cast<std::size_t>(PyArray_DIM(y0_arr, 0));
+    }
+
+    mosaic_ode::MosaicSolveConfig cfg{};
+    cfg.module_mask = mask;
+    cfg.flags_requested = flags_str;
+    cfg.case_id = case_id;
+    cfg.tau = tau;
+    cfg.rtol = rtol;
+    cfg.atol = atol;
+    cfg.max_attempts = static_cast<std::uint64_t>(max_attempts);
+    cfg.n_outputs = static_cast<std::size_t>(n_outputs);
+    cfg.t0 = t0;
+    cfg.t_end = t_end;
+    cfg.use_cold_gate = (use_cold_gate != 0);
+    cfg.derivative_policy = deriv_policy;
+    cfg.explicit_companion_path = lib_path;
+
+    mosaic_ode::MosaicSolveResult res{};
+    Py_BEGIN_ALLOW_THREADS
+    res = mosaic_ode::solve_ivp_mosaic(cfg, y0_ptr, y0_len);
+    Py_END_ALLOW_THREADS
+
+    Py_XDECREF(y0_arr_obj);
+
+    npy_intp t_dims[1] = {static_cast<npy_intp>(res.t_grid.size())};
+    npy_intp y_dims[2] = {static_cast<npy_intp>(res.n_outputs), static_cast<npy_intp>(res.dim)};
+    PyObject *t_obj = PyArray_SimpleNew(1, t_dims, NPY_DOUBLE);
+    PyObject *y_obj = (res.n_outputs > 0 && res.dim > 0)
+                          ? PyArray_SimpleNew(2, y_dims, NPY_DOUBLE)
+                          : PyArray_SimpleNew(1, t_dims, NPY_DOUBLE);
+    if (!t_obj || !y_obj) {
+        Py_XDECREF(t_obj);
+        Py_XDECREF(y_obj);
+        return nullptr;
+    }
+    if (!res.t_grid.empty()) {
+        std::memcpy(PyArray_DATA(reinterpret_cast<PyArrayObject *>(t_obj)),
+                    res.t_grid.data(), res.t_grid.size() * sizeof(double));
+    }
+    if (res.n_outputs > 0 && res.dim > 0 && res.trajectory.size() == res.n_outputs * res.dim) {
+        std::memcpy(PyArray_DATA(reinterpret_cast<PyArrayObject *>(y_obj)),
+                    res.trajectory.data(), res.trajectory.size() * sizeof(double));
+    }
+    PyObject *c_dict = full_counters_to_pydict(res.counters);
+    PyObject *ns_dict = component_ns_to_pydict(res.component_ns);
+    PyObject *ms_dict = module_stats_to_pydict(res.module_stats);
+    if (!c_dict || !ns_dict || !ms_dict) {
+        Py_DECREF(t_obj);
+        Py_DECREF(y_obj);
+        Py_XDECREF(c_dict);
+        Py_XDECREF(ns_dict);
+        Py_XDECREF(ms_dict);
+        return nullptr;
+    }
+    return Py_BuildValue(
+        "{s:O,s:i,s:s,s:s,s:s,s:s,s:s,s:d,s:O,s:O,s:O,s:K,s:N,s:N,s:N,s:N,s:N}",
+        "success", res.success ? Py_True : Py_False,
+        "status", static_cast<int>(res.status),
+        "error_message", res.error_message.c_str(),
+        "flags", res.flags_requested.c_str(),
+        "canonical_flags", res.canonical_flags.c_str(),
+        "model", res.model_name.c_str(),
+        "route", res.route.c_str(),
+        "seconds", res.seconds,
+        "gpu_used", res.gpu_used ? Py_True : Py_False,
+        "companion_loaded", res.companion_loaded ? Py_True : Py_False,
+        "gil_released", Py_True,
+        "false_acceptances", static_cast<unsigned long long>(res.false_acceptances),
+        "t", t_obj,
+        "y", y_obj,
+        "counters", c_dict,
+        "component_ns", ns_dict,
+        "module_stats", ms_dict);
+}
+
 PyMethodDef methods[] = {
     {"wrms_scores", py_wrms_scores, METH_VARARGS,
      "Compute one weighted RMS residual score per candidate."},
@@ -763,6 +1173,14 @@ PyMethodDef methods[] = {
      reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(py_solve_cpu_backbone)),
      METH_VARARGS | METH_KEYWORDS,
      "Parity/test facade invoking C++20 CPU polyalgorithmic backbone (DOPRI5/TSIT5/RODAS5P/BDF)."},
+    {"companion_status",
+     reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(py_companion_status)),
+     METH_VARARGS | METH_KEYWORDS,
+     "Probe FastCuda companion library availability and ABI extension flags."},
+    {"solve_ivp_mosaic",
+     reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(py_solve_ivp_mosaic)),
+     METH_VARARGS | METH_KEYWORDS,
+     "Unified native multi-module ODE solver facade (releases GIL for pure native solves)."},
     {nullptr, nullptr, 0, nullptr},
 };
 

@@ -41,6 +41,7 @@ add_library(weaveode_core STATIC
   cpp/capabilities.cpp
   cpp/routing/work_model.cpp
   cpp/cowork/companion_loader.cpp
+  cpp/cowork/integrated_driver.cpp
   cpp/integrators/dopri5_session.cpp
   cpp/integrators/lawson_exp.cpp
   cpp/integrators/rodas5p_causal.cpp
@@ -308,3 +309,12 @@ target_link_libraries(mosaic_cohort_cpu_v10r PRIVATE weaveode_core)
 if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(mosaic_cohort_cpu_v10r PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+add_executable(mosaic_native_factorial_driver benchmarks/native_factorial_driver.cpp)
+target_link_libraries(mosaic_native_factorial_driver PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+target_include_directories(mosaic_native_factorial_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(mosaic_native_factorial_driver PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME native_factorial_driver_base
+  COMMAND mosaic_native_factorial_driver --flags B --case 0 --tau 1e-4 --rtol 1e-4 --atol 1e-6 --ic-builtin --no-stdout-traj)

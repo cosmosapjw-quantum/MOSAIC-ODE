@@ -1,0 +1,271 @@
+{
+  "arm_a_routes": {
+    "0:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "linear_factorizations": 108,
+      "median_s": 0.004975105,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 863,
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001
+    },
+    "0:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "linear_factorizations": 139,
+      "median_s": 0.006873646,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 1109,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06
+    },
+    "0:1e-08": {
+      "atol": 1.0000000000000001e-11,
+      "disagreement": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "linear_factorizations": 382,
+      "median_s": 0.018252755,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 3055,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09
+    },
+    "1:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "linear_factorizations": 108,
+      "median_s": 0.021353385,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 863,
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001
+    },
+    "1:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "linear_factorizations": 139,
+      "median_s": 0.027662109,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 1109,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06
+    },
+    "1:1e-08": {
+      "atol": 1.0000000000000001e-11,
+      "disagreement": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "linear_factorizations": 382,
+      "median_s": 0.076948722,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 3055,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09
+    },
+    "2:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        8.106544325148454e-11,
+        9.037930945374268e-11
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001801769,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 619,
+      "route": "DOPRI5",
+      "rtol": 0.0001
+    },
+    "2:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        8.106544325148454e-11,
+        9.037930945374268e-11
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001744931,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 619,
+      "route": "DOPRI5",
+      "rtol": 1e-06
+    },
+    "2:1e-08": {
+      "atol": 1e-10,
+      "disagreement": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        8.106544325148454e-11,
+        9.037930945374268e-11
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001763636,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 619,
+      "route": "DOPRI5",
+      "rtol": 1e-08
+    },
+    "3:1e-04": {
+      "atol": 1e-06,
+      "disagreement": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        5.7319358899737e-10,
+        2.5291289559012786e-09
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.004920162,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 613,
+      "route": "DOPRI5",
+      "rtol": 0.0001
+    },
+    "3:1e-06": {
+      "atol": 1e-08,
+      "disagreement": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        1.9796966970046657e-10,
+        8.994540677366077e-10
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.004874527,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 613,
+      "route": "TSIT5",
+      "rtol": 1e-06
+    },
+    "3:1e-08": {
+      "atol": 1e-10,
+      "disagreement": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        2.025058520076662e-10,
+        7.111735514313097e-10
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.005069844,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 643,
+      "route": "DOPRI5",
+      "rtol": 1e-08
+    }
+  },
+  "arm_b_policy": {
+    "cold_gate": {
+      "cold_init_ns_measured_median": 125859508.0,
+      "lazy_dlopen_only_when_admitted": true,
+      "min_dim_cheap_rhs": 9,
+      "prefer_libtorch": false,
+      "speed_margin_factor": 0.8
+    },
+    "decision_basis": {
+      "ba_active_median_s": 0.010346603999999981,
+      "best_gpu_arm_active_median_s": 0.010346603999999981,
+      "best_gpu_arm_at_n512": "BA",
+      "best_gpu_arm_median_s": 0.117869715,
+      "brusselator_512_base_median_s": 0.025349016,
+      "bte_active_median_s": 0.03261631799999999,
+      "gpu_beats_0p8_cpu_at_n512": false,
+      "note": "Frozen strictly from L3 interaction evidence prior to M10R-N06. When GPU cold-init + workspace overhead exceeds CPU baseline, Arm-B routes to CPU base 'B' with zero dlopen tax. enabled_module_flags_when_gpu_admitted requires active-cost synergy AND active cost <= BA; otherwise selects fastest measured GPU arm 'BA'.",
+      "te_active_beats_ba": false,
+      "te_active_interaction_ci95": [
+        -0.09033673988093138,
+        0.7097846599102136
+      ],
+      "te_raw_interaction_ci95": [
+        1.5936945474363557,
+        2.6420314142004266
+      ],
+      "te_raw_interaction_point": 1.9362018082134946
+    },
+    "default_flags_cold_cpu_fallback": "B",
+    "enabled_module_flags_when_cpu_wins": "B",
+    "enabled_module_flags_when_gpu_admitted": "BA",
+    "fallback_to_cpu_baseline": true,
+    "mode": "work_model_cold_gate_auto"
+  },
+  "frozen_prior_to_node": "M10R-N06",
+  "keep_modules_no_premature_deletion": [
+    "B",
+    "W",
+    "E",
+    "T",
+    "H",
+    "M",
+    "G",
+    "A"
+  ],
+  "node_id": "M10R-N05",
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "policy_sha256": "7fd5d6f3246ce37a33a3b77acca34e6c8f85b74b402610075a4c3e1213a2a757",
+  "schema_version": 1,
+  "upstream_calibration_policy_sha256": "fb8d4da749974605267195b3e3bbd73ed428c479b9a43d4e1fa38547b714d72c",
+  "upstream_interaction_ledger_sha256": "2e0df904d90039eced0731abd8a480e262935ee57196e6e505f3e5e699e2fd90"
+}

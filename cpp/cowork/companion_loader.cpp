@@ -160,7 +160,13 @@ bool try_load_candidate(
     out_vec_api = mosaic_fast_cuda_vector_api_v1{};
     if (path == nullptr || path[0] == '\0') return false;
     (void)dlerror();
+    // RTLD_NODELETE prevents CUDA runtime fatbin/TLS teardown crashes when a host
+    // process probes or invokes the FastCuda companion multiple times via dlopen/dlclose.
+#ifdef RTLD_NODELETE
+    void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+#else
     void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+#endif
     if (h == nullptr) {
         if (err_buf[0] == '\0') {
             const char *e = dlerror();

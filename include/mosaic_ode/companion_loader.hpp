@@ -105,6 +105,9 @@ struct WorkModelColdGate {
 
 class CompanionLoader {
 public:
+    // On POSIX, loaded candidate libraries are opened with RTLD_NODELETE so repeated
+    // dlopen/dlclose cycles against CUDA-runtime plugins do not crash on fatbin/TLS teardown.
+    // Tradeoff: an invalid-ABI .so mapping remains resident until process exit.
     CompanionLoader() noexcept = default;
     ~CompanionLoader() noexcept;
 

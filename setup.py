@@ -10,6 +10,8 @@ native = Extension(
         "cpp/core.cpp",
         "cpp/capabilities.cpp",
         "cpp/routing/work_model.cpp",
+        "cpp/cowork/companion_loader.cpp",
+        "cpp/cowork/integrated_driver.cpp",
         "cpp/integrators/dopri5_session.cpp",
         "cpp/integrators/lawson_exp.cpp",
         "cpp/integrators/rodas5p_causal.cpp",
@@ -17,6 +19,7 @@ native = Extension(
         "cpp/python_module.cpp",
     ],
     include_dirs=[str(ROOT / "include"), numpy.get_include()],
+    libraries=["dl"] if os.name == "posix" else [],
     language="c++",
     extra_compile_args=["-std=c++20", "-O3", "-Wall", "-Wextra", "-Wpedantic"],
 )

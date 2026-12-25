@@ -9,6 +9,8 @@ moving_wrms_guard = _native_core.moving_wrms_guard
 query_capabilities_v2 = _native_core.query_capabilities_v2
 estimate_cpu_work_ir = _native_core.estimate_cpu_work_ir
 solve_cpu_backbone = _native_core.solve_cpu_backbone
+companion_status = _native_core.companion_status
+solve_ivp_mosaic = _native_core.solve_ivp_mosaic
 
 __project_name__ = "MOSAIC-ODE"
 __version__ = "0.2.0a0"
@@ -23,4 +25,6 @@ __all__ = [
     "query_capabilities_v2",
     "estimate_cpu_work_ir",
     "solve_cpu_backbone",
+    "companion_status",
+    "solve_ivp_mosaic",
 ]
