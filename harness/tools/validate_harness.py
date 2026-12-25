@@ -11,13 +11,20 @@ REQUIRED = [
     "AGENTS.md",
     "SSOT.json",
     "SSOT.md",
+    "SSOT_REMEDIATION.json",
     "bootstrap/manifest.json",
     "docs/ssot/mosaic-v1.0-prod-20261214/DAG.json",
     "docs/ssot/mosaic-v1.0-prod-20261214/TOPOLOGY_LOCK.json",
     "docs/ssot/mosaic-v1.0-prod-20261214/PLAN_MANIFEST.json",
+    "docs/ssot/mosaic-v1.0r-promote-20261225/DAG.json",
+    "docs/ssot/mosaic-v1.0r-promote-20261225/TOPOLOGY_LOCK.json",
+    "docs/ssot/mosaic-v1.0r-promote-20261225/PLAN_MANIFEST.json",
     "research/mosaic_v10/EXECUTION_STATE.json",
+    "research/mosaic_v10r_promote/EXECUTION_STATE.json",
     "tools/render_mosaic_v10_plan.py",
     "tools/validate_mosaic_v10_plan.py",
+    "tools/render_mosaic_v10r_plan.py",
+    "tools/validate_mosaic_v10r_plan.py",
     "harness/SCIENTIFIC_CONTRACT.md",
     "benchmarks/result_store.py",
     "harness/tools/solver_views.py",
@@ -49,6 +56,8 @@ if manifest.get("dae_scope") != "research":
 for script, flag in [
     ("tools/render_mosaic_v10_plan.py", "--check"),
     ("tools/validate_mosaic_v10_plan.py", "--require-repo"),
+    ("tools/render_mosaic_v10r_plan.py", "--check"),
+    ("tools/validate_mosaic_v10r_plan.py", "--require-repo"),
 ]:
     completed = subprocess.run(
         [sys.executable, str(ROOT / script), flag],
@@ -59,4 +68,4 @@ for script, flag in [
     if completed.returncode != 0:
         raise SystemExit(f"{script} {flag} failed:\n{completed.stdout}\n{completed.stderr}")
 
-print(f"MOSAIC-ODE harness valid: {len(REQUIRED)} required files present + v1.0 12-node DAG SSOT verified")
+print(f"MOSAIC-ODE harness valid: {len(REQUIRED)} required files present + v1.0 12-node & v1.0r 6-node DAG SSOTs verified")

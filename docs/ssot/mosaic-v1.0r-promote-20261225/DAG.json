@@ -1,0 +1,1201 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "plan_version": "1.0.0",
+  "parent_frozen_plan": "MOSAIC-V10-PROD-20261214",
+  "parent_closeout_commit": "371bd47",
+  "target_release_version": "1.0.0",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "node_limit": 6,
+  "topology_locked": true,
+  "new_nodes_permitted": false,
+  "allowed_node_ids": [
+    "M10R-N01",
+    "M10R-N02",
+    "M10R-N03",
+    "M10R-N04",
+    "M10R-N05",
+    "M10R-N06"
+  ],
+  "root_node": "M10R-N01",
+  "final_node": "M10R-N06",
+  "baseline": {
+    "commit": "bdea217969246139b85c14bfe940fa07c0911bdf",
+    "frozen_v10_status": "DAG_CLOSED",
+    "frozen_v10_release_decision": "HOLD",
+    "dae_scope": "research",
+    "gpu_performance_claim": false
+  },
+  "execution_policy": {
+    "implicit_node_creation": false,
+    "automatic_next_versions": 0,
+    "local_llm_permitted": false,
+    "bonsai_27b_permitted": false,
+    "independent_reviewer_model": "gemini_isolated_subagent_inherit"
+  },
+  "nodes": [
+    {
+      "id": "M10R-N01",
+      "title": "Persistent Multi-Output Stiff CPU Sessions & Frozen Half-Grid Calibration",
+      "short_label": "Persistent RODAS5P & Cal",
+      "node_contract_file": "nodes/M10R-N01.md",
+      "record_directory": "research/mosaic_v10r_promote/N01",
+      "execution_state": "ready",
+      "outcome": null,
+      "evidence_status": "planned_not_executed",
+      "objective": "Eliminate 100x per-output Rodas5pWorkspace::configure reallocations and step resets via zero-alloc schedule sessions with dense output, and freeze disjoint half-axis calibration achieving 12/12 confirmation-cell error compliance.",
+      "inputs": [
+        "Frozen v1.0 baseline commit bdea217 and untouched research/mosaic_v10/ records",
+        "Existing Rodas5pWorkspace and PersistentExplicitSession implementations in cpp/integrators/"
+      ],
+      "required_inputs": [],
+      "decision_dependencies": [],
+      "depends_on": [],
+      "outputs": [
+        {
+          "port": "persistent_rodas5p_session",
+          "description": "Zero-alloc multi-checkpoint Rodas5pWorkspace::configure_schedule, advance_to, checkpoint, and order-4 dense output."
+        },
+        {
+          "port": "frozen_halfgrid_calibration_v1",
+          "description": "Disjoint half-axis calibration policy with deterministic policy_sha256 and 12/12 confirmation-cell error audit."
+        }
+      ],
+      "assumptions": [
+        "Identity-mass ODE mainline with explicit provided Jacobian for banded Brusselator",
+        "Half-axis calibration grids (Brusselator 256/1024, Gray-Scott 16x16, Allen-Cahn 32x32) remain strictly disjoint from confirmation grids"
+      ],
+      "non_goals": [
+        "No modification of frozen MOSAIC-V10-PROD-20261214 or research/mosaic_v10/ files",
+        "No cold GPU speedup claim prior to M10R-N06"
+      ],
+      "source_paths": [
+        "include/mosaic_ode/poly_backbone.hpp",
+        "cpp/integrators/rodas5p_causal.cpp",
+        "benchmarks/reaction_reference.py",
+        "benchmarks/qualification.py"
+      ],
+      "proposed_paths": [
+        "tests/cpp/test_rodas5p_persistent_session.cpp",
+        "benchmarks/cohort_cpu_v10r.cpp",
+        "benchmarks/calibrate_v10r_policy.py",
+        "benchmarks/run_v10r_cpu_confirmation.py",
+        "tests/test_v10r_calibration.py"
+      ],
+      "interfaces": [
+        "Rodas5pWorkspace::configure_schedule(..., const double *schedule, std::size_t schedule_len, ...)",
+        "Rodas5pWorkspace::advance_to(double target_time, std::uint64_t attempt_quota, SessionEpochs epochs, SessionAdvance *out_advance) noexcept",
+        "Rodas5pWorkspace::evaluate_dense(double theta, double *y_out) const noexcept"
+      ],
+      "acceptance": [
+        {
+          "id": "M10R-N01-A1",
+          "criterion": "Single configure_schedule + 100 advance_to calls incur 0 heap allocations, preserve proposed_h_ across clipped landings, and reduce factorizations/RHS evals vs 100x configure().",
+          "method": "tests/cpp/test_rodas5p_persistent_session.cpp under Release and ASan/UBSan."
+        },
+        {
+          "id": "M10R-N01-A2",
+          "criterion": "Negative guards reject MOSAIC_DERIV_FORBIDDEN, non-monotonic schedules, epoch mismatch, and unregistered targets with 0 user callback invocations.",
+          "method": "tests/cpp/test_rodas5p_persistent_session.cpp callback counters."
+        },
+        {
+          "id": "M10R-N01-A3",
+          "criterion": "Calibration follows VALIDATION_PROTOCOL §4.2 strictly on half-grids without reading confirmation-grid references and produces deterministic policy_sha256.",
+          "method": "tests/test_v10r_calibration.py synthetic and policy-hash audit."
+        },
+        {
+          "id": "M10R-N01-A4",
+          "criterion": "12/12 confirmation cells pass outputs==101, E+d<=tau, and d<=tau/100 on both L2 and WRMS using the frozen policy without retuning.",
+          "method": "benchmarks/run_v10r_cpu_confirmation.py and tests/test_v10r_calibration.py."
+        }
+      ],
+      "failure_modes": [
+        {
+          "class": "implementation",
+          "condition": "Unintended heap allocation or lost base state y_step_base_ during advance_to or evaluate_dense.",
+          "response": "Guard with global operator new counter and copy y_ into y_step_base_ before commit."
+        },
+        {
+          "class": "numerical",
+          "condition": "Rounded timestamp landing skips checkpoint or collapses step size proposed_h_.",
+          "response": "Mirror PersistentExplicitSession landing rule (h >= rem || t_ + h >= next_obs) and preserve h * factor when h >= 0.5 * proposed_h_."
+        },
+        {
+          "class": "numerical",
+          "condition": "Half-grid calibration fails to transfer to confirmation grid at tau=1e-8.",
+          "response": "Stop and re-plan without peeking at confirmation errors to tune tolerances."
+        },
+        {
+          "class": "input_dependency",
+          "condition": "Confirmation reference NPY files missing or hash-mismatched.",
+          "response": "Generate fresh independent Radau/BDF references and record SHA-256 checksums before evaluation."
+        }
+      ],
+      "resource_limits": {
+        "max_dim": 4096,
+        "max_attempts_per_cell": 100000,
+        "calibration_repeats": 3,
+        "max_rtol_shrink_steps": 6,
+        "wall_seconds_per_run": 120
+      },
+      "fallback": "Retain existing Rodas5pWorkspace::configure/solve_to_end API untouched and record any failing confirmation cells honestly without promotion.",
+      "completion_contract": {
+        "review": "Independent isolated Gemini C9 subagent review recorded in C9_REVIEW.md",
+        "artifacts": "CALIBRATION_POLICY.json, calibration_runs.jsonl, cpu_confirmation_12cells.jsonl, asan_ubsan.log, REPORT_KO.md, NODE_CLOSEOUT.json"
+      },
+      "theory_sketch": [
+        {
+          "id": "R1",
+          "action": "Verify dense_D polynomial coefficients map u_stages_ to [y_step_base_, y_new_] consistently with K/U scaling.",
+          "artifact": "research/mosaic_v10r_promote/N01/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R2",
+          "action": "Analyze clipped-landing step-size retention rule (h >= 0.5 * proposed_h_) for RODAS5P stiffness stability.",
+          "artifact": "research/mosaic_v10r_promote/N01/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R3",
+          "action": "Confirm half-axis spatial scaling preserves dominant Brusselator/Gray-Scott/Allen-Cahn error behavior for tolerance transfer.",
+          "artifact": "research/mosaic_v10r_promote/N01/CALIBRATION_POLICY.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R4",
+          "action": "Verify disjointness of calibration and confirmation reference SHA-256 sets and tolerance selection tie-breaking.",
+          "artifact": "research/mosaic_v10r_promote/N01/CALIBRATION_POLICY.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R5",
+          "action": "Document residual order-reduction and error-matching limits before authorizing M10R-N02/N03.",
+          "artifact": "research/mosaic_v10r_promote/N01/C9_REVIEW.md",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "coding_sketch": [
+        {
+          "id": "C1",
+          "action": "Author RED tests in tests/cpp/test_rodas5p_persistent_session.cpp and tests/test_v10r_calibration.py.",
+          "artifact": "tests/cpp/test_rodas5p_persistent_session.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C2",
+          "action": "Implement configure_schedule, advance_to, evaluate_dense, and checkpoint on Rodas5pWorkspace with zero hot-loop allocations.",
+          "artifact": "cpp/integrators/rodas5p_causal.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C3",
+          "action": "Add benchmarks/cohort_cpu_v10r.cpp supporting cal and confirm grids with single-configure persistent sessions.",
+          "artifact": "benchmarks/cohort_cpu_v10r.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C4",
+          "action": "Implement calibrate_v10r_policy.py and run_v10r_cpu_confirmation.py and run disjoint calibration plus 12-cell confirmation.",
+          "artifact": "research/mosaic_v10r_promote/N01/cpu_confirmation_12cells.jsonl",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C5",
+          "action": "Run CPU CTest, ASan/UBSan, CUDA+LibTorch regression, pytest, Gemini C9 review, and record NODE_CLOSEOUT.json.",
+          "artifact": "research/mosaic_v10r_promote/N01/NODE_CLOSEOUT.json",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "verification_commands": [
+        {
+          "phase": "native",
+          "command": "cmake --build build-verify --parallel && cmake --build build-verify --target mosaic_cohort_cpu_v10r && ctest --test-dir build-verify --output-on-failure",
+          "expected": "All CPU tests including rodas5p_persistent_session pass."
+        },
+        {
+          "phase": "python",
+          "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q",
+          "expected": "All tests pass including test_v10_closeout, test_v10r_plan, and test_v10r_calibration."
+        }
+      ]
+    },
+    {
+      "id": "M10R-N02",
+      "title": "Zero-Tax Cold Dispatch, Lazy Companion Loader & Arbitrary-Dimension GPU Shadow Probe",
+      "short_label": "Cold Dispatch & ND Probe",
+      "node_contract_file": "nodes/M10R-N02.md",
+      "record_directory": "research/mosaic_v10r_promote/N02",
+      "execution_state": "planned",
+      "outcome": null,
+      "evidence_status": "planned_not_executed",
+      "objective": "Eliminate the 1.50 s libtorch_cuda.so DT_NEEDED cold static-init tax via pre-CUDA WorkModel abstention and dlopen companion isolation, and lift N04's 2-state probe to arbitrary-dimension matrix-free Gershgorin/JVP probing.",
+      "inputs": [
+        "Persistent CPU sessions and frozen half-grid calibration baseline from M10R-N01"
+      ],
+      "required_inputs": [
+        {
+          "node": "M10R-N01",
+          "port": "persistent_rodas5p_session",
+          "admission": "M10R-N01 closeout recorded with passing zero-alloc and permission tests."
+        }
+      ],
+      "decision_dependencies": [],
+      "depends_on": [
+        "M10R-N01"
+      ],
+      "outputs": [
+        {
+          "port": "zero_tax_cold_dispatcher",
+          "description": "Pre-CUDA WorkModel cold abstention dispatcher and dlopen isolation for lightweight CUDA vs LibTorch companions."
+        },
+        {
+          "port": "nd_gpu_shadow_probe",
+          "description": "Arbitrary-dimension (512-65536) matrix-free directional-JVP / Gershgorin shadow probe on spec_stream."
+        }
+      ],
+      "assumptions": [
+        "Pre-CUDA dispatch avoids loading libtorch_cuda.so when explicit CPU dominates cold single-IVP cost",
+        "Derivative access permissions remain strictly enforced on all shadow probe callbacks"
+      ],
+      "non_goals": [
+        "No hidden pre-warmed background daemon processes during cold evaluation",
+        "No unbilled dynamic-linker or dlopen latency"
+      ],
+      "source_paths": [
+        "include/mosaic_ode/cowork.hpp",
+        "cpp/cowork/cowork_scheduler.cpp",
+        "cuda/shadow_regime_probe.cu",
+        "CMakeLists.txt"
+      ],
+      "proposed_paths": [
+        "include/mosaic_ode/companion_loader.hpp",
+        "cpp/cowork/companion_loader.cpp",
+        "cuda/nd_shadow_probe.cu",
+        "tests/cuda/test_nd_shadow_probe.cpp"
+      ],
+      "interfaces": [
+        "CompanionLoader::load_if_beneficial(const WorkModelDecision &decision, mosaic_work_counters &work)",
+        "NdShadowProbe::submit_jvp_sample(std::size_t dim, const double *y, const double *jv, ...)"
+      ],
+      "acceptance": [
+        {
+          "id": "M10R-N02-A1",
+          "criterion": "Cold CPU-abstained binary has zero DT_NEEDED libtorch_cuda.so dependency and <5 ms startup overhead.",
+          "method": "readelf -d check and /usr/bin/time measurement."
+        },
+        {
+          "id": "M10R-N02-A2",
+          "criterion": "dlopen companion loads CUDA/LibTorch cleanly only when WorkModel predicts net positive cowork value.",
+          "method": "Companion loader unit test verifying lazy load and fallback on missing library."
+        },
+        {
+          "id": "M10R-N02-A3",
+          "criterion": "Arbitrary-dimension shadow probe handles n in [512, 65536] without 2-state assumption and respects replay_safe_callbacks and attempt budgets.",
+          "method": "tests/cuda/test_nd_shadow_probe.cpp with compute-sanitizer."
+        },
+        {
+          "id": "M10R-N02-A4",
+          "criterion": "All dlopen, JIT, and probe overhead bytes/ns are charged to mosaic_work_counters.",
+          "method": "Telemetry accounting check in cowork tests."
+        }
+      ],
+      "failure_modes": [
+        {
+          "class": "gpu_runtime",
+          "condition": "dlopen symbol mismatch or unclean teardown under LibTorch CUDA allocator.",
+          "response": "Keep companion C ABI narrow and fall back to CPU cleanly."
+        },
+        {
+          "class": "environment",
+          "condition": "Missing CUDA shared libraries on target host.",
+          "response": "Abstain silently to CPU while incrementing work.fallbacks."
+        },
+        {
+          "class": "numerical",
+          "condition": "Directional JVP underestimates stiff eigenvalues on non-normal operators.",
+          "response": "Combine multiple deterministic probe vectors and require conservative hysteresis."
+        },
+        {
+          "class": "implementation",
+          "condition": "Race between spec_stream probe slot reuse and host poll.",
+          "response": "Retain double-buffered generation-tagged slots with CUDA event completion guards."
+        }
+      ],
+      "resource_limits": {
+        "max_dim": 65536,
+        "max_probe_slots": 2,
+        "max_probe_launches": 16,
+        "wall_seconds_per_test": 60
+      },
+      "fallback": "Force pure CPU route with zero GPU shared-library loading when companion is absent or unprofitable.",
+      "completion_contract": {
+        "review": "Independent isolated Gemini C9 subagent review recorded in C9_REVIEW.md",
+        "artifacts": "readelf_check.log, compute_sanitizer.log, REPORT_KO.md, NODE_CLOSEOUT.json"
+      },
+      "theory_sketch": [
+        {
+          "id": "R1",
+          "action": "Quantify cold process dynamic-linker and CUDA context break-even boundary against confirmation IVP CPU costs.",
+          "artifact": "research/mosaic_v10r_promote/N02/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R2",
+          "action": "Formulate matrix-free Gershgorin/Arnoldi lower-bound stiffness estimator compatible with ProvidedOnly JVP.",
+          "artifact": "research/mosaic_v10r_promote/N02/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R3",
+          "action": "Separate lightweight fatbin CUDA runtime initialization cost from LibTorch C++ initialization cost.",
+          "artifact": "research/mosaic_v10r_promote/N02/readelf_check.log",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R4",
+          "action": "Establish generation-fenced asynchronous discard semantics ensuring zero false step acceptance.",
+          "artifact": "research/mosaic_v10r_promote/N02/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R5",
+          "action": "Document cold crossover abstention thresholds frozen before M10R-N06 evaluation.",
+          "artifact": "research/mosaic_v10r_promote/N02/C9_REVIEW.md",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "coding_sketch": [
+        {
+          "id": "C1",
+          "action": "Write RED tests for zero DT_NEEDED CPU dispatcher and arbitrary-dimension shadow probe.",
+          "artifact": "tests/cuda/test_nd_shadow_probe.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C2",
+          "action": "Implement narrow C ABI dlopen companion loader separating CPU core, lightweight CUDA, and LibTorch tiers.",
+          "artifact": "cpp/cowork/companion_loader.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C3",
+          "action": "Implement cuda/nd_shadow_probe.cu supporting dimensions 512 through 65536 with double-buffered events.",
+          "artifact": "cuda/nd_shadow_probe.cu",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C4",
+          "action": "Wire pre-CUDA WorkModel abstention into cowork dispatch and charge all loader/probe overhead.",
+          "artifact": "cpp/cowork/cowork_scheduler.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C5",
+          "action": "Run readelf, CPU/CUDA CTest, compute-sanitizer, Gemini C9 review, and write NODE_CLOSEOUT.json.",
+          "artifact": "research/mosaic_v10r_promote/N02/NODE_CLOSEOUT.json",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "verification_commands": [
+        {
+          "phase": "cuda",
+          "command": "cmake --build build-cuda-verify --parallel && ctest --test-dir build-cuda-verify --output-on-failure",
+          "expected": "All CUDA tests including nd_shadow_probe pass."
+        },
+        {
+          "phase": "abi",
+          "command": "readelf -d build-verify/weaveode_poly_cpu_backbone_test | grep -i libtorch && exit 1 || echo OK",
+          "expected": "Prints OK (zero libtorch DT_NEEDED in CPU path)."
+        }
+      ]
+    },
+    {
+      "id": "M10R-N03",
+      "title": "Full-Dimension (512-4096+) Custom CUDA Stiff PDE Kernels & Window Preconditioner",
+      "short_label": "Full-Dim CUDA PDE Kernels",
+      "node_contract_file": "nodes/M10R-N03.md",
+      "record_directory": "research/mosaic_v10r_promote/N03",
+      "execution_state": "planned",
+      "outcome": null,
+      "evidence_status": "planned_not_executed",
+      "objective": "Lift N05/N08 micro-slice caps (dim<=3, n<=16) with custom FP64 (--fmad=false) CUDA block-banded PCR and FFT/polynomial-preconditioned block-Krylov RODAS5P sweeps plus W in {2,4} window preconditioning for n=512..4096+.",
+      "inputs": [
+        "Persistent RODAS5P CPU reference sessions from M10R-N01",
+        "Zero-tax dispatcher and ND shadow probe from M10R-N02"
+      ],
+      "required_inputs": [
+        {
+          "node": "M10R-N01",
+          "port": "persistent_rodas5p_session",
+          "admission": "Reference CPU trajectories verified across n=512..4096."
+        },
+        {
+          "node": "M10R-N02",
+          "port": "nd_gpu_shadow_probe",
+          "admission": "ND shadow probe sanitizer-clean and verified."
+        }
+      ],
+      "decision_dependencies": [],
+      "depends_on": [
+        "M10R-N01",
+        "M10R-N02"
+      ],
+      "outputs": [
+        {
+          "port": "full_dim_cuda_rodas5p_pcr",
+          "description": "FP64 (--fmad=false) CUDA block-tridiagonal/pentadiagonal PCR and causal 8-stage RODAS5P kernel for n=512..4096+."
+        },
+        {
+          "port": "full_dim_window_preconditioner",
+          "description": "Full-dimension overlapping W in {2,4} window preconditioner sharing discrete residual factors with CPU."
+        }
+      ],
+      "assumptions": [
+        "All accepted steps remain validated by FP64 original discrete residual and <=4 ULP CPU-GPU parity",
+        "No NVRTC runtime string interpolation from untrusted inputs"
+      ],
+      "non_goals": [
+        "No claiming wall-clock speedup on shared hosts outside M10R-N06",
+        "No replacing FP64 certification with FP32 kernel outputs"
+      ],
+      "source_paths": [
+        "cuda/causal_stage_sweep.cu",
+        "cuda/shared_krylov.cu",
+        "include/mosaic_ode/window.hpp",
+        "include/mosaic_ode/shared_krylov.hpp"
+      ],
+      "proposed_paths": [
+        "cuda/block_banded_pcr.cu",
+        "cuda/pde_window_precond.cu",
+        "tests/cuda/test_full_dim_pde_kernels.cpp"
+      ],
+      "interfaces": [
+        "mosaic_ode::gpu::rodas5p_banded_pcr_sweep(int n, int bw, ...)",
+        "mosaic_ode::gpu::window_pde_precond(int n, int width, ...)"
+      ],
+      "acceptance": [
+        {
+          "id": "M10R-N03-A1",
+          "criterion": "FP64 CUDA PCR and 8-stage RODAS5P sweep match CPU banded reference within <=4 ULP residual/WRMS parity for n in {512, 2048, 4096}.",
+          "method": "tests/cuda/test_full_dim_pde_kernels.cpp parity checks."
+        },
+        {
+          "id": "M10R-N03-A2",
+          "criterion": "Overlapping window preconditioner (W in {2,4}) converges and shares identical residual factors with sequential BDF/RODAS5P.",
+          "method": "Window equivalence test on 1D Brusselator and 2D Allen-Cahn."
+        },
+        {
+          "id": "M10R-N03-A3",
+          "criterion": "0 dynamic cudaMalloc/cudaFree calls inside warmed kernel epoch.",
+          "method": "Arena residency and CUPTI/allocation counter check."
+        },
+        {
+          "id": "M10R-N03-A4",
+          "criterion": "memcheck, racecheck, and synccheck report 0 errors on full-dim PDE kernels.",
+          "method": "compute-sanitizer suite log."
+        }
+      ],
+      "failure_modes": [
+        {
+          "class": "gpu_runtime",
+          "condition": "Shared-memory bank overflow or warp synchronization deadlock in PCR stages.",
+          "response": "Bound block size dynamically and verify with synccheck/racecheck."
+        },
+        {
+          "class": "numerical",
+          "condition": "Cyclic reduction instability without diagonal dominance or pivoting.",
+          "response": "Monitor residual defect and fall back deterministically to CPU banded LU."
+        },
+        {
+          "class": "implementation",
+          "condition": "FMA contraction breaks <=4 ULP parity.",
+          "response": "Compile FP64 certification and PCR kernels strictly with --fmad=false."
+        },
+        {
+          "class": "gpu_runtime",
+          "condition": "Host-device buffer overrun on non-power-of-two n.",
+          "response": "Pad cleanly or guard boundary threads with explicit predicates."
+        }
+      ],
+      "resource_limits": {
+        "max_dim": 16384,
+        "max_window_width": 4,
+        "max_krylov_dim": 32,
+        "wall_seconds_per_test": 120
+      },
+      "fallback": "Preserve CPU banded LU and separable FFT routes on any PCR defect or resource exhaustion.",
+      "completion_contract": {
+        "review": "Independent isolated Gemini C9 subagent review recorded in C9_REVIEW.md",
+        "artifacts": "parity.log, compute_sanitizer.log, REPORT_KO.md, NODE_CLOSEOUT.json"
+      },
+      "theory_sketch": [
+        {
+          "id": "R1",
+          "action": "Analyze stability condition for 2x2 block-tridiagonal PCR on Brusselator Jacobian across dt ranges.",
+          "artifact": "research/mosaic_v10r_promote/N03/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R2",
+          "action": "Derive polynomial/FFT preconditioner spectral bounds for periodic Allen-Cahn and Neumann Gray-Scott.",
+          "artifact": "research/mosaic_v10r_promote/N03/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R3",
+          "action": "Confirm shared-factor discrete equivalence for W in {2,4} overlapping window residual sweeps.",
+          "artifact": "research/mosaic_v10r_promote/N03/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R4",
+          "action": "Define GPU-CPU fallback criteria using exact backward error bounds.",
+          "artifact": "research/mosaic_v10r_promote/N03/parity.log",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R5",
+          "action": "Assess memory-bandwidth arithmetic intensity for single-IVP RTX 3070 Ti execution.",
+          "artifact": "research/mosaic_v10r_promote/N03/C9_REVIEW.md",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "coding_sketch": [
+        {
+          "id": "C1",
+          "action": "Write RED parity tests in tests/cuda/test_full_dim_pde_kernels.cpp covering n=512, 2048, 4096.",
+          "artifact": "tests/cuda/test_full_dim_pde_kernels.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C2",
+          "action": "Implement cuda/block_banded_pcr.cu with --fmad=false and strict residual verification.",
+          "artifact": "cuda/block_banded_pcr.cu",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C3",
+          "action": "Implement cuda/pde_window_precond.cu supporting W in {2,4} overlapping window solves.",
+          "artifact": "cuda/pde_window_precond.cu",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C4",
+          "action": "Wire targets into CMakeLists.txt and verify zero hot-loop device allocations.",
+          "artifact": "CMakeLists.txt",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C5",
+          "action": "Run CUDA CTest, compute-sanitizer (memcheck/racecheck/synccheck), Gemini C9 review, and write NODE_CLOSEOUT.json.",
+          "artifact": "research/mosaic_v10r_promote/N03/NODE_CLOSEOUT.json",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "verification_commands": [
+        {
+          "phase": "cuda",
+          "command": "cmake --build build-cuda-verify --parallel && ctest --test-dir build-cuda-verify -R full_dim_pde_kernels --output-on-failure",
+          "expected": "Full-dim PCR/window parity tests pass within <=4 ULP."
+        }
+      ]
+    },
+    {
+      "id": "M10R-N04",
+      "title": "Full-Vector Reduced Topology/EESS, Multi-Lane Homotopy, Rank-r Online Adapter & Vector Graph Epoch",
+      "short_label": "Vector T/E/H/M/G Engine",
+      "node_contract_file": "nodes/M10R-N04.md",
+      "record_directory": "research/mosaic_v10r_promote/N04",
+      "execution_state": "planned",
+      "outcome": null,
+      "evidence_status": "planned_not_executed",
+      "objective": "Lift N06/N07/N09/N10 scalar/micro-slice limits to full R^n vectors projected onto 2-4D device bases, vector continuation, FP32 SMW rank-r (r<=4) online preconditioning gated by FP64 residuals, and vector CUDA Graph epochs.",
+      "inputs": [
+        "ND shadow probe from M10R-N02",
+        "Full-dim CUDA PDE kernels and window preconditioner from M10R-N03"
+      ],
+      "required_inputs": [
+        {
+          "node": "M10R-N02",
+          "port": "nd_gpu_shadow_probe",
+          "admission": "ND probe verified and sanitizer-clean."
+        },
+        {
+          "node": "M10R-N03",
+          "port": "full_dim_cuda_rodas5p_pcr",
+          "admission": "Full-dim PDE kernels verified <=4 ULP parity."
+        }
+      ],
+      "decision_dependencies": [],
+      "depends_on": [
+        "M10R-N02",
+        "M10R-N03"
+      ],
+      "outputs": [
+        {
+          "port": "vector_reduced_topology_homotopy",
+          "description": "Full-vector R^n projection to 2-4D EESS/H0/H1 topology and vector predictor-corrector homotopy continuation."
+        },
+        {
+          "port": "vector_online_adapter_graph_epoch",
+          "description": "FP32 learn_stream SMW rank-r (r<=4) preconditioner adapter gated by FP64 residual check plus vector CUDA Graph epoch."
+        }
+      ],
+      "assumptions": [
+        "Topology observes and schedules; only FP64 original residual accepts steps",
+        "Online learning requires zero pretrained weights and rolls back deterministically on step rejection"
+      ],
+      "non_goals": [
+        "No claiming persistent homology implies homotopy equivalence",
+        "No unconstrained full-trajectory EESS sampling"
+      ],
+      "source_paths": [
+        "cuda/reduced_topology.cu",
+        "cuda/homotopy.cu",
+        "cuda/online_adapter.cu",
+        "cuda/graph_epoch.cu"
+      ],
+      "proposed_paths": [
+        "cuda/vector_topology_homotopy.cu",
+        "cuda/vector_online_graph.cu",
+        "tests/cuda/test_vector_modules.cpp"
+      ],
+      "interfaces": [
+        "mosaic_ode::gpu::VectorReducedEess::project_and_score(int n, int basis_dim, ...)",
+        "mosaic_ode::gpu::RankROnlineAdapter::propose_smw(int n, int rank, ...)",
+        "mosaic_ode::gpu::VectorGraphEpoch::launch(int n, ...)"
+      ],
+      "acceptance": [
+        {
+          "id": "M10R-N04-A1",
+          "criterion": "Full-vector R^n EESS/topology preserves components, transports with predictor drift, and rolls back cleanly on rejected steps.",
+          "method": "tests/cuda/test_vector_modules.cpp on n=512..2048 vectors."
+        },
+        {
+          "id": "M10R-N04-A2",
+          "criterion": "Multi-lane vector continuation recovers regular and simple-fold paths while keeping derivative call counts strictly 0 in FUNCTION_ONLY mode.",
+          "method": "tests/cuda/test_vector_modules.cpp continuation telemetry checks."
+        },
+        {
+          "id": "M10R-N04-A3",
+          "criterion": "FP32 SMW rank-r (r<=4) adapter starts cold, never causes false acceptance under injected bad proposals, and improves or safely abstains on FP64 residual.",
+          "method": "Adversarial corrupted-proposal injection test."
+        },
+        {
+          "id": "M10R-N04-A4",
+          "criterion": "Vector CUDA Graph epoch executes multi-step kernels without per-step host launch overhead and passes compute-sanitizer.",
+          "method": "compute-sanitizer memcheck/racecheck/synccheck log."
+        }
+      ],
+      "failure_modes": [
+        {
+          "class": "numerical",
+          "condition": "SMW rank-r denominator approaches zero or ill-conditioned update.",
+          "response": "Reject update, trigger rollback counter, keep base preconditioner."
+        },
+        {
+          "class": "implementation",
+          "condition": "Rejected-step EESS state leaks into accepted-step population.",
+          "response": "Isolate staging buffer and commit only after FP64 acceptance."
+        },
+        {
+          "class": "gpu_runtime",
+          "condition": "CUDA Graph captures stale device pointer across reallocation.",
+          "response": "Bind exclusively to fixed DeviceArena pointers verified via aliases_tensors()."
+        },
+        {
+          "class": "theory",
+          "condition": "H0/H1 persistence summary misclassified as homotopy equivalence.",
+          "response": "Restrict topology outputs strictly to scheduling/budget hints."
+        }
+      ],
+      "resource_limits": {
+        "max_dim": 4096,
+        "max_basis_dim": 4,
+        "max_adapter_rank": 4,
+        "wall_seconds_per_test": 120
+      },
+      "fallback": "Disable individual optional vector module cleanly and preserve classical CPU/GPU residual acceptance.",
+      "completion_contract": {
+        "review": "Independent isolated Gemini C9 subagent review recorded in C9_REVIEW.md",
+        "artifacts": "compute_sanitizer.log, REPORT_KO.md, NODE_CLOSEOUT.json"
+      },
+      "theory_sketch": [
+        {
+          "id": "R1",
+          "action": "Verify predictor-centered 2-4D reduced coordinate transport preserves invariance under accepted/rejected steps.",
+          "artifact": "research/mosaic_v10r_promote/N04/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R2",
+          "action": "Derive guarded SMW rank-r conditioning threshold preventing unstable FP32 updates.",
+          "artifact": "research/mosaic_v10r_promote/N04/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R3",
+          "action": "Check vector pseudo-arclength continuation stopping criteria vs Lyapunov-Schmidt fold markers.",
+          "artifact": "research/mosaic_v10r_promote/N04/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R4",
+          "action": "Verify CUDA Graph conditional-node termination invariants match host loop attempt limits.",
+          "artifact": "research/mosaic_v10r_promote/N04/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R5",
+          "action": "Record explicit scope limits and role-separation audit before M10R-N05 integration.",
+          "artifact": "research/mosaic_v10r_promote/N04/C9_REVIEW.md",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "coding_sketch": [
+        {
+          "id": "C1",
+          "action": "Write RED tests in tests/cuda/test_vector_modules.cpp covering transport, rollback, adversarial FP32 proposals, and graph bounds.",
+          "artifact": "tests/cuda/test_vector_modules.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C2",
+          "action": "Implement cuda/vector_topology_homotopy.cu lifting reduced EESS/H0/H1 and continuation to R^n.",
+          "artifact": "cuda/vector_topology_homotopy.cu",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C3",
+          "action": "Implement cuda/vector_online_graph.cu with LibTorch C++/SMW rank-r adapter and vector CUDA Graph epoch.",
+          "artifact": "cuda/vector_online_graph.cu",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C4",
+          "action": "Enforce FP64 residual gate and zero false acceptances across all vector module pathways.",
+          "artifact": "tests/cuda/test_vector_modules.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C5",
+          "action": "Run CUDA CTest, compute-sanitizer, Gemini C9 review, and write NODE_CLOSEOUT.json.",
+          "artifact": "research/mosaic_v10r_promote/N04/NODE_CLOSEOUT.json",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "verification_commands": [
+        {
+          "phase": "cuda",
+          "command": "cmake --build build-cuda-verify --parallel && ctest --test-dir build-cuda-verify -R vector_modules --output-on-failure",
+          "expected": "Full-vector T/E/H/M/G tests pass with 0 false acceptances."
+        }
+      ]
+    },
+    {
+      "id": "M10R-N05",
+      "title": "Unified Native Multi-Module Trajectory Driver (B,W,E,T,H,M,G,A) & Complete L3 Factorial Ledger",
+      "short_label": "Unified Factorial Driver",
+      "node_contract_file": "nodes/M10R-N05.md",
+      "record_directory": "research/mosaic_v10r_promote/N05",
+      "execution_state": "planned",
+      "outcome": null,
+      "evidence_status": "planned_not_executed",
+      "objective": "Replace the 4 unavailable N11 combinations (BWM, BGETH, BGETHMW, BAGETHMW) with a single C++20/CUDA trajectory driver sharing identical discrete residual factors and measuring multi-repeat pairwise_log_cost_interaction at matched achieved global error.",
+      "inputs": [
+        "Full-dim CUDA PDE kernels and window preconditioner from M10R-N03",
+        "Full-vector T/E/H/M/G modules from M10R-N04"
+      ],
+      "required_inputs": [
+        {
+          "node": "M10R-N03",
+          "port": "full_dim_window_preconditioner",
+          "admission": "Window preconditioner parity and sanitizer checks passed."
+        },
+        {
+          "node": "M10R-N04",
+          "port": "vector_online_adapter_graph_epoch",
+          "admission": "Vector modules verified with zero false acceptances."
+        }
+      ],
+      "decision_dependencies": [],
+      "depends_on": [
+        "M10R-N03",
+        "M10R-N04"
+      ],
+      "outputs": [
+        {
+          "port": "unified_native_factorial_driver",
+          "description": "Single native C++20/CUDA driver toggleable across B, W, E, T, H, M, G, A sharing discrete residual factors."
+        },
+        {
+          "port": "complete_l3_interaction_ledger",
+          "description": "Multi-repeat matched-error L3 interaction ledger covering all 8 mandatory combinations including BWM, BGETH, BGETHMW, BAGETHMW."
+        }
+      ],
+      "assumptions": [
+        "No diagnostic cache reuse enters measured interaction timings",
+        "All 4 inputs to pairwise_log_cost_interaction satisfy matched global error bounds"
+      ],
+      "non_goals": [
+        "No deleting a weak isolated module before interaction evidence is recorded",
+        "No mixing Python proxy timings with native trajectory timings"
+      ],
+      "source_paths": [
+        "benchmarks/run_v10_interaction_ablation.py",
+        "benchmarks/audit_v10.py",
+        "src/weaveode/interaction.py"
+      ],
+      "proposed_paths": [
+        "benchmarks/native_factorial_driver.cpp",
+        "benchmarks/run_v10r_factorial.py",
+        "tests/test_v10r_factorial.py"
+      ],
+      "interfaces": [
+        "native_factorial_driver --flags <B|BTE|BTH|BEH|BWM|BGETH|BGETHMW|BAGETHMW> --case <id> --tau <tol>"
+      ],
+      "acceptance": [
+        {
+          "id": "M10R-N05-A1",
+          "criterion": "All 8 mandatory combinations (B, BTE, BTH, BEH, BWM, BGETH, BGETHMW, BAGETHMW) execute through one native driver with 0 unavailable entries.",
+          "method": "research/mosaic_v10r_promote/N05/INTERACTION_LEDGER.json audit."
+        },
+        {
+          "id": "M10R-N05-A2",
+          "criterion": "Each pairwise_log_cost_interaction quadruple satisfies matched global error bounds across >=5 fresh repeats with CI bounds recorded.",
+          "method": "tests/test_v10r_factorial.py recomputing interactions from raw JSONL."
+        },
+        {
+          "id": "M10R-N05-A3",
+          "criterion": "Zero false acceptances across all factorial runs and negative results preserved.",
+          "method": "Residual audit across all generated trajectories."
+        },
+        {
+          "id": "M10R-N05-A4",
+          "criterion": "Default module selection policy is frozen strictly prior to M10R-N06 confirmation runs.",
+          "method": "policy_sha256 recorded in NODE_CLOSEOUT.json."
+        }
+      ],
+      "failure_modes": [
+        {
+          "class": "numerical",
+          "condition": "One combination fails matched error against base B.",
+          "response": "Mark interaction unmatched rather than relaxing tolerance."
+        },
+        {
+          "class": "implementation",
+          "condition": "Different discrete residual definitions leak across module flags.",
+          "response": "Invoke single shared residual verification function unconditionally."
+        },
+        {
+          "class": "environment",
+          "condition": "Shared host noise widens interaction CI.",
+          "response": "Report raw repeats and CI transparently without cherry-picking."
+        },
+        {
+          "class": "gpu_runtime",
+          "condition": "Multi-module CUDA stream synchronization deadlocks under G+W+M+H.",
+          "response": "Audit event DAG ordering with compute-sanitizer and enforce bounded timeouts."
+        }
+      ],
+      "resource_limits": {
+        "max_combinations": 8,
+        "min_repeats": 5,
+        "wall_seconds_per_run": 120,
+        "total_campaign_seconds": 3600
+      },
+      "fallback": "Keep classical CPU baseline default if multi-module interactions show net overhead, documenting negative findings verbatim.",
+      "completion_contract": {
+        "review": "Independent isolated Gemini C9 subagent review recorded in C9_REVIEW.md",
+        "artifacts": "INTERACTION_LEDGER.json, raw_factorial.jsonl, REPORT_KO.md, NODE_CLOSEOUT.json"
+      },
+      "theory_sketch": [
+        {
+          "id": "R1",
+          "action": "Define exact orthogonal contrast matrix for all required pairwise/higher-order interactions.",
+          "artifact": "research/mosaic_v10r_promote/N05/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R2",
+          "action": "Confirm identical discrete factor sharing across B, W, E, T, H, M, G, A.",
+          "artifact": "research/mosaic_v10r_promote/N05/REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R3",
+          "action": "Formalize module keep/prune/default criteria requiring interaction evidence before pruning.",
+          "artifact": "research/mosaic_v10r_promote/N05/INTERACTION_LEDGER.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R4",
+          "action": "Verify full overhead accounting (JIT, H2D/D2H, launch, sync, adaptation, fallback) in every arm.",
+          "artifact": "research/mosaic_v10r_promote/N05/raw_factorial.jsonl",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R5",
+          "action": "Freeze module policy SHA-256 prior to M10R-N06.",
+          "artifact": "research/mosaic_v10r_promote/N05/C9_REVIEW.md",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "coding_sketch": [
+        {
+          "id": "C1",
+          "action": "Write RED audit tests in tests/test_v10r_factorial.py enforcing 0 unavailable entries and matched errors.",
+          "artifact": "tests/test_v10r_factorial.py",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C2",
+          "action": "Implement benchmarks/native_factorial_driver.cpp uniting all 8 module combinations.",
+          "artifact": "benchmarks/native_factorial_driver.cpp",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C3",
+          "action": "Implement benchmarks/run_v10r_factorial.py executing fresh uncached repeats.",
+          "artifact": "benchmarks/run_v10r_factorial.py",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C4",
+          "action": "Run L3 factorial campaign, preserve all raw rows, and compute interaction ledger.",
+          "artifact": "research/mosaic_v10r_promote/N05/INTERACTION_LEDGER.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C5",
+          "action": "Run pytest, Gemini C9 review, and write NODE_CLOSEOUT.json.",
+          "artifact": "research/mosaic_v10r_promote/N05/NODE_CLOSEOUT.json",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "verification_commands": [
+        {
+          "phase": "python",
+          "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10r_factorial.py",
+          "expected": "All 8 native combinations verified with 0 unavailable entries."
+        }
+      ]
+    },
+    {
+      "id": "M10R-N06",
+      "title": "180-Pair Cold/Warm AB/BA Qualification, Full Sanitizer Matrix & Gemini Independent C9 Promotion Gate",
+      "short_label": "180-Pair Gate & Promotion",
+      "node_contract_file": "nodes/M10R-N06.md",
+      "record_directory": "research/mosaic_v10r_promote/N06",
+      "execution_state": "planned",
+      "outcome": null,
+      "evidence_status": "planned_not_executed",
+      "objective": "Execute fresh-process empty-cache cold 180-pair AB/BA campaign plus warm and external comparisons under frozen policy_sha256, full sanitizer matrix, isolated wheel smoke, and independent Gemini C9 sign-off deciding PRODUCTION_RELEASE / SCOPED_RC / HOLD.",
+      "inputs": [
+        "Frozen half-grid calibration from M10R-N01",
+        "Zero-tax dispatcher and ND probe from M10R-N02",
+        "Full-dim CUDA PDE kernels from M10R-N03",
+        "Full-vector T/E/H/M/G modules from M10R-N04",
+        "Complete L3 factorial ledger from M10R-N05"
+      ],
+      "required_inputs": [
+        {
+          "node": "M10R-N01",
+          "port": "frozen_halfgrid_calibration_v1",
+          "admission": "12/12 confirmation cells pass error targets."
+        },
+        {
+          "node": "M10R-N02",
+          "port": "zero_tax_cold_dispatcher",
+          "admission": "Zero LibTorch DT_NEEDED tax in CPU path."
+        },
+        {
+          "node": "M10R-N03",
+          "port": "full_dim_cuda_rodas5p_pcr",
+          "admission": "Sanitizer-clean <=4 ULP PDE parity."
+        },
+        {
+          "node": "M10R-N04",
+          "port": "vector_reduced_topology_homotopy",
+          "admission": "Vector module safety tests passed."
+        },
+        {
+          "node": "M10R-N05",
+          "port": "complete_l3_interaction_ledger",
+          "admission": "All 8 factorial combinations audited."
+        }
+      ],
+      "decision_dependencies": [
+        "M10R-N01",
+        "M10R-N02",
+        "M10R-N03",
+        "M10R-N04",
+        "M10R-N05"
+      ],
+      "depends_on": [
+        "M10R-N01",
+        "M10R-N02",
+        "M10R-N03",
+        "M10R-N04",
+        "M10R-N05"
+      ],
+      "outputs": [
+        {
+          "port": "v10r_qualification_report",
+          "description": "Audited 180-pair cold single-IVP AB/BA report, warm profile, and external solver comparison."
+        },
+        {
+          "port": "v10r_promotion_closeout",
+          "description": "Terminal release decision (PRODUCTION_RELEASE / SCOPED_RC / HOLD), support matrix, checksums, and Gemini C9 closeout."
+        }
+      ],
+      "assumptions": [
+        "Every cold arm launches in a fresh process with empty dedicated PTX/driver JIT cache and zero prior context reuse",
+        "Unfavorable, unmatched, or regressed outcomes remain preserved verbatim"
+      ],
+      "non_goals": [
+        "No resampling, pair replacement, or post-hoc threshold relaxation",
+        "No altering frozen MOSAIC-V10-PROD-20261214 records"
+      ],
+      "source_paths": [
+        "benchmarks/qualification.py",
+        "scripts/package_release_v1.sh",
+        "docs/ssot/mosaic-v1.0-prod-20261214/VALIDATION_PROTOCOL.md"
+      ],
+      "proposed_paths": [
+        "benchmarks/run_v10r_cold_ab_ba.py",
+        "tests/test_v10r_closeout.py"
+      ],
+      "interfaces": [
+        "benchmarks.qualification.assess(cold_rows) -> passed iff ci95_low > 1 and min(family_ratios) >= 1 and valid == 180 and gpu_pairs > 0"
+      ],
+      "acceptance": [
+        {
+          "id": "M10R-N06-A1",
+          "criterion": "All 180 cold single-IVP AB/BA pairs are freshly measured, process-isolated, error-matched, and audited with exact policy_sha256.",
+          "method": "benchmarks/qualification.py::assess on cold_pairs.jsonl."
+        },
+        {
+          "id": "M10R-N06-A2",
+          "criterion": "ASan/UBSan and compute-sanitizer (memcheck/racecheck/synccheck) report 0 errors across all active binaries.",
+          "method": "Saved sanitizer logs and SHA-256 receipts."
+        },
+        {
+          "id": "M10R-N06-A3",
+          "criterion": "PRODUCTION_RELEASE granted only if ci95_low > 1, all 3 family geomeans >= 1, gpu_pairs > 0, and safety/packaging pass; otherwise SCOPED_RC or HOLD.",
+          "method": "Independent Gemini C9 promotion review."
+        },
+        {
+          "id": "M10R-N06-A4",
+          "criterion": "Both tests/test_v10_closeout.py (frozen v1.0 HOLD) and tests/test_v10r_closeout.py pass with zero automatic successor nodes.",
+          "method": "pytest closeout verification."
+        }
+      ],
+      "failure_modes": [
+        {
+          "class": "environment",
+          "condition": "Shared host interference invalidates dedicated-host requirement.",
+          "response": "Keep release_decision as SCOPED_RC or HOLD and mark host provenance explicitly."
+        },
+        {
+          "class": "numerical",
+          "condition": "CI lower bound <= 1 or one PDE family regresses < 1.",
+          "response": "Do not promote to PRODUCTION_RELEASE; record SCOPED_RC or HOLD honestly."
+        },
+        {
+          "class": "gpu_runtime",
+          "condition": "Any sanitizer failure or isolated wheel smoke crash.",
+          "response": "Mandatory HOLD pending repair episode."
+        },
+        {
+          "class": "input_dependency",
+          "condition": "Missing upstream port or altered frozen policy_sha256.",
+          "response": "Abort gate and report blocking port explicitly."
+        }
+      ],
+      "resource_limits": {
+        "required_cold_pairs": 180,
+        "required_warm_pairs": 180,
+        "arm_timeout_seconds": 120,
+        "campaign_timeout_seconds": 7200
+      },
+      "fallback": "Issue SCOPED_RC or HOLD with verified artifacts rather than fabricating promotion eligibility.",
+      "completion_contract": {
+        "review": "Independent isolated Gemini C9 subagent review recorded in C9_REVIEW.md",
+        "artifacts": "cold_pairs.jsonl, warm_pairs.jsonl, QUALIFICATION.json, SUPPORT_MATRIX.json, RELEASE_REPORT_KO.md, SHA256SUMS, NODE_CLOSEOUT.json"
+      },
+      "theory_sketch": [
+        {
+          "id": "R1",
+          "action": "Verify paired log-ratio bootstrap (seed 20261214, PCG64, 10000 draws) matches VALIDATION_PROTOCOL §4.3.",
+          "artifact": "research/mosaic_v10r_promote/N06/QUALIFICATION.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R2",
+          "action": "Audit strict separation between cold, warm, diagnostic, and external comparison tables.",
+          "artifact": "research/mosaic_v10r_promote/N06/RELEASE_REPORT_KO.md",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R3",
+          "action": "Check actual GPU execution/abstention/discard ratios so zero-GPU runs cannot claim GPU speedup.",
+          "artifact": "research/mosaic_v10r_promote/N06/QUALIFICATION.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R4",
+          "action": "Verify support matrix scopes identity-mass ODE, experimental regular mass-matrix, and research-only DAE.",
+          "artifact": "research/mosaic_v10r_promote/N06/SUPPORT_MATRIX.json",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "R5",
+          "action": "Perform final uncompromised release-gate verdict (PRODUCTION_RELEASE / SCOPED_RC / HOLD).",
+          "artifact": "research/mosaic_v10r_promote/N06/C9_REVIEW.md",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "coding_sketch": [
+        {
+          "id": "C1",
+          "action": "Implement benchmarks/run_v10r_cold_ab_ba.py enforcing fresh process, empty PTX/JIT cache, and policy_sha256.",
+          "artifact": "benchmarks/run_v10r_cold_ab_ba.py",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C2",
+          "action": "Execute 180 cold AB/BA pairs, warm profiling, and external comparisons without caching.",
+          "artifact": "research/mosaic_v10r_promote/N06/cold_pairs.jsonl",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C3",
+          "action": "Run ASan/UBSan and compute-sanitizer across all native/CUDA binaries.",
+          "artifact": "research/mosaic_v10r_promote/N06/asan_ubsan.log",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C4",
+          "action": "Verify wheel build/smoke in isolated env and generate SHA256SUMS + SUPPORT_MATRIX.json.",
+          "artifact": "research/mosaic_v10r_promote/N06/SHA256SUMS",
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "C5",
+          "action": "Run Gemini C9 promotion review, add tests/test_v10r_closeout.py, and close MOSAIC-V10R-PROMOTE-20261225.",
+          "artifact": "research/mosaic_v10r_promote/N06/NODE_CLOSEOUT.json",
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "verification_commands": [
+        {
+          "phase": "closeout",
+          "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10_closeout.py tests/test_v10r_closeout.py",
+          "expected": "Both frozen v1.0 ledger and v1.0r promotion closeout pass."
+        }
+      ]
+    }
+  ]
+}
