@@ -1,0 +1,17 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "dag_status": "DAG_CLOSED",
+  "next_node": null,
+  "ready_nodes": [],
+  "automatic_next_nodes": 0,
+  "release_decision": "SCOPED_RC",
+  "package_source": "6a5553099e1420e7209605aa391127348148b395",
+  "cold_official_passed": false,
+  "cold_accuracy_180_passed": true,
+  "cold_strict_matching_valid": 135,
+  "required_cold_pairs": 180,
+  "warm_brusselator_gpu_pairs": 90,
+  "unmeasured_interactions": 0,
+  "production_claim": false,
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b"
+}

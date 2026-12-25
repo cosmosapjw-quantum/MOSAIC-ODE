@@ -2,18 +2,17 @@
   "schema_version": "1.0.0",
   "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
   "plan_version": "1.0.0",
-  "dag_status": "IN_PROGRESS",
+  "dag_status": "DAG_CLOSED",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10R-N06",
-  "ready_nodes": [
-    "M10R-N06"
-  ],
+  "next_node": null,
+  "ready_nodes": [],
   "completed_nodes": [
     "M10R-N01",
     "M10R-N02",
     "M10R-N03",
     "M10R-N04",
-    "M10R-N05"
+    "M10R-N05",
+    "M10R-N06"
   ],
   "available_ports": {
     "persistent_rodas5p_session": {
@@ -75,6 +74,18 @@
       "status": "Verified",
       "header": "research/mosaic_v10r_promote/N05/INTERACTION_LEDGER.json",
       "evidence": "research/mosaic_v10r_promote/N05/NODE_CLOSEOUT.json"
+    },
+    "v10r_qualification_report": {
+      "producer": "M10R-N06",
+      "status": "Verified",
+      "header": "research/mosaic_v10r_promote/N06/QUALIFICATION.json",
+      "evidence": "research/mosaic_v10r_promote/N06/RELEASE_REPORT_KO.md"
+    },
+    "v10r_promotion_closeout": {
+      "producer": "M10R-N06",
+      "status": "Verified",
+      "header": "research/mosaic_v10r_promote/N06/DAG_CLOSEOUT.json",
+      "evidence": "research/mosaic_v10r_promote/N06/C9_REVIEW.md"
     }
   },
   "nodes": {
@@ -109,11 +120,11 @@
       "closeout": "research/mosaic_v10r_promote/N05/NODE_CLOSEOUT.json"
     },
     "M10R-N06": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "scoped_rc",
       "record_directory": "research/mosaic_v10r_promote/N06",
-      "closeout": null
+      "closeout": "research/mosaic_v10r_promote/N06/NODE_CLOSEOUT.json"
     }
   },
-  "release_decision": "HOLD"
+  "release_decision": "SCOPED_RC"
 }

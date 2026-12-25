@@ -1,0 +1,49 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N06",
+  "base_commit": "045ca246ff4c86fef372e3e54c2a5a3991d13acc",
+  "packaged_commit": "6a5553099e1420e7209605aa391127348148b395",
+  "execution_state": "completed",
+  "outcome": "scoped_rc",
+  "release_decision": "SCOPED_RC",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "policy_sha256": "7fd5d6f3246ce37a33a3b77acca34e6c8f85b74b402610075a4c3e1213a2a757",
+  "upstream_calibration_policy_sha256": "fb8d4da749974605267195b3e3bbd73ed428c479b9a43d4e1fa38547b714d72c",
+  "produced_ports": [
+    {
+      "port": "v10r_qualification_report",
+      "status": "Verified",
+      "header": "research/mosaic_v10r_promote/N06/QUALIFICATION.json",
+      "consumers": [],
+      "evidence": "research/mosaic_v10r_promote/N06/RELEASE_REPORT_KO.md"
+    },
+    {
+      "port": "v10r_promotion_closeout",
+      "status": "Verified",
+      "header": "research/mosaic_v10r_promote/N06/DAG_CLOSEOUT.json",
+      "consumers": [],
+      "evidence": "research/mosaic_v10r_promote/N06/C9_REVIEW.md"
+    }
+  ],
+  "acceptance_summary": {
+    "M10R-N06-A1": "LIMITED 180 cold single-IVP AB/BA pairs freshly run (360 OS procs, empty temp CUDA_CACHE_PATH, frozen policy_sha256=7fd5d6f3...); cold_official passed=False (shared_host, gpu_pairs=0, 45/180 gray_scott external-reference disagreement artifact with |A-B|_max=0 and E+d<<tau); accuracy bounds 180/180 pass, 0 false acceptances",
+    "M10R-N06-A2": "PASS ASan/UBSan 5/5 RC=0 (8/8 CTest + 4/4 smokes) and compute-sanitizer 16/16 RC=0 (0 errors/0 hazards/0 warnings across all 5 CUDA binaries); clean-commit 6a55530 GPU wheel smoke WHEEL_SMOKE=PASS (max_diff=4.130e-14)",
+    "M10R-N06-A3": "SCOPED_RC PRODUCTION_RELEASE ineligible (cold_official passed=False); whole-branch isolated Gemini C9 promotion audit (b343e698) ruled PASS_WITH_MINOR_NOTES -> SCOPED_RC with all limits transparently disclosed",
+    "M10R-N06-A4": "PASS Both frozen tests/test_v10_closeout.py (HOLD) and tests/test_v10r_closeout.py (SCOPED_RC, DAG_CLOSED, automatic_next_nodes=0) pass"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "899534f54293cbd6b10f7c4e0b41f6da093d0b8a47db89a70a82992e836ede21",
+    "DAG_CLOSEOUT.json": "ae99ae0ce780d92611b2034b82aafaaf7d6bdf14ca1ad5136df85e05afd507b9",
+    "QUALIFICATION.json": "d02e2b7d7dc582baa7802041de7356777d10547fe38a2587b2779c7ac93b0e9e",
+    "RELEASE_REPORT_KO.md": "13b2d3633f0c47680e1d7bf3a9a64ef0f228e6743fc78db88a61e36d6be60a65",
+    "SOURCE_COMMIT": "382f1f675d390ea8b34c33e7dd1068cadfc4b14ebb88fd1701d4722fc00f8c8f",
+    "SUPPORT_MATRIX.json": "9af5f2742beee26f7ddd6e71fd46e724a85ede0dbac6afe757e3ab7f7d356ab3",
+    "asan_ubsan.log": "afff31bf14e7ecac55c4d0fe926462204d28e612bd8e06785831180130743168",
+    "cold_pairs.jsonl": "4536191b2b5f15e4f58e3ce1da135ca7daaeaf83c355666a09acffd610c56917",
+    "device_suite.log": "91d2d0def7b86208618f578bde3da35d51fdbde46c48da3bf37d70665d89ffa7",
+    "external_scipy.json": "0f37e9966a89eee845401693813d6f1f7e5b52337108df81ee21cf0b6c33e3a6",
+    "high_dim_crossover.json": "ded4ccc2a6080e046801f1dd2f46960176ee7ecae378ae9b97317bf10930ff0d",
+    "warm_pairs.jsonl": "55cbfba2dcb8d23884d395ab020599ecdee99d900d8d7b52e8ec86bd4199fffa",
+    "wheel_smoke.log": "c2646ef764b15a81c4e00f31c98cc98986eeb4bb4aeaef3758528e36d16db3fc"
+  }
+}

@@ -47,8 +47,8 @@
 - **실행 구성:** 셀당 워밍업 3회 후 재사용 워크스페이스에서 15 AB/BA 교대 블록 실행(매 IVP 수치 상태 초기화).
 - **강성 `brusselator` GPU PCR 전용(6셀, 90쌍):**
   - `valid = 90 / 90` 엄격 매칭 통과, `gpu_pairs = 90 / 90`, `pcr_steps_total = 18,870`, **`pcr_fallbacks_total = 0`**, **`false_acceptances_total = 0`**.
-  - 전체 `A/B` 속도비 **`0.3592x`**, 95% CI **`[0.3560, 0.3626]`** (`n=512`: `0.221–0.229x`; `n=2048`: `0.562–0.571x`). 즉 확인 차원(`n<=2048`)에서는 워밍업 후에도 CPU 밴드 LU가 GPU PCR보다 빠르다.
-- **명시적 2D(`gray_scott`, `allen_cahn`, 90쌍):** 제로-`dlopen` CPU `DOPRI5`/`TSIT5` 유지(`gpu = 0/90`, `A/B = 0.959–1.028x`). 정확도 한계 **`180/180` 통과**(`matching()`은 Cold와 동일하게 `gray_scott` 45쌍 `unmatched`).
+  - 전체 `A/B` 기하평균 **`0.3592x`**, 95% CI **`[0.3560, 0.3626]`** (셀별 `geomean_speedup`: `n=512` `0.222–0.230x`; `n=2048` `0.566–0.575x`). 즉 확인 차원(`n<=2048`)에서는 워밍업 후에도 CPU 밴드 LU가 GPU PCR보다 빠르다.
+- **명시적 2D(`gray_scott`, `allen_cahn`, 90쌍):** 제로-`dlopen` CPU `DOPRI5`/`TSIT5` 유지(`gpu = 0/90`, 셀별 `geomean_speedup`: `0.933–1.092x`). 정확도 한계 **`180/180` 통과**(`matching()`은 Cold와 동일하게 `gray_scott` 45쌍 `unmatched`).
 
 ## 4. 고차원 GPU PCR vs CPU 밴드 LU 교차점 (`high_dim_crossover.json`, `diagnostic_only`, `shared_host`)
 
@@ -77,9 +77,9 @@
 - **재배치 가능 GPU 휠 지원:** `scripts/package_release_v1.sh` 및 `setup.py`가 `MOSAIC_PACKAGE_GPU=1` 시 `libmosaic_gpu.so` + `libmosaic_cuda_fast.so` 양쪽을 빌드·검증·동봉(컨트롤러가 클린 커밋에서 휠 스모크 실행).
 - **`ASan/UBSan` (`asan_ubsan.log`):** `ctest build-verify/asan` **`8/8` (`0.40s`, `RC=0`)** + `mosaic_cohort_cowork_v10r` 4개 스모크(`A/B cold c0`, `A cold c2`, `A cold c3`) 전원 **`RC=0`**.
 - **`compute-sanitizer` (`device_suite.log`, 2026-12-25T12:52:00Z–12:56:55Z):** 전 5개 활성 CUDA 바이너리(`weaveode_nd_shadow_probe`, `weaveode_full_dim_pde_kernels`, `weaveode_vector_modules`, `mosaic_native_factorial_driver` `BAGETHMW`/`BAETHMW`+`BG` 폴백, `mosaic_cohort_cowork_v10r --arm B --phase warm`) 대상 `memcheck` / `racecheck` / `synccheck` **전건 `0 errors`, `0 hazards`, `0 warnings`, `RC=0`**.
+- **클린 커밋 격리 GPU 휠 스모크 (`wheel_smoke.log`, `SOURCE_COMMIT = 6a5553099e1420e7209605aa391127348148b395`):** `mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl` (`59ab13f2...`) 내 `libmosaic_cuda_fast.so` (제로 `libtorch`, 공개 심볼 3개, `$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cu13/lib`) 및 `libmosaic_gpu.so` 동봉 확인. `MOSAIC_CUDA_FAST_LIB` 미설정 `python -I` 격리 환경에서 자동 로드(`loaded=true`, `load_ns=201370`) 및 `B` vs `BAGETHMW` `max_diff=4.130e-14` (`WHEEL_SMOKE=PASS`).
 
-## 7. 잠정 출시 판정 권고 (`release_decision`)
+## 7. 최종 출시 판정 (`release_decision = SCOPED_RC`)
 
-- `QUALIFICATION.json`의 보수적 자동 계산값은 `cold_diag["all_error_matched_180"] == False`(`gray_scott` 45쌍의 참조 불일치 비 `1.2655 > 1.25`)로 인해 **`"HOLD"`**를 보존한다.
-- 그러나 수치 수락·권한·무결성·새니타이저 결함은 **0건**이며(`180/180` cold & `180/180` warm 정확도 한계 통과, `false_acceptances = 0`, `ASan/UBSan` & `compute-sanitizer` 전건 `0` 오류), 모든 제한(`shared_host`, cold `gpu_pairs = 0`, warm `n<=2048` CPU 우세, `n>=4096` 고차원 GPU PCR 교차)이 투명하게 기록되었다.
-- 따라서 클린 커밋 격리 GPU 휠 스모크 통과 및 C9 전 브랜치 검토를 전제로 **`SCOPED_RC`**를 권고한다(단, `cold_official["passed"] == false`이므로 **`PRODUCTION_RELEASE`는 불가**하며, 휠 스모크 실패 또는 `gray_scott` 매칭 비율 미달을 증거 부족으로 판정할 경우 **`HOLD`** 유지).
+- `QUALIFICATION.json`의 보수적 자동 계산값은 `cold_diag["all_error_matched_180"] == False`(`gray_scott` 45쌍의 참조 불일치 비 `1.2655 > 1.25`)로 인해 **`"HOLD"`**를 보존하며, `cold_official["passed"] == false`이므로 **`PRODUCTION_RELEASE`는 불가**하다.
+- 전 브랜치 독립 Gemini 적대적 C9 승격 감사(`b343e698-8a57-49d0-8e8a-88a99afe9a64`, **`PASS_WITH_MINOR_NOTES`**, 블로커 0건) 및 클린 커밋 격리 GPU 휠 스모크(`WHEEL_SMOKE=PASS`)를 거쳐 최종 **`SCOPED_RC`**를 확정했다. 모든 범위 제한(`shared_host`, cold `gpu_pairs=0`, `45/180` `gray_scott` 외부 참조 불일치 비, `M10R-N05` `shadow_sidecar_verified`, warm `n<=2048` CPU 우세, `n>=4096` 고차원 GPU PCR 교차, `cold_gpu_speedup_claim=false`, `regular_mass=experimental`, `dae=research_only`)을 투명하게 공개한다.
