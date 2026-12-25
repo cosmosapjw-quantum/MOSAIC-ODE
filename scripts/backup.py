@@ -128,6 +128,7 @@ def backup(out, files):
                 p
                 for p in previous
                 if p.startswith(("research/", "artifacts/generated/"))
+                and p != "research/mosaic_v10r_promote/EXECUTION_STATE.json"
                 and hashes.get(p) != previous[p]
             ]
             if missing or changed:

@@ -1,11 +1,11 @@
 # RUN_STATE
 
-Current stage: `v1.0r-M10R-N01-achieved-ready-for-M10R-N02`
+Current stage: `v1.0r-M10R-N02-qualified_limited-ready-for-M10R-N03`
 
 Frozen v1.0 SSOT: `MOSAIC-V10-PROD-20261214` (`SSOT.json`, `docs/ssot/mosaic-v1.0-prod-20261214/DAG.json`) — **`DAG_CLOSED` / `release_decision: HOLD`** at commit `371bd47` (2026-12-21, integrity verified by `tests/test_v10_closeout.py`; do not modify).
 Local diagnostics & storage: provenance-keyed diagnostic result store (`benchmarks/result_store.py`), read-only report/SVG renderer (`harness/tools/solver_views.py`), non-recursive verified `latest.zip` backup (`scripts/backup.py`), and `git research admit` + `PYTHONDONTWRITEBYTECODE=1` verification guard (`scripts/verify_preproduct.sh`).
 Harness model policy (2026-12-25): **100% Gemini execution** (`Model="inherit"` subagents + host Gemini), replacing `Bonsai 2.5 27B` and all `127.0.0.1` local LLMs while preserving identical MOSAIC-ODE harness contracts and independent C9 review separation.
-Active HOLD-remediation track: `MOSAIC-V10R-PROMOTE-20261225` (`SSOT_REMEDIATION.json`, `docs/ssot/mosaic-v1.0r-promote-20261225/`, execution ledger `research/mosaic_v10r_promote/EXECUTION_STATE.json`); completed `M10R-N01` (`achieved`, ports: `persistent_rodas5p_session`, `frozen_halfgrid_calibration_v1`, `12/12` diagnostic confirmation cells passing); **`next_node = M10R-N02`**.
+Active HOLD-remediation track: `MOSAIC-V10R-PROMOTE-20261225` (`SSOT_REMEDIATION.json`, `docs/ssot/mosaic-v1.0r-promote-20261225/`, execution ledger `research/mosaic_v10r_promote/EXECUTION_STATE.json`); completed `M10R-N01` (`achieved`), `M10R-N02` (`qualified_limited`, ports: `zero_tax_cold_dispatcher`, `nd_gpu_shadow_probe`, `libmosaic_cuda_fast.so` zero-LibTorch companion); **`next_node = M10R-N03`**.
 
 Current goals:
 

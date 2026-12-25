@@ -10,6 +10,7 @@ option(WEAVEODE_ENABLE_WARNINGS "Enable strict compiler warnings" ON)
 option(WEAVEODE_ENABLE_CUDA "Build optional CUDA device kernels" OFF)
 option(WEAVEODE_ENABLE_NVRTC "Build optional NVRTC runtime RHS compiler helper" OFF)
 option(WEAVEODE_ENABLE_LIBTORCH "Build optional LibTorch C++20/CUDA bridge target and smoke test" OFF)
+option(MOSAIC_PACKAGE_GPU "Build relocatable LibTorch/CUDA companion libraries for the wheel" OFF)
 
 if(WEAVEODE_ENABLE_CUDA)
   include(CheckLanguage)
@@ -39,11 +40,13 @@ add_library(weaveode_core STATIC
   cpp/core.cpp
   cpp/capabilities.cpp
   cpp/routing/work_model.cpp
+  cpp/cowork/companion_loader.cpp
   cpp/integrators/dopri5_session.cpp
   cpp/integrators/lawson_exp.cpp
   cpp/integrators/rodas5p_causal.cpp
   cpp/integrators/bdf_nordsieck.cpp)
 target_include_directories(weaveode_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(weaveode_core PRIVATE ${CMAKE_DL_LIBS})
 set_target_properties(weaveode_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(weaveode_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -98,6 +101,46 @@ if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(weaveode_rodas5p_persistent_session_test PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME rodas5p_persistent_session COMMAND weaveode_rodas5p_persistent_session_test)
+
+add_executable(weaveode_companion_loader_test tests/cpp/test_companion_loader.cpp)
+target_link_libraries(weaveode_companion_loader_test PRIVATE weaveode_core)
+target_include_directories(weaveode_companion_loader_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(weaveode_companion_loader_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME companion_loader COMMAND weaveode_companion_loader_test)
+
+if(WEAVEODE_ENABLE_CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  add_library(mosaic_cuda_fast SHARED
+    cuda/nd_shadow_probe.cu
+    cuda/fast_companion_api.cu)
+  target_include_directories(mosaic_cuda_fast PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(mosaic_cuda_fast PRIVATE weaveode_core CUDA::cudart)
+  set_source_files_properties(cuda/nd_shadow_probe.cu PROPERTIES COMPILE_OPTIONS "--fmad=false")
+  set_target_properties(mosaic_cuda_fast PROPERTIES
+    CUDA_STANDARD 20
+    CUDA_STANDARD_REQUIRED ON
+    POSITION_INDEPENDENT_CODE ON
+    CXX_VISIBILITY_PRESET hidden
+    CUDA_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON)
+  if(MOSAIC_PACKAGE_GPU)
+    set_target_properties(mosaic_cuda_fast PROPERTIES
+      BUILD_WITH_INSTALL_RPATH TRUE
+      INSTALL_RPATH "$ORIGIN/../nvidia/cuda_runtime/lib;$ORIGIN/../nvidia/cu13/lib")
+  endif()
+
+  add_executable(weaveode_nd_shadow_probe tests/cuda/test_nd_shadow_probe.cpp)
+  target_link_libraries(weaveode_nd_shadow_probe PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+  target_include_directories(weaveode_nd_shadow_probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  if(WEAVEODE_ENABLE_WARNINGS)
+    target_compile_options(weaveode_nd_shadow_probe PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME nd_shadow_probe COMMAND weaveode_nd_shadow_probe)
+  set_tests_properties(nd_shadow_probe PROPERTIES
+    ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+endif()
 
 if(WEAVEODE_ENABLE_NVRTC)
   find_package(CUDAToolkit REQUIRED)
@@ -157,7 +200,6 @@ endif()
 
 if(WEAVEODE_ENABLE_LIBTORCH AND WEAVEODE_ENABLE_CUDA AND WEAVEODE_ENABLE_NVRTC)
   find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-  option(MOSAIC_PACKAGE_GPU "Build relocatable LibTorch CUDA companion for the wheel" OFF)
   if(MOSAIC_PACKAGE_GPU)
     add_library(mosaic_gpu SHARED cuda/device_arena.cpp cuda/nvrtc_cache.cpp cuda/package_probe.cpp)
     set_target_properties(mosaic_gpu PROPERTIES
@@ -187,6 +229,10 @@ if(TARGET mosaic_gpu)
   target_sources(mosaic_gpu PRIVATE cpp/cowork/cowork_scheduler.cpp cuda/shadow_regime_probe.cu)
   set_target_properties(mosaic_gpu PROPERTIES CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON)
   mosaic_gpu_test(cowork_switcher tests/cpp/test_cowork_switcher.cpp)
+  if(TARGET mosaic_cuda_fast)
+    set_tests_properties(cowork_switcher PROPERTIES
+      ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+  endif()
 endif()
 if(TARGET mosaic_gpu)
   target_sources(mosaic_gpu PRIVATE cuda/causal_stage_sweep.cu)

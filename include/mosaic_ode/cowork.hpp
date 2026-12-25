@@ -1,4 +1,5 @@
 #pragma once
+#include "mosaic_ode/companion_loader.hpp"
 #include "mosaic_ode/work_model.hpp"
 #include "mosaic_ode/libtorch_runtime.hpp"
 #include <array>
@@ -6,15 +7,11 @@
 #include <span>
 
 namespace mosaic_ode {
-struct TimeRange {
-    double lower_ns, upper_ns;
-};
 enum class Dispatch { Cpu, Shadow, Device };
 struct ProbeInput {
     double a, b, c, d;  // caller-provided row-major Jacobian of a two-state system
     double window;
 };
-enum class Regime : int { Invalid, Nonstiff, Stiff, Oscillatory };
 
 class CoworkScheduler {
 public:

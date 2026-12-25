@@ -1,0 +1,28 @@
+--- gcc -std=c11 -fsyntax-only ---
+OK: companion_loader.hpp C11-clean
+--- build-verify/weaveode_poly_cpu_backbone_test ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+OK: no libtorch/libcudart
+--- build-cuda-verify/weaveode_nd_shadow_probe ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+OK: no libtorch/libcudart
+--- build-cuda-verify/libmosaic_cuda_fast.so ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+OK: no libtorch
+ 0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+OK: links libcudart
+--- libmosaic_cuda_fast.so exported symbols (nm -D --defined-only) ---
+0000000000003ea0 T mosaic_get_fast_cuda_api_v1
+--- build-verify/weaveode_companion_loader_test timing ---
+companion_loader tests PASSED
+elapsed=0.00
+median=1.585ms min=1.244ms max=2.792ms

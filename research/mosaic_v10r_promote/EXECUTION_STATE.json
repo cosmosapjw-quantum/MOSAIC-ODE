@@ -4,12 +4,13 @@
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10R-N02",
+  "next_node": "M10R-N03",
   "ready_nodes": [
-    "M10R-N02"
+    "M10R-N03"
   ],
   "completed_nodes": [
-    "M10R-N01"
+    "M10R-N01",
+    "M10R-N02"
   ],
   "available_ports": {
     "persistent_rodas5p_session": {
@@ -23,6 +24,18 @@
       "status": "Verified",
       "header": "research/mosaic_v10r_promote/N01/CALIBRATION_POLICY.json",
       "evidence": "research/mosaic_v10r_promote/N01/NODE_CLOSEOUT.json"
+    },
+    "zero_tax_cold_dispatcher": {
+      "producer": "M10R-N02",
+      "status": "Verified",
+      "header": "include/mosaic_ode/companion_loader.hpp",
+      "evidence": "research/mosaic_v10r_promote/N02/NODE_CLOSEOUT.json"
+    },
+    "nd_gpu_shadow_probe": {
+      "producer": "M10R-N02",
+      "status": "Verified",
+      "header": "include/mosaic_ode/nd_shadow_probe.hpp",
+      "evidence": "research/mosaic_v10r_promote/N02/NODE_CLOSEOUT.json"
     }
   },
   "nodes": {
@@ -33,13 +46,13 @@
       "closeout": "research/mosaic_v10r_promote/N01/NODE_CLOSEOUT.json"
     },
     "M10R-N02": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
       "record_directory": "research/mosaic_v10r_promote/N02",
-      "closeout": null
+      "closeout": "research/mosaic_v10r_promote/N02/NODE_CLOSEOUT.json"
     },
     "M10R-N03": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10r_promote/N03",
       "closeout": null

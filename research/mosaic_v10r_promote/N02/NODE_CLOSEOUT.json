@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N02",
+  "base_commit": "179bb74f22e469a589811117d96455ed9f36c4b9",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "produced_ports": [
+    {
+      "port": "zero_tax_cold_dispatcher",
+      "status": "Verified",
+      "header": "include/mosaic_ode/companion_loader.hpp",
+      "consumers": [
+        "M10R-N06"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N02/readelf_check.log"
+    },
+    {
+      "port": "nd_gpu_shadow_probe",
+      "status": "Verified",
+      "header": "include/mosaic_ode/nd_shadow_probe.hpp",
+      "consumers": [
+        "M10R-N03",
+        "M10R-N04"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N02/compute_sanitizer.log"
+    }
+  ],
+  "acceptance_summary": {
+    "M10R-N02-A1": "PASS CPU binaries & weaveode_nd_shadow_probe have zero libtorch/libcudart DT_NEEDED; 1.35-1.59 ms startup",
+    "M10R-N02-A2": "LIMITED FastCuda lazy dlopen verified (single exported symbol); LibTorchCuda fallback & unified zero-LibTorch driver deferred to M10R-N04/N05",
+    "M10R-N02-A3": "PASS dim in [1, 65536] custom CUDA 9-double Rayleigh/non-normality probe, 2-slot saturation, memcheck/racecheck/synccheck 0 errors",
+    "M10R-N02-A4": "PASS dlopen, probe_create (~236 ms CUDA context init), probe_destroy, H2D/D2H, and launches charged to mosaic_work_counters"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "adb736acb97ab5f188df86c1bd3c0c01d133d7ba3d45e09ed3062a49ca13bbf9",
+    "REPORT_KO.md": "50fa309f9e1ec7bd2b381d3cb962cbdc3a1a762a068123706e9129881c2f3149",
+    "asan_ubsan.log": "29a8027a4de42bff509a40256f6627eee007d57b536b97ccbd1ab7883d62c7fa",
+    "compute_sanitizer.log": "7e3990b2472081c4d7884db933886ac5fcf191c82de22bf2fc6ca79c818216af",
+    "readelf_check.log": "454791e858dbefada88fbc6f61fffc7d2d406bf7ad2df1f13d3f6d7bd52e39a8"
+  }
+}

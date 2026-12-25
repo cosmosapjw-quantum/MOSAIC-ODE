@@ -22,6 +22,25 @@ mosaic_status decay(void *,double,const double *y,size_t n,double *out) {
     for(size_t i=0;i<n;++i) out[i]=-y[i];
     return MOSAIC_OK;
 }
+struct Stiff16Spy {
+    int jvp_calls{};
+    int jac_calls{};
+};
+mosaic_status stiff16_rhs(void *, double, const double *y, size_t n, double *out) {
+    for (size_t i = 0; i < n; ++i) out[i] = -200.0 * y[i];
+    return MOSAIC_OK;
+}
+mosaic_status stiff16_jvp(void *p, double, const double *, const double *v, size_t n, double *out) {
+    ++static_cast<Stiff16Spy *>(p)->jvp_calls;
+    for (size_t i = 0; i < n; ++i) out[i] = -200.0 * v[i];
+    return MOSAIC_OK;
+}
+mosaic_status stiff16_jac(void *p, double, const double *, size_t n, double *jac) {
+    ++static_cast<Stiff16Spy *>(p)->jac_calls;
+    for (size_t i = 0; i < n; ++i)
+        for (size_t j = 0; j < n; ++j) jac[i * n + j] = (i == j) ? -200.0 : 0.0;
+    return MOSAIC_OK;
+}
 void benchmark(mosaic_system_vtable_v2 sys,mosaic_solver_options_v2 opts,Crossover cost) {
     using namespace std::chrono;
     sys.rhs=decay;
@@ -118,6 +137,51 @@ int main(int argc,char **) try {
         if (argc==1) CHECK(r.transitions==1);
         CHECK(r.work.cuda_h2d_bytes==r.work.cuda_kernel_launches*sizeof(ProbeInput) &&
               r.work.cuda_d2h_bytes==r.work.cuda_kernel_launches*sizeof(Regime));
+    }
+    // dim > 2 FastCuda lazy-load path via solve_windows (and FORBIDDEN permission gate).
+    {
+        Stiff16Spy spy{};
+        mosaic_system_vtable_v2 sys16{};
+        sys16.abi_version = MOSAIC_ODE_ABI_VERSION;
+        sys16.dimension = 16;
+        sys16.is_autonomous = 1;
+        sys16.rhs = stiff16_rhs;
+        sys16.jvp = stiff16_jvp;
+        sys16.jacobian_dense = stiff16_jac;
+
+        mosaic_solver_options_v2 opts16{};
+        mosaic_default_solver_options_v2(&opts16);
+        opts16.replay_safe_callbacks = 1;
+        opts16.allow_gpu_cowork = 1;
+        opts16.allow_window_escalation = 1;
+        opts16.max_dense_dimension = 64;
+
+        Crossover cost16{RhsCostSpec::moderate(), {1.0e6, 1.2e6}, {1.0e4, 2.0e4}, {1.0e3, 2.0e3}, 0.0};
+        AdaptiveStepConfig cfg16{};
+        cfg16.rtol = 1.0e-6;
+        cfg16.atol = 1.0e-9;
+        std::array<double, 5> times16{0.0, 0.25, 0.5, 0.75, 1.0};
+
+        // FORBIDDEN -> 0 derivative callbacks, 0 GPU launches.
+        opts16.derivative_policy = MOSAIC_DERIV_FORBIDDEN;
+        std::vector<double> states_f(16 * times16.size(), 1.0);
+        auto rf = solve_windows(sys16, &spy, opts16, cfg16, cost16, times16, states_f);
+        CHECK(rf.status == MOSAIC_OK);
+        CHECK(spy.jvp_calls == 0 && spy.jac_calls == 0);
+        CHECK(rf.work.jvp_evals == 0 && rf.work.jacobian_evals == 0 &&
+              rf.work.cuda_kernel_launches == 0);
+
+        // PROVIDED_ONLY -> lazy-loads libmosaic_cuda_fast.so, uses JVP for probe, bills sync ns.
+        spy = {};
+        opts16.derivative_policy = MOSAIC_DERIV_PROVIDED_ONLY;
+        std::vector<double> states_p(16 * times16.size(), 1.0);
+        auto rp = solve_windows(sys16, &spy, opts16, cfg16, cost16, times16, states_p);
+        CHECK(rp.status == MOSAIC_OK && rp.outputs == times16.size());
+        CHECK(spy.jvp_calls > 0 && rp.work.jvp_evals > 0);
+        CHECK(rp.work.cuda_kernel_launches > 0 && rp.work.cuda_sync_ns > 0);
+        std::printf("dim16 fast_cuda transitions=%u jvp=%lu launches=%lu sync_ns=%llu\n",
+                    rp.transitions, rp.work.jvp_evals, rp.work.cuda_kernel_launches,
+                    static_cast<unsigned long long>(rp.work.cuda_sync_ns));
     }
     benchmark(sys,opts,cost);
     return 0;

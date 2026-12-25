@@ -1,6 +1,7 @@
 #include "mosaic_ode/cowork.hpp"
 #include <cmath>
 #include <algorithm>
+#include <limits>
 
 namespace mosaic_ode {
 namespace {
@@ -65,15 +66,82 @@ HybridResult solve_windows(const mosaic_system_vtable_v2 &sys, void *ctx,
     auto &w=result.work;
     std::unique_ptr<gpu::DeviceArena> arena;
     std::unique_ptr<ShadowProbe> probe;
-    if (sys.dimension==2 && sys.jacobian_dense && sys.is_autonomous &&
-        opts.derivative_policy!=MOSAIC_DERIV_FORBIDDEN &&
-        (caps.eligible_route_mask & (1u<<MOSAIC_ROUTE_RODAS5P_DENSE)) &&
-        CoworkScheduler::decide(caps,2,cost.rhs,cost.explicit_ns,cost.probe_ns,cost.setup_ns)
-            ==Dispatch::Shadow) {
+    CompanionLoader companion;
+    struct NdProbeGuard {
+        CompanionLoader &loader;
+        mosaic_work_counters &work;
+        void *handle{nullptr};
+        void reset() noexcept {
+            if (handle != nullptr && loader.is_loaded()) {
+                (void)loader.api()->probe_finish(handle, &work);
+                loader.api()->probe_destroy(handle, &work);
+            }
+            handle = nullptr;
+        }
+        ~NdProbeGuard() noexcept { reset(); }
+    } nd_guard{companion, w};
+    std::vector<double> nd_v1, nd_v2, nd_w1, nd_w2, nd_y_scratch, nd_f_scratch, nd_jac_scratch;
+    const bool want_shadow =
+        CoworkScheduler::decide(caps,sys.dimension,cost.rhs,cost.explicit_ns,cost.probe_ns,
+                                cost.setup_ns)==Dispatch::Shadow;
+    const bool dense_implicit_eligible =
+        (caps.eligible_route_mask & (1u<<MOSAIC_ROUTE_RODAS5P_DENSE))!=0u;
+    if (want_shadow && sys.dimension==2 && sys.jacobian_dense && sys.is_autonomous &&
+        opts.derivative_policy!=MOSAIC_DERIV_FORBIDDEN && dense_implicit_eligible &&
+        WorkModelColdGate::decide_cold_tier(caps,2,cost.rhs,cost.explicit_ns,cost.probe_ns,
+                                            cost.setup_ns,false,true)==CompanionTier::LibTorchCuda) {
         try {
             arena=std::make_unique<gpu::DeviceArena>(1,2);
             probe=std::make_unique<ShadowProbe>(*arena);
         } catch(const std::runtime_error &) { ++w.fallbacks; }
+    } else if (want_shadow && sys.dimension>2 && sys.dimension<=MOSAIC_ND_SHADOW_PROBE_MAX_DIM &&
+               sys.is_autonomous && opts.derivative_policy!=MOSAIC_DERIV_FORBIDDEN &&
+               dense_implicit_eligible &&
+               WorkModelColdGate::decide_cold_tier(caps,sys.dimension,cost.rhs,cost.explicit_ns,
+                                                   cost.probe_ns,cost.setup_ns,false,false)==
+                   CompanionTier::FastCuda) {
+        if (companion.load_if_beneficial(CompanionTier::FastCuda, w)==CompanionTier::FastCuda) {
+            const auto *api=companion.api();
+            if (api->probe_create(sys.dimension, &w, &nd_guard.handle)==MOSAIC_OK &&
+                nd_guard.handle!=nullptr) {
+                bool scratch_ok = true;
+                try {
+                    nd_v1.resize(sys.dimension);
+                    nd_v2.resize(sys.dimension);
+                    nd_w1.resize(sys.dimension);
+                    nd_w2.resize(sys.dimension);
+                    nd_y_scratch.resize(sys.dimension);
+                    nd_f_scratch.resize(sys.dimension);
+                    const std::size_t max_dense =
+                        opts.max_dense_dimension>0 ? opts.max_dense_dimension : 64u;
+                    if (sys.jvp==nullptr) {
+                        if (sys.has_banded_structure && sys.jacobian_banded) {
+                            const std::size_t max_sz = std::numeric_limits<std::size_t>::max();
+                            if (sys.lower_bandwidth>max_sz-sys.upper_bandwidth ||
+                                sys.lower_bandwidth+sys.upper_bandwidth==max_sz) {
+                                scratch_ok = false;
+                            } else {
+                                const std::size_t jw = sys.lower_bandwidth+sys.upper_bandwidth+1u;
+                                if (jw!=0u && sys.dimension>max_sz/jw) scratch_ok = false;
+                                else nd_jac_scratch.resize(jw*sys.dimension);
+                            }
+                        } else if (sys.jacobian_dense && sys.dimension<=max_dense) {
+                            const std::size_t max_sz = std::numeric_limits<std::size_t>::max();
+                            if (sys.dimension>max_sz/sys.dimension) scratch_ok = false;
+                            else nd_jac_scratch.resize(sys.dimension*sys.dimension);
+                        }
+                    }
+                } catch (const std::bad_alloc &) {
+                    scratch_ok = false;
+                }
+                if (!scratch_ok) {
+                    nd_guard.reset();
+                    ++w.fallbacks;
+                }
+            } else {
+                ++w.fallbacks;
+            }
+        }
     }
     CoworkScheduler scheduler;
     PersistentExplicitSession rk;
@@ -94,6 +162,29 @@ HybridResult solve_windows(const mosaic_system_vtable_v2 &sys, void *ctx,
             try {
                 probe->submit(caps,{J[0],J[1],J[2],J[3],times[k]-times[k-1]},k,budget,w);
             } catch(const std::runtime_error &) { probe.reset(); ++w.fallbacks; }
+        } else if (nd_guard.handle && budget>1 && w.cuda_kernel_launches<32 &&
+                   companion.api()->probe_has_free_slot(nd_guard.handle)) {
+            if (build_orthogonal_probe_basis(sys.dimension, 0x9e3779b97f4a7c15ULL + k,
+                                             nd_v1.data(), nd_v2.data())==MOSAIC_OK) {
+                const auto jst = evaluate_probe_basis_jw(
+                    sys, ctx, opts, times[k-1], y, nullptr, nd_v1.data(), nd_v2.data(),
+                    sys.dimension, nd_y_scratch.data(), nd_f_scratch.data(),
+                    nd_jac_scratch.empty() ? nullptr : nd_jac_scratch.data(),
+                    nd_jac_scratch.size(), w, nd_w1.data(), nd_w2.data());
+                if (jst==MOSAIC_OK) {
+                    int submitted=0;
+                    if (companion.api()->probe_submit_jvp(
+                            nd_guard.handle, &caps, sys.dimension, nd_v1.data(), nd_w1.data(),
+                            nd_v2.data(), nd_w2.data(), times[k]-times[k-1], k, &budget, &w,
+                            &submitted)!=MOSAIC_OK) {
+                        nd_guard.reset();
+                        ++w.fallbacks;
+                    }
+                } else {
+                    nd_guard.reset();
+                    ++w.fallbacks;
+                }
+            }
         }
         AdaptiveStepConfig local=cfg;
         local.max_attempts=budget;
@@ -128,24 +219,49 @@ HybridResult solve_windows(const mosaic_system_vtable_v2 &sys, void *ctx,
         if(status!=MOSAIC_OK) break;
         // Poll the hint for this interval only. Computed trajectories are
         // committed exclusively by the native integration driver.
-        if (probe) try {
-            auto hint=probe->poll(k,w);
-            if (hint && k+1<times.size()) {
-                const bool implicit=route==MOSAIC_ROUTE_RODAS5P_DENSE;
-                const auto next=scheduler.select(route,*hint,k,caps,
-                    implicit?cost.implicit_ns:cost.explicit_ns,
-                    implicit?cost.explicit_ns:cost.implicit_ns);
-                if(next!=route) {
-                    route=next;
-                    restart=true;
-                    ++result.transitions;
-                } else ++w.shadow_probes_discarded;
-            } else if(hint) ++w.shadow_probes_discarded;
-        } catch(const std::runtime_error &) { probe.reset(); ++w.fallbacks; }
+        if (probe) {
+            try {
+                auto hint=probe->poll(k,w);
+                if (hint && k+1<times.size()) {
+                    const bool implicit=route==MOSAIC_ROUTE_RODAS5P_DENSE;
+                    const auto next=scheduler.select(route,*hint,k,caps,
+                        implicit?cost.implicit_ns:cost.explicit_ns,
+                        implicit?cost.explicit_ns:cost.implicit_ns);
+                    if(next!=route) {
+                        route=next;
+                        restart=true;
+                        ++result.transitions;
+                    } else ++w.shadow_probes_discarded;
+                } else if(hint) ++w.shadow_probes_discarded;
+            } catch(const std::runtime_error &) { probe.reset(); ++w.fallbacks; }
+        } else if (nd_guard.handle) {
+            int ready=0, regime_raw=0;
+            if (companion.api()->probe_poll(nd_guard.handle, k, &w, &ready, &regime_raw, nullptr)!=MOSAIC_OK) {
+                nd_guard.reset();
+                ++w.fallbacks;
+            } else if (ready) {
+                const auto hint=static_cast<Regime>(regime_raw);
+                if (hint!=Regime::Invalid && k+1<times.size()) {
+                    const bool implicit=route==MOSAIC_ROUTE_RODAS5P_DENSE;
+                    const auto next=scheduler.select(route,hint,k,caps,
+                        implicit?cost.implicit_ns:cost.explicit_ns,
+                        implicit?cost.explicit_ns:cost.implicit_ns);
+                    if (next!=route && (next==MOSAIC_ROUTE_DOPRI5_RHS ||
+                                        next==MOSAIC_ROUTE_RODAS5P_DENSE)) {
+                        route=next;
+                        restart=true;
+                        ++result.transitions;
+                    } else ++w.shadow_probes_discarded;
+                } else if (hint!=Regime::Invalid) {
+                    ++w.shadow_probes_discarded;
+                }
+            }
+        }
         std::copy_n(completed,sys.dimension,y+sys.dimension);
         ++result.outputs;
     }
     if(probe) try { probe->finish(w); } catch(const std::runtime_error &) { ++w.fallbacks; }
+    nd_guard.reset();
     return result;
 }
 } // namespace mosaic_ode

@@ -1,0 +1,12 @@
+--- compute-sanitizer --tool memcheck ---
+========= COMPUTE-SANITIZER
+nd_shadow_probe tests PASSED (load_sync_ns=153190 create_sync_ns=205375195 destroy_sync_ns=1005333)
+========= ERROR SUMMARY: 0 errors
+--- compute-sanitizer --tool racecheck ---
+========= COMPUTE-SANITIZER
+nd_shadow_probe tests PASSED (load_sync_ns=143181 create_sync_ns=305215326 destroy_sync_ns=1604608)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- compute-sanitizer --tool synccheck ---
+========= COMPUTE-SANITIZER
+nd_shadow_probe tests PASSED (load_sync_ns=140847 create_sync_ns=206198355 destroy_sync_ns=758516)
+========= ERROR SUMMARY: 0 errors
