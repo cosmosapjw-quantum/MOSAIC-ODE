@@ -18,4 +18,4 @@
 | V1.0 finite DAG SSOT | `render_mosaic_v10_plan.py --check` + `validate_mosaic_v10_plan.py --require-repo` | pass |
 | GPU performance | single-IVP crossover including overhead | not claimed until M10-N11 |
 | DAE | no mainline claim | research-only |
-| Packaging | harness validator, archive integrity, git bundle verify | pass |
+| Packaging | harness validator, `latest.zip` SHA-256 manifest & staged restore verify | pass |

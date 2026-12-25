@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import argparse
-import json
 import math
 import platform
 import sys
 import time
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
+from benchmarks.result_store import Store, encode, materialize, runner_args
 from weaveode import _native
 from weaveode.problems import PolynomialScalarProblem
 from weaveode.solver import WeaveBDF1Solver
@@ -164,7 +164,9 @@ def _run_search_variant(
         scores = _score_grid(
             grid, current, h, problem.coefficients, work, atol=atol, rtol=rtol
         )
-        selected_indices = np.asarray(np.argsort(scores, kind="stable")[:16], dtype=np.int64)
+        selected_indices = np.asarray(
+            np.argsort(scores, kind="stable")[:16], dtype=np.int64
+        )
         selected_grid = grid[selected_indices]
         selected_scores = scores[selected_indices]
         work.eess_candidate_evaluations += selected_grid.size
@@ -176,7 +178,9 @@ def _run_search_variant(
             representatives: list[float] = []
             for label in np.unique(labels):
                 members = np.flatnonzero(labels == label)
-                representatives.append(float(selected_grid[members[np.argmin(selected_scores[members])]]))
+                representatives.append(
+                    float(selected_grid[members[np.argmin(selected_scores[members])]])
+                )
             seeds = np.asarray(representatives, dtype=np.float64)
         else:
             component_counts.append(0)
@@ -271,34 +275,98 @@ def _result_record(
     }
 
 
-def run_benchmark(*, seed: int = 20260817, steps: int = 6) -> dict[str, Any]:
+def run_benchmark(
+    *,
+    seed: int = 20260817,
+    steps: int = 6,
+    rtol=1e-8,
+    atol=1e-10,
+    store=None,
+    refs=None,
+) -> dict[str, Any]:
     np.random.seed(seed)
     h = 0.08
     y0 = 0.10
-    atol = 1e-10
-    rtol = 1e-8
     certification_tol = 1e-6
     problem = PolynomialScalarProblem(np.array([0.0, 0.0, 1.0], dtype=np.float64))
     references = [y0]
     for _ in range(steps):
         references.append(_principal_quadratic_root(references[-1], h))
 
+    def record(method, solve):
+        opts = {
+            "problem": "quadratic_growth_bdf1_multibranch",
+            "method": method,
+            "atol": atol,
+            "rtol": rtol,
+            "seed": seed,
+            "steps": steps,
+            "h": h,
+            "certification_tol": certification_tol,
+        }
+        return materialize(
+            store,
+            refs,
+            opts,
+            {"coefficients": problem.coefficients.tobytes(), "initial": encode(y0)},
+            solve,
+        )
+
     variants = {
-        "B": _run_backbone(
-            problem, y0, h, steps, references,
-            atol=atol, rtol=rtol, certification_tol=certification_tol,
+        "B": record(
+            "B",
+            lambda: _run_backbone(
+                problem,
+                y0,
+                h,
+                steps,
+                references,
+                atol=atol,
+                rtol=rtol,
+                certification_tol=certification_tol,
+            ),
         ),
-        "B+E": _run_search_variant(
-            problem, y0, h, steps, references, topology=False,
-            atol=atol, rtol=rtol, certification_tol=certification_tol,
+        "B+E": record(
+            "B+E",
+            lambda: _run_search_variant(
+                problem,
+                y0,
+                h,
+                steps,
+                references,
+                topology=False,
+                atol=atol,
+                rtol=rtol,
+                certification_tol=certification_tol,
+            ),
         ),
-        "B+T": _run_search_variant(
-            problem, y0, h, steps, references, topology=True,
-            atol=atol, rtol=rtol, certification_tol=certification_tol,
+        "B+T": record(
+            "B+T",
+            lambda: _run_search_variant(
+                problem,
+                y0,
+                h,
+                steps,
+                references,
+                topology=True,
+                atol=atol,
+                rtol=rtol,
+                certification_tol=certification_tol,
+            ),
         ),
-        "B+E+T+H+M": _run_integrated(
-            problem, y0, h, steps, references, seed=seed,
-            atol=atol, rtol=rtol, certification_tol=certification_tol,
+        "B+E+T+H+M": record(
+            "B+E+T+H+M",
+            lambda: _run_integrated(
+                problem,
+                y0,
+                h,
+                steps,
+                references,
+                seed=seed,
+                atol=atol,
+                rtol=rtol,
+                certification_tol=certification_tol,
+            ),
         ),
     }
     costs = {name: max(1, int(value["work_units"])) for name, value in variants.items()}
@@ -330,7 +398,9 @@ def run_benchmark(*, seed: int = 20260817, steps: int = 6) -> dict[str, Any]:
         "variants": variants,
         "synergy": synergy,
         "cuda": {
-            "source_present": (Path(__file__).parents[1] / "cuda" / "candidate_score.cu").exists(),
+            "source_present": (
+                Path(__file__).parents[1] / "cuda" / "candidate_score.cu"
+            ).exists(),
             "executed": False,
             "reason": "CUDA device/toolchain unavailable in the validation environment",
         },
@@ -347,14 +417,21 @@ def deterministic_projection(result: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--seed", type=int, default=20260817)
     parser.add_argument("--steps", type=int, default=6)
-    parser.add_argument("--output", type=Path, default=Path("artifacts/generated/integrated_benchmark.json"))
-    args = parser.parse_args()
-    result = run_benchmark(seed=args.seed, steps=args.steps)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(args.output)
+    args = runner_args(parser, "integrated_benchmark.json")
+    store = Store(args.store, independent=args.independent)
+    refs = {}
+    result = run_benchmark(
+        seed=args.seed,
+        steps=args.steps,
+        rtol=args.rtol,
+        atol=args.atol or 1e-10,
+        store=store,
+        refs=refs,
+    )
+    store.publish(
+        args.output, refs, problem=result["problem"], synergy=result["synergy"]
+    )
 
 
 if __name__ == "__main__":

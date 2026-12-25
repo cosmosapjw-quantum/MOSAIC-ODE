@@ -1,12 +1,15 @@
 """Independent sparse method-of-lines references for the four frozen cells."""
 
 import argparse
-import hashlib
 import json
-import time
+import os
+from pathlib import Path
+
 import numpy as np
 from scipy import sparse
 from scipy.integrate import solve_ivp
+
+from benchmarks.result_store import DEFAULT, Store, locked
 
 CASES = (
     ("brusselator", 512),
@@ -82,37 +85,61 @@ def problem(model, n):
     )
 
 
-def reference(index, method, path):
+def reference(index, method, path, *, store=None):
     model, n = CASES[index]
     y, f, pattern, t = problem(model, n)
-    start = time.monotonic()
-    sol = solve_ivp(
-        f,
-        (0, t[-1]),
-        y,
-        t_eval=t,
-        rtol=1e-12,
-        atol=1e-14,
-        method=method,
-        jac_sparsity=pattern,
-    )
-    if not sol.success or sol.y.shape != (n, 101) or not np.isfinite(sol.y).all():
-        raise RuntimeError(sol.message)
-    a = sol.y.T.copy()
-    np.save(path, a)
-    print(
-        json.dumps(
-            dict(
-                model=model,
-                n=n,
-                method=method,
-                seconds=time.monotonic() - start,
-                nfev=sol.nfev,
-                sha256=hashlib.sha256(a.tobytes()).hexdigest(),
+
+    path = Path(path)
+    if path.suffix != ".npy":
+        path = Path(str(path) + ".npy")
+    path = path.parent.resolve() / path.name
+    store = store or Store()
+    options = {
+        "problem": model,
+        "n": n,
+        "method": method,
+        "seed": None,
+        "atol": 1e-14,
+        "rtol": 1e-12,
+    }
+
+    def solve():
+        sol = solve_ivp(
+            f,
+            (0, t[-1]),
+            y,
+            t_eval=t,
+            rtol=1e-12,
+            atol=1e-14,
+            method=method,
+            jac_sparsity=pattern,
+        )
+        if not sol.success or sol.y.shape != (n, 101) or not np.isfinite(sol.y).all():
+            raise RuntimeError(sol.message)
+        return sol.y.T.copy()
+
+    def check(a):
+        if a.shape != (101, n) or not np.array_equal(a[0], y):
+            raise ValueError("reference grid mismatch")
+
+    with locked(path.with_suffix(".npy.lock")):
+        if path.exists() and not path.is_symlink():
+            raise FileExistsError(
+                f"preserving original trajectory {path}; use a new alias"
             )
-        ),
-        flush=True,
-    )
+        ref = store.run(
+            options,
+            {"initial": y.tobytes(), "grid": t.tobytes()},
+            solve,
+            array=True,
+            check=check,
+        )
+        target = Path(ref["path"])
+        if path.is_symlink() and path.resolve() != target:
+            raise FileExistsError(f"different reference at {path}; use a new alias")
+        if not path.is_symlink():
+            path.symlink_to(os.path.relpath(target, path.parent))
+        return ref
 
 
 if __name__ == "__main__":
@@ -120,5 +147,20 @@ if __name__ == "__main__":
     p.add_argument("index", type=int, choices=range(4))
     p.add_argument("method", choices=("Radau", "BDF"))
     p.add_argument("path")
+    p.add_argument("--store", type=Path, default=DEFAULT)
+    p.add_argument(
+        "--independent",
+        action="store_true",
+        help="compute a fresh uncached reference run",
+    )
     args = p.parse_args()
-    reference(args.index, args.method, args.path)
+    print(
+        json.dumps(
+            reference(
+                args.index,
+                args.method,
+                args.path,
+                store=Store(args.store, independent=args.independent),
+            )
+        )
+    )

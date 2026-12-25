@@ -1,16 +1,16 @@
 # RUN_STATE
 
-Current stage: `v1.0-M10-N02-achieved-ready-for-M10-N03`
+Current stage: `v1.0-DAG_CLOSED-HOLD-preparing-v1.0r-promotion`
 
-Active SSOT: `MOSAIC-V10-PROD-20261214` (`SSOT.json`, `docs/ssot/mosaic-v1.0-prod-20261214/DAG.json`)
-Execution ledger: `research/mosaic_v10/EXECUTION_STATE.json`
-Completed nodes: `M10-N01` (`achieved`), `M10-N02` (`achieved`, ports: `cpu_poly_backbone`, `persistent_session_api`, `work_model_cpu`)
-Next executable node: **`M10-N03`** (`ready_nodes = ["M10-N03"]`, `M10-N04`–`M10-N12` `planned`)
+Frozen v1.0 SSOT: `MOSAIC-V10-PROD-20261214` (`SSOT.json`, `docs/ssot/mosaic-v1.0-prod-20261214/DAG.json`) — **`DAG_CLOSED` / `release_decision: HOLD`** at commit `371bd47` (2026-12-21, integrity verified by `tests/test_v10_closeout.py`; do not modify).
+Local diagnostics & storage: provenance-keyed diagnostic result store (`benchmarks/result_store.py`), read-only report/SVG renderer (`harness/tools/solver_views.py`), non-recursive verified `latest.zip` backup (`scripts/backup.py`), and `git research admit` + `PYTHONDONTWRITEBYTECODE=1` verification guard (`scripts/verify_preproduct.sh`).
+Harness model policy (2026-12-25): **100% Gemini execution** (`Model="inherit"` subagents + host Gemini), replacing `Bonsai 2.5 27B` and all `127.0.0.1` local LLMs while preserving identical MOSAIC-ODE harness contracts and independent C9 review separation.
+Active HOLD-remediation track (next commit): separate finite non-proliferating 6-node promotion plan `MOSAIC-V10R-PROMOTE-20261225` (to be locked in its own directory outside frozen `SSOT.json` / `research/mosaic_v10/`).
 
 Current goals:
 
-- preserve Integrated V0 bootstrap correctness and `weaveode` compatibility;
-- execute locked 12-node finite non-proliferating R&D DAG (`M10-N01`–`M10-N12`) to reach `v1.0.0` production release;
-- adopt `VigilODE` polyalgorithmic capability/permission/routing/FRG guard/`WorkModel` architecture;
-- maximize **LibTorch C++20/CUDA** co-execution with 7 custom CUDA/NVRTC kernels under asymmetric 3-stream CPU–GPU cowork;
-- verify local `NVIDIA GeForce RTX 3070 (sm_86) + CUDA 13.5 + NVRTC + LibTorch` build/bridge smoke without claiming unmeasured solver GPU speedup prior to `M10-N11`.
+- keep frozen `MOSAIC-V10-PROD-20261214` ledger and `research/mosaic_v10/` SHA-256 hashes completely immutable;
+- keep diagnostic result storage isolated from qualification timings and obey `git research admit` (`>= 150 GB` free floor);
+- execute `MOSAIC-V10R-PROMOTE-20261225` (`M10R-N01`–`M10R-N06`) to resolve every audited `HOLD` blocker without weakening scientific residual/parity/matching contracts;
+- preserve `VigilODE` polyalgorithmic capability/permission/routing/FRG guard/`WorkModel` architecture and LibTorch C++20/CUDA + custom CUDA/NVRTC co-execution;
+- never claim unmeasured GPU speedups prior to matched-error cold single-IVP `180`-pair AB/BA qualification.
