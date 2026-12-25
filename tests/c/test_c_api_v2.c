@@ -1,4 +1,5 @@
 #include "mosaic_ode/c_api.h"
+#include "mosaic_ode/vector_modules_cuda.hpp"
 #include "weaveode/c_api.h"
 
 #include <math.h>
@@ -87,6 +88,20 @@ int main(void) {
     double wscore[1] = {0.0};
     if (weaveode_wrms_scores(res, 1u, 2u, sc, wscore) != WEAVEODE_OK) {
         return 9;
+    }
+
+    /* Verify strict C11 cleanliness of vector_modules_cuda.hpp. */
+    mosaic_fast_cuda_vector_api_v1 vec_api;
+    vec_api.abi_version = MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION;
+    vec_api.struct_size = (uint32_t)sizeof(mosaic_fast_cuda_vector_api_v1);
+    if (vec_api.abi_version != 1u ||
+        vec_api.struct_size < 16u ||
+        MOSAIC_VECTOR_MAX_DIM != 4096u ||
+        MOSAIC_VECTOR_MAX_BASIS_DIM != 4u ||
+        MOSAIC_VECTOR_MAX_SAMPLES != 11u ||
+        MOSAIC_VECTOR_MAX_RANK != 4u ||
+        MOSAIC_VECTOR_MAX_EPOCH_ATTEMPTS != 16u) {
+        return 10;
     }
 
     puts("C11 API v2 smoke passed");

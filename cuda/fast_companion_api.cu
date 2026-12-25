@@ -1,5 +1,6 @@
 #include "mosaic_ode/nd_shadow_probe.hpp"
 #include "mosaic_ode/pde_cuda_kernels.hpp"
+#include "vector_workspace_internal.cuh"
 
 #include <chrono>
 #include <exception>
@@ -301,5 +302,242 @@ extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_pde_api_v1(
     out->rodas5p_brusselator_pcr_step_host = &fast_cuda_pde_rodas5p_step_host;
     out->rodas5p_wrms_host = &fast_cuda_pde_rodas5p_wrms_host;
     out->window_bdf1_solve_host = &fast_cuda_pde_window_bdf1_solve_host;
+    return MOSAIC_OK;
+}
+
+namespace {
+
+uint32_t fast_cuda_vector_library_abi_version(void) {
+    return MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION;
+}
+
+mosaic_status fast_cuda_vector_workspace_create(
+    size_t max_dim,
+    mosaic_work_counters *work,
+    void **out_handle) {
+    if (out_handle == nullptr) return MOSAIC_INVALID_ARGUMENT;
+    *out_handle = nullptr;
+    if (max_dim < 2u || max_dim > MOSAIC_VECTOR_MAX_DIM) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    mosaic_status st = MOSAIC_OK;
+    try {
+        auto ptr = mosaic_ode::gpu::VectorDeviceWorkspace::create(max_dim, work);
+        *out_handle = ptr.release();
+    } catch (const std::invalid_argument &) {
+        st = MOSAIC_INVALID_ARGUMENT;
+    } catch (const std::bad_alloc &) {
+        st = MOSAIC_RESOURCE_EXHAUSTED;
+    } catch (...) {
+        st = MOSAIC_INTERNAL_ERROR;
+    }
+    return st;
+}
+
+void fast_cuda_vector_workspace_destroy(void *handle, mosaic_work_counters *work) {
+    if (handle == nullptr) return;
+    const auto start = std::chrono::steady_clock::now();
+    delete static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle);
+    add_elapsed_ns(start, work);
+}
+
+uint64_t fast_cuda_vector_arena_fingerprint(void *handle) {
+    if (handle == nullptr) return 0u;
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->arena_fingerprint();
+}
+
+int fast_cuda_vector_is_pointer_stable(void *handle) {
+    if (handle == nullptr) return 0;
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->is_pointer_stable() ? 1 : 0;
+}
+
+mosaic_status fast_cuda_eess_init_committed(
+    void *handle,
+    const mosaic_eess_config *cfg,
+    const double *y_pred,
+    const double *basis_colmajor,
+    const double *xi_samples,
+    mosaic_eess_schedule_summary *out_summary,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || cfg == nullptr || out_summary == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->eess().init_committed(
+        *cfg, y_pred, basis_colmajor, xi_samples, *out_summary, *work);
+}
+
+mosaic_status fast_cuda_eess_project_and_score(
+    void *handle,
+    const mosaic_eess_config *cfg,
+    const double *y_prev,
+    const double *y_pred,
+    const double *basis_colmajor,
+    const double *xi_samples,
+    const double *atol_vec,
+    double rtol,
+    double atol_scalar,
+    double *out_y_candidates_opt,
+    double *out_wrms_scores,
+    mosaic_eess_schedule_summary *out_summary,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || cfg == nullptr || out_summary == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->eess().project_and_score(
+        cfg->dim, cfg->basis_dim, *cfg, y_prev, y_pred, basis_colmajor, xi_samples,
+        atol_vec, rtol, atol_scalar, out_y_candidates_opt, out_wrms_scores, *out_summary, *work);
+}
+
+mosaic_status fast_cuda_eess_project_vectors(
+    void *handle,
+    size_t dim,
+    size_t basis_dim,
+    const double *y_pred,
+    const double *y_samples_colmajor,
+    size_t n_samples,
+    double *out_xi_samples,
+    double *out_ortho_err_max,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || out_ortho_err_max == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->eess().project_vectors(
+        dim, basis_dim, y_pred, y_samples_colmajor, n_samples, out_xi_samples, *out_ortho_err_max, *work);
+}
+
+mosaic_status fast_cuda_eess_commit_or_rollback(
+    void *handle,
+    int solver_accepted,
+    double scaled_residual,
+    double tol,
+    const double *y_pred_new_opt,
+    int transport_basis,
+    mosaic_eess_schedule_summary *out_summary,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || out_summary == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->eess().commit_or_rollback(
+        solver_accepted != 0, scaled_residual, tol, y_pred_new_opt, transport_basis != 0,
+        *out_summary, *work);
+}
+
+mosaic_status fast_cuda_eess_get_committed_snapshot(
+    void *handle,
+    double *out_basis_colmajor_opt,
+    double *out_y_pred_opt,
+    double *out_xi_samples_opt,
+    double *out_scores_opt,
+    int32_t *out_labels_opt,
+    mosaic_eess_schedule_summary *out_summary,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || out_summary == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->eess().get_committed_snapshot(
+        out_basis_colmajor_opt, out_y_pred_opt, out_xi_samples_opt, out_scores_opt, out_labels_opt,
+        *out_summary, *work);
+}
+
+mosaic_status fast_cuda_homotopy_continue(
+    void *handle,
+    const mosaic_homotopy_config *cfg,
+    const double *y_init,
+    double *y_final_out,
+    mosaic_homotopy_result *result_out,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || cfg == nullptr || result_out == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->homotopy().continue_path(
+        *cfg, y_init, y_final_out, *result_out, *work);
+}
+
+mosaic_status fast_cuda_adapter_reset(
+    void *handle,
+    const mosaic_adapter_config *cfg,
+    const double *d0_vec,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || cfg == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->adapter().reset(
+        *cfg, d0_vec, *work);
+}
+
+mosaic_status fast_cuda_adapter_update_secant(
+    void *handle,
+    uint64_t accepted_step,
+    const double *s_fp64,
+    const double *y_sec_fp64,
+    float eta,
+    mosaic_adapter_stats *stats_out,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || stats_out == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->adapter().update_secant(
+        accepted_step, s_fp64, y_sec_fp64, eta, *stats_out, *work);
+}
+
+mosaic_status fast_cuda_adapter_propose_and_certify(
+    void *handle,
+    const double *y_prev,
+    const double *k_diag_opt,
+    const double *proposal_override_opt,
+    double *y_new_out,
+    mosaic_adapter_stats *stats_out,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || stats_out == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    auto *ws = static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle);
+    return ws->adapter().propose_smw(
+        ws->impl().adapter_cfg.dim, static_cast<int>(ws->impl().adapter_active_rank),
+        y_prev, k_diag_opt, proposal_override_opt, y_new_out, *stats_out, *work);
+}
+
+mosaic_status fast_cuda_epoch_run(
+    void *handle,
+    const mosaic_epoch_config *cfg,
+    const double *y0_in,
+    const double *k_diag_opt,
+    double *y_final_out,
+    mosaic_epoch_stats *stats_out,
+    mosaic_work_counters *work) {
+    if (handle == nullptr || cfg == nullptr || stats_out == nullptr || work == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    return static_cast<mosaic_ode::gpu::VectorDeviceWorkspace *>(handle)->epoch().launch(
+        cfg->dim, *cfg, y0_in, k_diag_opt, y_final_out, *stats_out, *work);
+}
+
+}  // namespace
+
+extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_vector_api_v1(
+    mosaic_fast_cuda_vector_api_v1 *out) {
+    if (out == nullptr ||
+        out->abi_version != MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION ||
+        out->struct_size < sizeof(mosaic_fast_cuda_vector_api_v1)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    *out = mosaic_fast_cuda_vector_api_v1{};
+    out->abi_version = MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION;
+    out->struct_size = static_cast<uint32_t>(sizeof(mosaic_fast_cuda_vector_api_v1));
+    out->library_abi_version = &fast_cuda_vector_library_abi_version;
+    out->vector_workspace_create = &fast_cuda_vector_workspace_create;
+    out->vector_workspace_destroy = &fast_cuda_vector_workspace_destroy;
+    out->vector_arena_fingerprint = &fast_cuda_vector_arena_fingerprint;
+    out->vector_is_pointer_stable = &fast_cuda_vector_is_pointer_stable;
+    out->eess_init_committed = &fast_cuda_eess_init_committed;
+    out->eess_project_and_score = &fast_cuda_eess_project_and_score;
+    out->eess_project_vectors = &fast_cuda_eess_project_vectors;
+    out->eess_commit_or_rollback = &fast_cuda_eess_commit_or_rollback;
+    out->eess_get_committed_snapshot = &fast_cuda_eess_get_committed_snapshot;
+    out->homotopy_continue = &fast_cuda_homotopy_continue;
+    out->adapter_reset = &fast_cuda_adapter_reset;
+    out->adapter_update_secant = &fast_cuda_adapter_update_secant;
+    out->adapter_propose_and_certify = &fast_cuda_adapter_propose_and_certify;
+    out->epoch_run = &fast_cuda_epoch_run;
     return MOSAIC_OK;
 }

@@ -1,0 +1,40 @@
+{
+  "plan_id": "MOSAIC-V10R-PROMOTE-20261225",
+  "node_id": "M10R-N04",
+  "base_commit": "6d6567403d958abb38db804f2d5ba719da00539e",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "produced_ports": [
+    {
+      "port": "vector_reduced_topology_homotopy",
+      "status": "Verified",
+      "header": "include/mosaic_ode/vector_modules_cuda.hpp",
+      "consumers": [
+        "M10R-N06"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N04/compute_sanitizer.log"
+    },
+    {
+      "port": "vector_online_adapter_graph_epoch",
+      "status": "Verified",
+      "header": "include/mosaic_ode/vector_modules_cuda.hpp",
+      "consumers": [
+        "M10R-N05"
+      ],
+      "evidence": "research/mosaic_v10r_promote/N04/compute_sanitizer.log"
+    }
+  ],
+  "acceptance_summary": {
+    "M10R-N04-A1": "PASS VectorReducedEess n in {512,1024,2048,4096}, d in {2,3,4}: double-reorthogonalized MGS ||Q^T Q - I_d||_max<=1e-12, GF(2) H0/H1 scheduling hints only (is_homotopy_equivalence_claim==0), init_committed clears eess_has_staging, predictor transport invariant, exact memcmp==0 zero-leak rollback",
+    "M10R-N04-A2": "PASS VectorMultiLaneHomotopy: COUPLED_FOLD (zero-flux 1D Neumann Laplacian) Lanes 0/1/2 cross simple fold smoothly (dl_init=-0.7071 -> dl_final=+0.7325, min_align=0.9873, all y_i>0.2, max_f=1.351e-12); BRUSSELATOR_1D exact +coeff/A boundary df/dB verified (n=2 max_f=0, n=512 max_f=2.390e-12); Lane 2 FUNCTION_ONLY jac=jvp=fd=solves=0 under MOSAIC_DERIV_FORBIDDEN",
+    "M10R-N04-A3": "PASS RankROnlineAdapter cold-start FP32 SMW rank-r (r<=4) with FP64 capacitance & original-residual certification, adapter_write_factors_unchecked removed from public ABI v1 (reserved[5]), 0 false acceptances under NaN/Inf/1e6/sign-flip/singular/collinear/eta/streak>=3 injection",
+    "M10R-N04-A4": "LIMITED VectorGraphEpoch cudaGraphCondTypeWhile (MOSAIC_EPOCH_MODEL_DIAG_STIFF, limit<=16, host_launches=1, max_diff=0.0 across n=512,2048,4096 & max_attempts in {1,5,16}); compute-sanitizer 3/3 0 errors/0 hazards/0 warnings; strictly 3 symbols in zero-LibTorch libmosaic_cuda_fast.so; sequential GPU LU, sync dual-stream return, Neumann fold BC & diag-stiff graph scope recorded in C9_REVIEW.md"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "718fd1032a5319d2d728ee35e626ad2732084796de182b1c250de8f6abe920fe",
+    "REPORT_KO.md": "f04c8ef9429c7e5f1900eb25c1abc402fb30ab029605018f3c5243eacab13961",
+    "asan_ubsan.log": "a24c1b2eb6a0f580e2b1b747ceb55a273cf4dd412577107c555c107b1f7a1af3",
+    "compute_sanitizer.log": "db083ad838626db240494829e809fff7c0e8d2d25f001c98b3cc3da7cbe85929"
+  }
+}

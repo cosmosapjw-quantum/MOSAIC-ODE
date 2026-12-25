@@ -116,6 +116,8 @@ if(WEAVEODE_ENABLE_CUDA)
     cuda/nd_shadow_probe.cu
     cuda/block_banded_pcr.cu
     cuda/pde_window_precond.cu
+    cuda/vector_topology_homotopy.cu
+    cuda/vector_online_graph.cu
     cuda/fast_companion_api.cu)
   target_include_directories(mosaic_cuda_fast PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(mosaic_cuda_fast PRIVATE weaveode_core CUDA::cudart)
@@ -128,6 +130,8 @@ if(WEAVEODE_ENABLE_CUDA)
     cuda/nd_shadow_probe.cu
     cuda/block_banded_pcr.cu
     cuda/pde_window_precond.cu
+    cuda/vector_topology_homotopy.cu
+    cuda/vector_online_graph.cu
     PROPERTIES COMPILE_OPTIONS "--fmad=false")
   set_target_properties(mosaic_cuda_fast PROPERTIES
     CUDA_STANDARD 20
@@ -160,6 +164,16 @@ if(WEAVEODE_ENABLE_CUDA)
   endif()
   add_test(NAME full_dim_pde_kernels COMMAND weaveode_full_dim_pde_kernels)
   set_tests_properties(full_dim_pde_kernels PROPERTIES
+    ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+
+  add_executable(weaveode_vector_modules tests/cuda/test_vector_modules.cpp)
+  target_link_libraries(weaveode_vector_modules PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+  target_include_directories(weaveode_vector_modules PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  if(WEAVEODE_ENABLE_WARNINGS)
+    target_compile_options(weaveode_vector_modules PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME vector_modules COMMAND weaveode_vector_modules)
+  set_tests_properties(vector_modules PROPERTIES
     ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
 endif()
 

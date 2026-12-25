@@ -105,11 +105,59 @@ bool api_valid(const mosaic_fast_cuda_api_v1 &api) noexcept {
     return api.library_abi_version() == MOSAIC_FAST_CUDA_ABI_VERSION;
 }
 
+bool pde_api_valid(const mosaic_fast_cuda_pde_api_v1 &api) noexcept {
+    if (api.abi_version != MOSAIC_FAST_CUDA_PDE_ABI_VERSION) return false;
+    if (api.struct_size < sizeof(mosaic_fast_cuda_pde_api_v1)) return false;
+    if (api.library_abi_version == nullptr ||
+        api.workspace_create == nullptr ||
+        api.workspace_destroy == nullptr ||
+        api.workspace_arena_fingerprint == nullptr ||
+        api.workspace_is_pointer_stable == nullptr ||
+        api.brusselator_rhs_host == nullptr ||
+        api.rodas5p_brusselator_pcr_step_host == nullptr ||
+        api.rodas5p_wrms_host == nullptr ||
+        api.window_bdf1_solve_host == nullptr) {
+        return false;
+    }
+    return api.library_abi_version() == MOSAIC_FAST_CUDA_PDE_ABI_VERSION;
+}
+
+bool vector_api_valid(const mosaic_fast_cuda_vector_api_v1 &api) noexcept {
+    if (api.abi_version != MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION) return false;
+    if (api.struct_size < sizeof(mosaic_fast_cuda_vector_api_v1)) return false;
+    if (api.library_abi_version == nullptr ||
+        api.vector_workspace_create == nullptr ||
+        api.vector_workspace_destroy == nullptr ||
+        api.vector_arena_fingerprint == nullptr ||
+        api.vector_is_pointer_stable == nullptr ||
+        api.eess_init_committed == nullptr ||
+        api.eess_project_and_score == nullptr ||
+        api.eess_project_vectors == nullptr ||
+        api.eess_commit_or_rollback == nullptr ||
+        api.eess_get_committed_snapshot == nullptr ||
+        api.homotopy_continue == nullptr ||
+        api.adapter_reset == nullptr ||
+        api.adapter_update_secant == nullptr ||
+        api.adapter_propose_and_certify == nullptr ||
+        api.epoch_run == nullptr) {
+        return false;
+    }
+    return api.library_abi_version() == MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION;
+}
+
 bool try_load_candidate(
     const char *path,
     void *&out_handle,
     mosaic_fast_cuda_api_v1 &out_api,
+    mosaic_fast_cuda_pde_api_v1 &out_pde_api,
+    bool &out_has_pde,
+    mosaic_fast_cuda_vector_api_v1 &out_vec_api,
+    bool &out_has_vec,
     char (&err_buf)[256]) noexcept {
+    out_has_pde = false;
+    out_has_vec = false;
+    out_pde_api = mosaic_fast_cuda_pde_api_v1{};
+    out_vec_api = mosaic_fast_cuda_vector_api_v1{};
     if (path == nullptr || path[0] == '\0') return false;
     (void)dlerror();
     void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
@@ -142,6 +190,38 @@ bool try_load_candidate(
         dlclose(h);
         return false;
     }
+
+    // Optional PDE extension ABI v1 (backward-compatible if absent).
+    (void)dlerror();
+    void *pde_sym = dlsym(h, "mosaic_get_fast_cuda_pde_api_v1");
+    if (pde_sym != nullptr && dlerror() == nullptr) {
+        mosaic_get_fast_cuda_pde_api_v1_fn get_pde_api = nullptr;
+        std::memcpy(&get_pde_api, &pde_sym, sizeof(get_pde_api));
+        mosaic_fast_cuda_pde_api_v1 pde_api{};
+        pde_api.abi_version = MOSAIC_FAST_CUDA_PDE_ABI_VERSION;
+        pde_api.struct_size = static_cast<uint32_t>(sizeof(pde_api));
+        if (get_pde_api(&pde_api) == MOSAIC_OK && pde_api_valid(pde_api)) {
+            out_pde_api = pde_api;
+            out_has_pde = true;
+        }
+    }
+
+    // Optional full-vector module extension ABI v1 (backward-compatible if absent).
+    (void)dlerror();
+    void *vec_sym = dlsym(h, "mosaic_get_fast_cuda_vector_api_v1");
+    if (vec_sym != nullptr && dlerror() == nullptr) {
+        mosaic_get_fast_cuda_vector_api_v1_fn get_vec_api = nullptr;
+        std::memcpy(&get_vec_api, &vec_sym, sizeof(get_vec_api));
+        mosaic_fast_cuda_vector_api_v1 vec_api{};
+        vec_api.abi_version = MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION;
+        vec_api.struct_size = static_cast<uint32_t>(sizeof(vec_api));
+        if (get_vec_api(&vec_api) == MOSAIC_OK && vector_api_valid(vec_api)) {
+            out_vec_api = vec_api;
+            out_has_vec = true;
+        }
+    }
+    (void)dlerror();
+
     out_handle = h;
     out_api = api;
     set_error(err_buf, "");
@@ -412,6 +492,10 @@ CompanionLoader::~CompanionLoader() noexcept {
 CompanionLoader::CompanionLoader(CompanionLoader &&other) noexcept
     : handle_(std::exchange(other.handle_, nullptr)),
       api_(std::exchange(other.api_, mosaic_fast_cuda_api_v1{})),
+      pde_api_(std::exchange(other.pde_api_, mosaic_fast_cuda_pde_api_v1{})),
+      vector_api_(std::exchange(other.vector_api_, mosaic_fast_cuda_vector_api_v1{})),
+      has_pde_api_(std::exchange(other.has_pde_api_, false)),
+      has_vector_api_(std::exchange(other.has_vector_api_, false)),
       loaded_tier_(std::exchange(other.loaded_tier_, CompanionTier::CpuOnly)) {
     std::memcpy(last_error_, other.last_error_, sizeof(last_error_));
     other.last_error_[0] = '\0';
@@ -422,6 +506,10 @@ CompanionLoader &CompanionLoader::operator=(CompanionLoader &&other) noexcept {
         unload();
         handle_ = std::exchange(other.handle_, nullptr);
         api_ = std::exchange(other.api_, mosaic_fast_cuda_api_v1{});
+        pde_api_ = std::exchange(other.pde_api_, mosaic_fast_cuda_pde_api_v1{});
+        vector_api_ = std::exchange(other.vector_api_, mosaic_fast_cuda_vector_api_v1{});
+        has_pde_api_ = std::exchange(other.has_pde_api_, false);
+        has_vector_api_ = std::exchange(other.has_vector_api_, false);
         loaded_tier_ = std::exchange(other.loaded_tier_, CompanionTier::CpuOnly);
         std::memcpy(last_error_, other.last_error_, sizeof(last_error_));
         other.last_error_[0] = '\0';
@@ -435,6 +523,10 @@ void CompanionLoader::unload() noexcept {
         handle_ = nullptr;
     }
     api_ = mosaic_fast_cuda_api_v1{};
+    pde_api_ = mosaic_fast_cuda_pde_api_v1{};
+    vector_api_ = mosaic_fast_cuda_vector_api_v1{};
+    has_pde_api_ = false;
+    has_vector_api_ = false;
     loaded_tier_ = CompanionTier::CpuOnly;
 }
 
@@ -459,15 +551,23 @@ CompanionTier CompanionLoader::load_if_beneficial(
     const auto start = std::chrono::steady_clock::now();
     void *new_handle = nullptr;
     mosaic_fast_cuda_api_v1 new_api{};
+    mosaic_fast_cuda_pde_api_v1 new_pde_api{};
+    mosaic_fast_cuda_vector_api_v1 new_vec_api{};
+    bool new_has_pde = false;
+    bool new_has_vec = false;
     bool loaded = false;
     set_error(last_error_, "");
 
     if (explicit_path != nullptr && explicit_path[0] != '\0') {
-        loaded = try_load_candidate(explicit_path, new_handle, new_api, last_error_);
+        loaded = try_load_candidate(
+            explicit_path, new_handle, new_api, new_pde_api, new_has_pde,
+            new_vec_api, new_has_vec, last_error_);
     } else if (const char *env_path = std::getenv("MOSAIC_CUDA_FAST_LIB");
                env_path != nullptr && env_path[0] != '\0') {
         // Explicit env override fails closed rather than silently searching fallback paths.
-        loaded = try_load_candidate(env_path, new_handle, new_api, last_error_);
+        loaded = try_load_candidate(
+            env_path, new_handle, new_api, new_pde_api, new_has_pde,
+            new_vec_api, new_has_vec, last_error_);
     } else {
         char origin_buf[1024]{};
         const bool has_origin = build_origin_path(origin_buf);
@@ -476,7 +576,9 @@ CompanionTier CompanionLoader::load_if_beneficial(
             "libmosaic_cuda_fast.so"};
         for (const char *candidate : candidates) {
             if (candidate == nullptr) continue;
-            if (try_load_candidate(candidate, new_handle, new_api, last_error_)) {
+            if (try_load_candidate(
+                    candidate, new_handle, new_api, new_pde_api, new_has_pde,
+                    new_vec_api, new_has_vec, last_error_)) {
                 loaded = true;
                 break;
             }
@@ -493,6 +595,10 @@ CompanionTier CompanionLoader::load_if_beneficial(
     }
     handle_ = new_handle;
     api_ = new_api;
+    pde_api_ = new_pde_api;
+    vector_api_ = new_vec_api;
+    has_pde_api_ = new_has_pde;
+    has_vector_api_ = new_has_vec;
     loaded_tier_ = CompanionTier::FastCuda;
     return loaded_tier_;
 }

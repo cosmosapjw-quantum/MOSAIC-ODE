@@ -1,0 +1,87 @@
+--- TOOL: memcheck ---
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=53.652 destroy_sync_ns=4187634)
+========= ERROR SUMMARY: 0 errors
+--- TOOL: racecheck ---
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=36.756 destroy_sync_ns=598662)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- TOOL: synccheck ---
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=4.469 destroy_sync_ns=437567)
+========= ERROR SUMMARY: 0 errors

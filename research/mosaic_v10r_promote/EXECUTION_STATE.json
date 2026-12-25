@@ -4,14 +4,15 @@
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10R-N04",
+  "next_node": "M10R-N05",
   "ready_nodes": [
-    "M10R-N04"
+    "M10R-N05"
   ],
   "completed_nodes": [
     "M10R-N01",
     "M10R-N02",
-    "M10R-N03"
+    "M10R-N03",
+    "M10R-N04"
   ],
   "available_ports": {
     "persistent_rodas5p_session": {
@@ -49,6 +50,18 @@
       "status": "Verified",
       "header": "include/mosaic_ode/pde_cuda_kernels.hpp",
       "evidence": "research/mosaic_v10r_promote/N03/compute_sanitizer.log"
+    },
+    "vector_reduced_topology_homotopy": {
+      "producer": "M10R-N04",
+      "status": "Verified",
+      "header": "include/mosaic_ode/vector_modules_cuda.hpp",
+      "evidence": "research/mosaic_v10r_promote/N04/compute_sanitizer.log"
+    },
+    "vector_online_adapter_graph_epoch": {
+      "producer": "M10R-N04",
+      "status": "Verified",
+      "header": "include/mosaic_ode/vector_modules_cuda.hpp",
+      "evidence": "research/mosaic_v10r_promote/N04/compute_sanitizer.log"
     }
   },
   "nodes": {
@@ -71,13 +84,13 @@
       "closeout": "research/mosaic_v10r_promote/N03/NODE_CLOSEOUT.json"
     },
     "M10R-N04": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "qualified_limited",
       "record_directory": "research/mosaic_v10r_promote/N04",
-      "closeout": null
+      "closeout": "research/mosaic_v10r_promote/N04/NODE_CLOSEOUT.json"
     },
     "M10R-N05": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10r_promote/N05",
       "closeout": null
