@@ -1,7 +1,7 @@
 #include "mosaic_ode/capabilities.hpp"
 
 #include <algorithm>
-#include <bit>
+#include <cstring>
 #include <type_traits>
 #include <cmath>
 #include <cstddef>
@@ -14,7 +14,11 @@ namespace {
 // as a C++ value before validating it can itself be undefined behavior.
 template<class E>
 auto enum_bits(const E &field) noexcept {
-    return std::bit_cast<std::make_unsigned_t<std::underlying_type_t<E>>>(field);
+    // GCC 14's bit_cast can emit a typed load here under UBSan.
+    std::make_unsigned_t<std::underlying_type_t<E>> bits{};
+    static_assert(sizeof(bits) == sizeof(field));
+    std::memcpy(&bits, &field, sizeof(bits));
+    return bits;
 }
 
 bool all_finite(const double *values, std::size_t count) noexcept {

@@ -277,7 +277,7 @@ PyObject *py_moving_wrms_guard(PyObject *, PyObject *args) {
 }
 
 PyObject *py_query_capabilities_v2(PyObject *, PyObject *args, PyObject *kwargs) {
-    unsigned long long dimension = 0;
+    PyObject *dimension_arg = nullptr;
     int system_scope = 0;
     int regime = 0;
     int derivative_policy = 0;
@@ -292,7 +292,7 @@ PyObject *py_query_capabilities_v2(PyObject *, PyObject *args, PyObject *kwargs)
     int has_separable_fft = 0;
     int has_damped_rotation_carrier = 0;
     int has_events = 0;
-    unsigned long long max_dense_dimension = 64;
+    PyObject *max_dense_arg = nullptr;
     int allow_matrix_free = 0;
     int replay_safe_callbacks = 0;
     int allow_gpu_cowork = 0;
@@ -332,21 +332,34 @@ PyObject *py_query_capabilities_v2(PyObject *, PyObject *args, PyObject *kwargs)
         nullptr
     };
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "K|iiipppppppppppKppppppppp:query_capabilities_v2", kwlist,
-            &dimension, &system_scope, &regime, &derivative_policy, &is_autonomous, &has_rhs,
+            args, kwargs, "O|iiipppppppppppOppppppppp:query_capabilities_v2", kwlist,
+            &dimension_arg, &system_scope, &regime, &derivative_policy, &is_autonomous, &has_rhs,
             &has_jacobian_dense, &has_jacobian_banded, &has_jvp, &has_time_derivative,
             &has_banded_structure, &has_sparse_pattern, &has_separable_fft,
-            &has_damped_rotation_carrier, &has_events, &max_dense_dimension, &allow_matrix_free,
+            &has_damped_rotation_carrier, &has_events, &max_dense_arg, &allow_matrix_free,
             &replay_safe_callbacks, &allow_gpu_cowork, &request_dense_output, &has_vector_atol,
             &allow_window_escalation, &allow_homotopy_escalation,
             &allow_experimental_mass_matrix, &allow_research_dae)) {
         return nullptr;
     }
 
+    // PyArg's K format masks negative and oversized integers. Check size_t
+    // bounds while retaining support for Python's integer index protocol.
+    const auto read_size = [](PyObject *arg, std::size_t &out) {
+        PyObject *index = PyNumber_Index(arg);
+        if (!index) return false;
+        out = PyLong_AsSize_t(index);
+        Py_DECREF(index);
+        return !PyErr_Occurred();
+    };
     mosaic_system_vtable_v2 sys{};
+    mosaic_solver_options_v2 opts{};
+    mosaic_default_solver_options_v2(&opts);
+    if (!read_size(dimension_arg, sys.dimension) ||
+        (max_dense_arg && !read_size(max_dense_arg, opts.max_dense_dimension))) {
+        return nullptr;
+    }
     sys.abi_version = MOSAIC_ODE_ABI_VERSION;
-    sys.dimension = static_cast<std::size_t>(dimension);
-    sys.system_scope = static_cast<mosaic_system_scope>(system_scope);
     sys.is_autonomous = is_autonomous ? 1u : 0u;
     sys.has_banded_structure = has_banded_structure ? 1u : 0u;
     sys.has_sparse_pattern = has_sparse_pattern ? 1u : 0u;
@@ -359,11 +372,6 @@ PyObject *py_query_capabilities_v2(PyObject *, PyObject *args, PyObject *kwargs)
     sys.jvp = has_jvp ? py_never_called_jvp : nullptr;
     sys.time_derivative = has_time_derivative ? py_never_called_dt : nullptr;
 
-    mosaic_solver_options_v2 opts{};
-    mosaic_default_solver_options_v2(&opts);
-    opts.regime = static_cast<mosaic_problem_regime>(regime);
-    opts.derivative_policy = static_cast<mosaic_derivative_policy>(derivative_policy);
-    opts.max_dense_dimension = static_cast<std::size_t>(max_dense_dimension);
     opts.allow_matrix_free = allow_matrix_free ? 1u : 0u;
     opts.replay_safe_callbacks = replay_safe_callbacks ? 1u : 0u;
     opts.allow_gpu_cowork = allow_gpu_cowork ? 1u : 0u;
@@ -375,7 +383,20 @@ PyObject *py_query_capabilities_v2(PyObject *, PyObject *args, PyObject *kwargs)
     opts.allow_research_dae = allow_research_dae ? 1u : 0u;
 
     mosaic_capabilities_result_v2 cap{};
-    (void)mosaic_query_capabilities_v2(&sys, &opts, &cap);
+    if (system_scope < 0 || system_scope > MOSAIC_SYSTEM_DAE ||
+        regime < 0 || regime > MOSAIC_REGIME_BRANCH_CRITICAL ||
+        derivative_policy < 0 || derivative_policy > MOSAIC_DERIV_ALLOW_FD) {
+        // Preserve the C refusal contract without an out-of-range enum cast.
+        cap.status = MOSAIC_INVALID_ARGUMENT;
+        cap.refusal = MOSAIC_REFUSAL_ABI_MISMATCH;
+        cap.primary_route = MOSAIC_ROUTE_DOPRI5_RHS;
+        cap.reason = "out-of-range enum value across C ABI boundary";
+    } else {
+        sys.system_scope = static_cast<mosaic_system_scope>(system_scope);
+        opts.regime = static_cast<mosaic_problem_regime>(regime);
+        opts.derivative_policy = static_cast<mosaic_derivative_policy>(derivative_policy);
+        (void)mosaic_query_capabilities_v2(&sys, &opts, &cap);
+    }
     return Py_BuildValue(
         "{s:i,s:i,s:i,s:k,s:O,s:O,s:O,s:s}",
         "status", static_cast<int>(cap.status),

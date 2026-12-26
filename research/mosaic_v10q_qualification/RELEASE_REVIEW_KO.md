@@ -36,7 +36,7 @@
 | C3 | 비용 문턱의 등호를 유지했다. 원본 assess는 시간 검정으로 유지하고 경로·정책·오수락 증거를 별도 결합했다. 무한·음수·문자열·bool·누락과 중복을 반례로 삼았다. |
 | C4 | 동결 원본 읽기 → 실패 재현 → CPU 빌드 → 수치 대조 → 독립 리뷰 및 영향 검사 순으로 실행했다. BLAS·OpenMP 각각 1, CMake 병렬도 2, 새 CPU 실험 900초 제한, 팔당 120초다. |
 | C5 | [C++ 계측](../../benchmarks/cohort_cowork_v10p.cpp)의 cold 시계 시작을 통일하고 강제 GPU 적격 덮어쓰기를 제거했다. [재심사](../../benchmarks/run_v10p_qualification.py)는 누락된 검산을 null로 보고한다. 닫힌 N06 경로에 CLI 재기록을 막고 별도 읽기 전용 도구를 추가했다. 새 clock 정의를 과거 시간과 직접 합산하지 않는다. |
-| C6 | [첫 수정 CI](https://github.com/cosmosapjw-quantum/MOSAIC-ODE/actions/runs/51948744255)와 [독립 리뷰 수정 CI](https://github.com/cosmosapjw-quantum/MOSAIC-ODE/actions/runs/51949175335)는 Python 3.11·3.13에서 성공했다. 최종 수치 소스의 로컬 pytest 149 통과·1 CUDA 제외, CTest 10/10. 강제 CUDA 검사는 산출물이 없을 때 실패함을 확인했다. |
+| C6 | [첫 수정 CI](https://github.com/cosmosapjw-quantum/MOSAIC-ODE/actions/runs/51948744255)와 [독립 리뷰 수정 CI](https://github.com/cosmosapjw-quantum/MOSAIC-ODE/actions/runs/51949175335)는 Python 3.11·3.13에서 성공했다. bfc8010 수치 소스의 로컬 pytest 149 통과·1 CUDA 제외, CTest 10/10. 강제 CUDA 검사는 산출물이 없을 때 실패함을 확인했다. |
 | C7 | [실제 배터리](CPU_LIVE.json)에서 Robertson 질량 드리프트 $4.22\times10^{-15}$, 최저 농도 0, Radau 대비 상대 L2 $2.82\times10^{-12}$. 12셀의 최대 오차/τ는 0.495452, 최대 d/τ는 0.008991이다. |
 | C8 | $y'=-2y,y(0)=1$의 JFNK 종료 $t=0.625$까지 26표본. rtol $10^{-3},10^{-5},10^{-7}$에서 최대 오류 $6.71\times10^{-4},1.19\times10^{-5},1.22\times10^{-7}$, RHS 호출 214/2402/24482. dense와 격자 출력 차 0. 허용오차 스윕에 따른 관찰이며 고정 스텝 차수 증명은 남았다. |
 | C9 | 독립 리뷰에서 LAWSON·AST·내장 제약 무시, 초기근 누락, 큰 시간 원점의 사건 시각 양자화, 상수 0 반환을 지적했다. 추가 반례 6건과 옵션 무시 5건을 재현해 교정했다. 원래 종료 구간의 Hermite 다항식을 유지하며 종료 이후 평가를 금지한다. |
@@ -48,9 +48,28 @@
 - JFNK·LAWSON·AST·내장 문제는 지원하지 않는 비음수 제약을 거절한다. 내장 문제에서 모순인 방법, 스텝 재정의, 벡터 atol, 도함수 콜백, GPU 요구는 명시적으로 거절한다. 무제약 호출에 영향이 없는지 후속 전체 지원표에서 확인한다. JFNK 사건 탐색은 8분할 부호 교차 기반이다. 모든 접선근과 다중근 검출을 보장하지 않는다.
 - 재심사 도구는 기존 정책 전용이다. 정책·입력·장비의 독립 증명과 스텝 원장 재검산까지 완료하지 않으며 자동 출시를 발행하지 않는다. 새 정책에는 후속 N09의 별도 실행기가 필요하다.
 
+## 최종 추가 시험과 수정
+
+[직전 CPU CI](https://github.com/cosmosapjw-quantum/MOSAIC-ODE/actions/runs/51950045655) 통과 후 GCC 14.2의 주소·정의되지 않은 동작 검사로 C ABI의 잘못된 열거값 0xffffffff 시험을 실행했다. 누수 검출만 끄고 재현했을 때 9/10이 통과했고 capabilities_and_units에서 system_scope를 검사하는 std::bit_cast가 잘못된 열거값 읽기로 진단됐다. 세 필드 모두 부호 없는 같은 폭의 정수에 memcpy로 복사한 뒤 범위를 검증하도록 교정했다.
+
+Python query_capabilities_v2에서도 허용 범위 밖의 정수를 열거형으로 변환하기 전에 거절한다. 기존 거절 코드와 빈 경로 마스크를 유지한다. dimension과 max_dense_dimension은 −1이나 $2^{64}+8$을 받아들이던 문제가 재현됐다. 이제 정수 인덱스로 읽은 값이 size_t를 벗어나면 OverflowError를 낸다. 새 시험은 수정 전 2실패·3통과였고 확장 모듈 재빌드 후 모두 통과했다.
+
+- 최종 로컬 pytest 154통과·실장치 CUDA 1제외. CTest는 Release 10/10, ASan과 UBSan을 함께 적용한 Debug 10/10이다. 두 빌드에서 별도의 512차원 cold CPU 확인도 성공했다. LeakSanitizer는 이 실행 환경에서 프로세스 검사 중 치명적 오류를 냈다. **누수 여부는 미확인**이며 전용 호스트에서 다시 검사해야 한다.
+- 변경 후 CPU 12셀을 재실행해 기존 출력 해시 및 수락 수의 일치를 확인했다. Release 벤치마크 실행 파일도 CPU_LIVE.json의 candidate_sha256과 같다. 기존 독립 참조를 재사용했다.
+- CPython 3.12 CPU wheel SHA256은 2d412bdaae0161ca57807cb6e5cc3acb0e9a2f662dbea002d6125222f4410a91이다. 기존 의존성 환경에서 pip wheel --no-deps --no-build-isolation으로 만든 뒤 별도 대상 경로에 설치했다. 소스 외부의 python -I에서 두 모듈의 설치 경로, 차원·열거값 거절 및 JFNK 26표본을 확인했다. 최대 절대오차는 $1.2243\times10^{-7}$ 미만이다. 깨끗한 의존성 설치와 GPU wheel 검증은 남아 있다.
+
+누수 검사와 분리하여 동일한 CPU 검사를 재현할 때는 SAN을 비어 있는 빌드 경로로 지정한다.
+
+```bash
+FLAGS="-O1 -g0 -fsanitize=address,undefined -fno-omit-frame-pointer"
+cmake -S . -B "$SAN" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS_DEBUG="$FLAGS" -DCMAKE_CXX_FLAGS_DEBUG="$FLAGS" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+cmake --build "$SAN" --parallel 2
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir "$SAN" --output-on-failure
+```
+
 ## 재현과 실패 기록
 
-수치 코드의 공개 Git 객체는 bfc8010cac1166cd7ea0cdd20ff10e7f63f3ac5c다. 실험 환경의 로컬 커밋 f48e7a8ca207b041cb6f9d68574e47e901798d1d와 GitHub 커밋의 tree는 387a038cf9323f3efe2f8a079615aea8b82ea4d0으로 같다. 로컬 SHA는 [CPU_LIVE.json](CPU_LIVE.json) 원문 안에 보존했다. 이후 문서·검증기 커밋은 실행 소스와 구별한다. [재생 기록](REPLAY_MANIFEST.json)은 보존된 360쌍 재심사의 입력·출력 해시를 담는다.
+CPU_LIVE.json을 생성한 수치 코드의 공개 Git 객체는 bfc8010cac1166cd7ea0cdd20ff10e7f63f3ac5c다. 실험 환경의 로컬 커밋 f48e7a8ca207b041cb6f9d68574e47e901798d1d와 GitHub 커밋의 tree는 387a038cf9323f3efe2f8a079615aea8b82ea4d0으로 같다. 로컬 SHA는 [CPU_LIVE.json](CPU_LIVE.json) 원문 안에 보존했다. 이후 문서·검증기 커밋은 실행 소스와 구별한다. [재생 기록](REPLAY_MANIFEST.json)은 보존된 360쌍 재심사의 입력·출력 해시를 담는다.
 
 Linux x86_64, Python 3.12.16, GCC/G++ 14.2, NumPy 2.3.5, SciPy 1.17.0, PyTorch 2.8.0+cpu, pytest 9.2.0, CMake 4.5.1. 처음 지정된 clang++ 부재는 GCC로 해결했다. 한정된 scratch에서 CPU wheel을 임시 영역으로 옮겼다. pytest의 AnyIO 폐기 예정 경고 1건이 있다. scripts/verify_preproduct.sh는 pytest·AST·기존 계획·하니스 통과 뒤 호스트 전용 git research 미설치로 exit 1이었다. CMake/CTest는 아래와 같이 격리 CPU 빌드에서 별도 실행했다.
 

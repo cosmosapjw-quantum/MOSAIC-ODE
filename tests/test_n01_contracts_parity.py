@@ -237,3 +237,20 @@ def test_n01_moving_wrms_guard_three_states_and_zero_scale_counterexamples():
             np.array([1e-6]),
             1e-6,
         )
+
+
+@pytest.mark.parametrize("key,upper", [("system_scope", 2), ("regime", 4), ("derivative_policy", 2)])
+def test_query_rejects_invalid_enums_before_route_selection(key, upper):
+    for value in (-1, upper + 1, 2**31 - 1):
+        result = _native.query_capabilities_v2(**_default_query_kwargs(**{key: value}))
+        assert (result["status"], result["refusal"], result["eligible_route_mask"]) == (1, 1, 0)
+        assert not result["gpu_cowork_eligible"] and not result["shadow_probe_eligible"]
+
+
+@pytest.mark.parametrize("key", ["dimension", "max_dense_dimension"])
+def test_query_does_not_wrap_python_sizes(key):
+    for value in (-1, 2 ** (8 * np.dtype(np.uintp).itemsize) + 8):
+        with pytest.raises(OverflowError):
+            _native.query_capabilities_v2(**_default_query_kwargs(**{key: value}))
+    assert _native.query_capabilities_v2(**_default_query_kwargs(**{key: np.int64(8)}))["status"] == 0
+    assert _native.query_capabilities_v2(dimension=0)["refusal"] == 2

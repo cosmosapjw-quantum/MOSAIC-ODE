@@ -4,7 +4,7 @@
 
 ---
 
-cosmosapjw-quantum/MOSAIC-ODE의 단일 IVP ODE production 자격 회복 작업을 맡아줘. 기준 브랜치는 `review/production-qualification-20261226`이고 동결 심사 기준점은 `3bcf3dfabdd73a26ff96bb6ee4224612f8b4e319`, 수치 검증 소스는 `bfc8010cac1166cd7ea0cdd20ff10e7f63f3ac5c`이다. 사용자가 전달한 최종 SHA를 EXPECTED에 설정하고 현재 편집을 먼저 확인해. 원본 세 계획은 DAG_CLOSED이며 최신 과거 판정은 SCOPED_RC, 이번 심사는 HOLD다. 병합, 버전 승격, 태그, 패키지 게시, 외부 유료 컴퓨팅, 로컬 모델 추론은 이 인계 범위에 포함되지 않는다.
+cosmosapjw-quantum/MOSAIC-ODE의 단일 IVP ODE production 자격 회복 작업을 맡아줘. 기준 브랜치는 `review/production-qualification-20261226`이고 동결 심사 기준점은 `3bcf3dfabdd73a26ff96bb6ee4224612f8b4e319`, CPU_LIVE.json의 수치 검증 소스는 `bfc8010cac1166cd7ea0cdd20ff10e7f63f3ac5c`이다. 사용자가 전달한 최종 SHA를 EXPECTED에 설정하고 현재 편집을 먼저 확인해. 원본 세 계획은 DAG_CLOSED이며 최신 과거 판정은 SCOPED_RC, 이번 심사는 HOLD다. 병합, 버전 승격, 태그, 패키지 게시, 외부 유료 컴퓨팅, 로컬 모델 추론은 이 인계 범위에 포함되지 않는다.
 
 ```bash
 git remote get-url origin
@@ -31,7 +31,7 @@ python3 -B -m benchmarks.review_cold_policy
 
 첫 상태는 M10Q-N01만 ready다. 새로 실행한 것으로 간주하지 마. 기존 입력을 정상적으로 다시 읽었다면 cost_admissible_cells=0, cold_official_valid=0, unaudited_arms=720, decision=HOLD다. 다른 값이면 입력·버전·부동소수점·정책 불일치를 먼저 찾아. 기존 N05/N06를 출력 대상으로 실행하지 마.
 
-N01에서 빌드 ID와 지원표를 고정하고 깨끗한 CPU 설치·import·CTest·pytest 검사를 실행해. CMake의 mosaic_cohort_cowork_v10p는 EXCLUDE_FROM_ALL이라 별도 타깃으로 빌드해야 해. CPU 재현은 심사 보고서의 명령을 사용해. CPU pytest가 읽는 N05 정적 JSON과 신규 12문제 실행은 구분해. 실장치 준비 후에는 build-cuda-verify의 mosaic_native_factorial_driver 및 mosaic_cuda_fast와 NVRTC·LibTorch 동반 라이브러리를 빌드하고 아래 필수 검사를 포함해.
+기준점 이후 C ABI 열거값과 Python 차원 검사까지 고친 최종 SHA로 확장을 재빌드해. 심사 환경에서 LeakSanitizer 실행이 막혔으므로 지원 호스트에서 누수 검사를 별도로 시행해. N01에서 빌드 ID와 지원표를 고정하고 깨끗한 CPU 설치·import·CTest·pytest 검사를 실행해. CMake의 mosaic_cohort_cowork_v10p는 EXCLUDE_FROM_ALL이라 별도 타깃으로 빌드해야 해. CPU 재현은 심사 보고서의 명령을 사용해. CPU pytest가 읽는 N05 정적 JSON과 신규 12문제 실행은 구분해. 실장치 준비 후에는 build-cuda-verify의 mosaic_native_factorial_driver 및 mosaic_cuda_fast와 NVRTC·LibTorch 동반 라이브러리를 빌드하고 아래 필수 검사를 포함해.
 
 ```bash
 MOSAIC_REQUIRE_CUDA=1 python3 -B -m pytest -q tests/test_v10p_factorial.py -m cuda
