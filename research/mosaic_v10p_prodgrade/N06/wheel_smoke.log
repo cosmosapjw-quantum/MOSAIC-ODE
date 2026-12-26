@@ -1,0 +1,59 @@
+utc_start=2026-12-26T08:37:29Z
+source_commit=cbee565eb8a2baeb450cc6081a7657fca9c196ba
+wheel=mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
+wheel_sha256=65baf609ab974251b74ef40f4df125e01257685ff8192617da3acf98b3b37520
+--- package_release_v1.sh ELF & symbol gates ---
+=== ELF deps: src/mosaic_ode/libmosaic_gpu.so ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvrtc.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libtorch.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc10.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc10_cuda.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcuda.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libtorch_cpu.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libtorch_cuda.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../torch/lib:$ORIGIN/../nvidia/cu13/lib:$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib]
+=== ELF deps: src/mosaic_ode/libmosaic_cuda_fast.so ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cu13/lib]
+=== ELF deps: src/mosaic_ode/libmosaic_nvrtc_fast.so ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvrtc.so.13]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcuda.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib:$ORIGIN/../nvidia/cu13/lib]
+=== Exported symbols (4): src/mosaic_ode/libmosaic_cuda_fast.so ===
+mosaic_get_fast_cuda_api_v1
+mosaic_get_fast_cuda_pde_api_v1
+mosaic_get_fast_cuda_traj_api_v1
+mosaic_get_fast_cuda_vector_api_v1
+=== Exported symbols (1): src/mosaic_ode/libmosaic_nvrtc_fast.so ===
+mosaic_get_fast_cuda_nvrtc_api_v1
+=== Exported symbols count: src/mosaic_ode/libmosaic_gpu.so -> 154 ===
+--- package_release_v1.sh sha256 verify ---
+removing build/bdist.linux-x86_64/wheel
+SOURCE_COMMIT: OK
+mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl: OK
+source.zip: OK
+source.bundle: OK
+--- isolated python -I smoke ---
+COMPANION_STATUS: {'loaded': True, 'tier': 'FastCuda', 'has_core_api': True, 'has_pde_api': True, 'has_vector_api': True, 'core_abi_version': 1, 'pde_abi_version': 1, 'vector_abi_version': 1, 'load_ns': 376831, 'last_error': ''}
+AUTO_DENSE_EVENTS_OK: RODAS5P nfev= 200 switches= 1
+NVRTC_GPU_OK: diff=0.000e+00 compile_ns=209486262
+BAGETHMW_CLOSED_LOOP_OK: closed_loop_solver_coupled gpu= True fa= 0 nfev= 69132
+ENV_MUTATION_CHECK=ZERO
+WHEEL_SMOKE=PASS
+utc_end=2026-12-26T08:37:59Z

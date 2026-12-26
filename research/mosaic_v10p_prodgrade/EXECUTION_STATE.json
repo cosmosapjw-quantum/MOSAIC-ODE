@@ -2,18 +2,17 @@
   "schema_version": "1.0.0",
   "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
   "plan_version": "1.0.0",
-  "dag_status": "IN_PROGRESS",
+  "dag_status": "DAG_CLOSED",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10P-N06",
-  "ready_nodes": [
-    "M10P-N06"
-  ],
+  "next_node": null,
+  "ready_nodes": [],
   "completed_nodes": [
     "M10P-N01",
     "M10P-N02",
     "M10P-N03",
     "M10P-N04",
-    "M10P-N05"
+    "M10P-N05",
+    "M10P-N06"
   ],
   "available_ports": {
     "continuous_dense_events_autoswitch": "research/mosaic_v10p_prodgrade/N01/NODE_CLOSEOUT.json",
@@ -25,7 +24,9 @@
     "closed_loop_gpu_jfnk_driver": "research/mosaic_v10p_prodgrade/N04/NODE_CLOSEOUT.json",
     "closed_loop_l3_interaction_ledger": "research/mosaic_v10p_prodgrade/N04/INTERACTION_LEDGER_CLOSED_LOOP.json",
     "production_solve_ivp_facade": "research/mosaic_v10p_prodgrade/N05/NODE_CLOSEOUT.json",
-    "canonical_12problem_battery_verified": "research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json"
+    "canonical_12problem_battery_verified": "research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json",
+    "v10p_qualification_report": "research/mosaic_v10p_prodgrade/N06/QUALIFICATION.json",
+    "v10p_release_closeout": "research/mosaic_v10p_prodgrade/N06/DAG_CLOSEOUT.json"
   },
   "nodes": {
     "M10P-N01": {
@@ -59,10 +60,10 @@
       "closeout": "research/mosaic_v10p_prodgrade/N05/NODE_CLOSEOUT.json"
     },
     "M10P-N06": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "scoped_rc",
       "record_directory": "research/mosaic_v10p_prodgrade/N06",
-      "closeout": null
+      "closeout": "research/mosaic_v10p_prodgrade/N06/NODE_CLOSEOUT.json"
     }
   },
   "release_decision": "SCOPED_RC"

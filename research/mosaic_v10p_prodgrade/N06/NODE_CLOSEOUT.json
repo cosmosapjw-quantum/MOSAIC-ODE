@@ -1,0 +1,50 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "node_id": "M10P-N06",
+  "base_commit": "bef67ebc0155b655a9a7dead69d2cce338b91fc1",
+  "wheel_source_commit": "cbee565eb8a2baeb450cc6081a7657fca9c196ba",
+  "execution_state": "completed",
+  "outcome": "scoped_rc",
+  "release_decision": "SCOPED_RC",
+  "c9_verdict": "PASS_WITH_MINOR_NOTES",
+  "c9_reviewer": "3719327b-83fe-46b5-8e07-e8687c6aecaf",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "upstream_calibration_policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c",
+  "produced_ports": [
+    {
+      "port": "v10p_qualification_report",
+      "status": "Verified",
+      "header": "research/mosaic_v10p_prodgrade/N06/QUALIFICATION.json",
+      "consumers": [],
+      "evidence": "research/mosaic_v10p_prodgrade/N06/RELEASE_REPORT_KO.md"
+    },
+    {
+      "port": "v10p_release_closeout",
+      "status": "Verified",
+      "header": "research/mosaic_v10p_prodgrade/N06/DAG_CLOSEOUT.json",
+      "consumers": [],
+      "evidence": "research/mosaic_v10p_prodgrade/N06/C9_REVIEW.md"
+    }
+  ],
+  "acceptance_summary": {
+    "M10P-N06-A1": "PASS error matching 180/180 cold + 180/180 warm strict matching()<=1.25 (0 gray_scott misses, 0 false acceptances); cold_official passed=False strictly due to honest shared_host & gpu_pairs=0; warm 180/180 GPU 1-H2D/1-D2H/1-launch 1.0902x [1.0804,1.1013] (AC 3.8411x, GS 1.3183x, Bruss clipped 0.5282x)",
+    "M10P-N06-A2": "PASS clean-commit cbee565 3-library GPU wheel (cuda_fast 4 sym/0 libtorch/0 libnvrtc, nvrtc_fast 1 sym/0 libtorch, mosaic_gpu 154 sym/libtorch, $ORIGIN/ RPATH) and isolated python -I smoke WHEEL_SMOKE=PASS ENV_MUTATION_CHECK=ZERO NVRTC_GPU_OK diff=0.000e+00 BAGETHMW_CLOSED_LOOP_OK gpu=True fa=0",
+    "M10P-N06-A3": "PASS ASan/UBSan 10/10 + harness smoke, compute-sanitizer 21/21 memcheck/racecheck/synccheck 0 errors/0 hazards (4/5 initcheck clean; pre-existing v1.0r PdeStepStats 0x20 tail-padding diagnostic disclosed)",
+    "M10P-N06-A4": "PASS frozen v1.0 (HOLD), closed v1.0r (SCOPED_RC), and closed v1.0p (DAG_CLOSED, SCOPED_RC, automatic_next_nodes=0) verified by pytest and whole-branch C9 final audit"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "c0a3aec08cfb331e46f9dcc7387b56a4eaefacd1cfa797753d4ac8a7db9f760e",
+    "QUALIFICATION.json": "02ef392c2b377252d27bf7d043b46f240758f708b35b8c178d8c84594e0e706e",
+    "RELEASE_REPORT_KO.md": "c0231fc9e33da5acbe7b4d96738aeaa225add3925350116f21753fd1251e6bda",
+    "SOURCE_COMMIT": "a8d85340036eb892dd3632c86a51cd97696cd32d619e8263e689a8afdeb9cfbe",
+    "SUPPORT_MATRIX.json": "5eebdf56e9d36eb0d9a49aada3d21d5bb2cbbc8f66508047265dcb48e594b94e",
+    "asan_ubsan.log": "2866679959cd13d1fcd9c9d1678c920a6e1e5bca5f762616ec641d9cba09daca",
+    "cold_pairs.jsonl": "a90be071d5394085e78ff0021bd4232192d0818be21704ea1b5fd62986b1d3f4",
+    "device_suite.log": "d500f623daff47e103415191ffef2f88b2d382a58122c8af3736a5909968edd1",
+    "external_scipy.json": "4164d502a7304a205f8b45a5ce68baa400bb44dabf49c23e6159a3cb5df970ab",
+    "high_dim_crossover.json": "b8eb0270c107beb8c0d7172432db58193a63cb5748761a7dd35e3b48a6e77b08",
+    "warm_pairs.jsonl": "933cdc21f87d4fe5d756ffd15b4effc91440f11486bb89ccf7042df75bf49102",
+    "wheel_smoke.log": "51c9b1522e382d8f19e013fd464a04be9a84099b6c9b5e2f43663331d217d29f"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "dag_status": "DAG_CLOSED",
+  "release_decision": "SCOPED_RC",
+  "production_release_granted": false,
+  "reason": "cold_official passed=False (shared_host loadavg 18.95..40.24 and gpu_pairs=0 under frozen WorkModelColdGate). All 180 cold and 180 warm pairs passed strict matching()<=1.25 with 0 false acceptances and clean 3-library wheel smoke.",
+  "completed_nodes": [
+    "M10P-N01",
+    "M10P-N02",
+    "M10P-N03",
+    "M10P-N04",
+    "M10P-N05",
+    "M10P-N06"
+  ],
+  "next_node": null,
+  "automatic_next_nodes": 0,
+  "automatic_next_versions": 0,
+  "wheel_source_commit": "cbee565eb8a2baeb450cc6081a7657fca9c196ba",
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "upstream_calibration_policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c",
+  "c9_final_reviewer": "3719327b-83fe-46b5-8e07-e8687c6aecaf",
+  "c9_final_verdict": "PASS_WITH_MINOR_NOTES",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "parent_frozen_plans": {
+    "MOSAIC-V10-PROD-20261214": "HOLD",
+    "MOSAIC-V10R-PROMOTE-20261225": "SCOPED_RC"
+  },
+  "disclosed_minor_notes": [
+    "Pre-existing v1.0r cuda/block_banded_pcr.cu PdeStepStats 0x20 4-byte tail-padding initcheck diagnostic (174 entries; status itself assigned at line 775)",
+    "CUDA 13.5 synccheck does not instrument device-side conditional graph launches in vector_graph_epoch",
+    "M10P-N04 HIGH-1 legacy steady-state homotopy_continue 0% acceptance inside H rescue",
+    "QUALIFICATION.json git_commit_base/asan_ubsan.log/device_suite.log record bef67eb (pre-commit M10P-N06 tree); SOURCE_COMMIT/wheel_smoke.log record clean commit cbee565"
+  ],
+  "node_closeout_sha256": "fec5b40496571a8425cd88faa43d7502323e2a7bfb71382b08222fe6806c0247"
+}
