@@ -128,6 +128,7 @@ if(WEAVEODE_ENABLE_CUDA)
     cuda/pde_window_precond.cu
     cuda/vector_topology_homotopy.cu
     cuda/vector_online_graph.cu
+    cuda/device_trajectory_kernels.cu
     cuda/fast_companion_api.cu)
   target_include_directories(mosaic_cuda_fast PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(mosaic_cuda_fast PRIVATE weaveode_core CUDA::cudart)
@@ -142,6 +143,7 @@ if(WEAVEODE_ENABLE_CUDA)
     cuda/pde_window_precond.cu
     cuda/vector_topology_homotopy.cu
     cuda/vector_online_graph.cu
+    cuda/device_trajectory_kernels.cu
     PROPERTIES COMPILE_OPTIONS "--fmad=false")
   set_target_properties(mosaic_cuda_fast PROPERTIES
     CUDA_STANDARD 20
@@ -184,6 +186,16 @@ if(WEAVEODE_ENABLE_CUDA)
   endif()
   add_test(NAME vector_modules COMMAND weaveode_vector_modules)
   set_tests_properties(vector_modules PROPERTIES
+    ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+
+  add_executable(weaveode_device_trajectory_kernels tests/cuda/test_device_trajectory_kernels.cpp)
+  target_link_libraries(weaveode_device_trajectory_kernels PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+  target_include_directories(weaveode_device_trajectory_kernels PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  if(WEAVEODE_ENABLE_WARNINGS)
+    target_compile_options(weaveode_device_trajectory_kernels PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME device_trajectory_kernels COMMAND weaveode_device_trajectory_kernels)
+  set_tests_properties(device_trajectory_kernels PROPERTIES
     ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
 endif()
 

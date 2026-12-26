@@ -1,0 +1,40 @@
+# M10P-N02 Parity & Warm Benchmark (Fix Round 1)
+utc=2026-12-26T06:21:00Z
+lib_sha256=8cb0241f6d56857d92732b712f1439315fef1796f0ab41471364ce9c77fc7673
+bin_sha256=ff98a9c678cba215308a55d37f9932f005f1a9dca1f19fa657fb4c26bafcb8ec
+[discovery] auto_loaded=1 api=0x7ffc0a7cadc8 pde=0x7ffc0a7cae40 vec=0x7ffc0a7caeb8 traj=0x7ffc0a7caf60 sync_ns=358063
+[workspace] fp=0x10012000000 create_sync_ns=318876354 init_h2d=1344
+
+| Case | Method | Dim | Outputs | CPU (ms) | GPU (ms) | Speedup | H2D | D2H | Launches | Coop/Blk | Acc/Rej | MaxDiff | BwdMax |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+[fixed_rodas5p] n=512 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=3.788e-16 h2d=1 d2h=1 launches=1
+[fixed_rodas5p] n=2048 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=9.843e-16 h2d=1 d2h=1 launches=1
+[edge_rodas5p] n=2 ctrl=2 diff=0.000e+00 bwd_max=1.153e-16 acc=6 rej=0
+[edge_rodas5p] n=258 ctrl=2 diff=7.550e-15 bwd_max=5.750e-16 acc=70 rej=0
+[edge_rodas5p] n=514 ctrl=2 diff=8.438e-15 bwd_max=1.488e-15 acc=70 rej=0
+[pi_ctrl_rodas5p] n=514 ctrl=1 ref_diff=6.506e-09 bwd_max=1.387e-15 acc=96 rej=0
+| Brusselator-1D | RODAS5P-PCR | 512 | 101 | 22.104 | 64.365 | 0.34x | 1 | 1 | 1 | 0/1 | 213/1 | 4.485e-14 | 2.453e-15 |
+| Brusselator-1D | RODAS5P-PCR | 2048 | 101 | 84.150 | 97.536 | 0.86x | 1 | 1 | 1 | 1/4 | 214/2 | 2.345e-13 | 1.900e-14 |
+| Brusselator-1D | RODAS5P-PCR | 4096 | 101 | 181.101 | 107.589 | 1.68x | 1 | 1 | 1 | 1/8 | 214/2 | 1.141e-13 | 6.955e-14 |
+| Brusselator-1D | RODAS5P-PCR | 8192 | 101 | 357.134 | 114.838 | 3.11x | 1 | 1 | 1 | 1/16 | 214/2 | 1.963e-13 | 1.803e-13 |
+| Brusselator-1D | RODAS5P-PCR | 16384 | 101 | 710.922 | 137.541 | 5.17x | 1 | 1 | 1 | 1/32 | 214/2 | 6.897e-13 | 4.202e-13 |
+[fault_inject] n=512 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=2.887e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+[fault_inject] n=2048 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=3.186e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+| Gray-Scott-2D(s=16) | DOPRI5 | 512 | 101 | 1.485 | 3.618 | 0.41x | 1 | 1 | 1 | 0/1 | 49/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=16) | TSIT5 | 512 | 101 | 1.374 | 3.430 | 0.40x | 1 | 1 | 1 | 0/1 | 45/0 | 2.331e-15 | 0 |
+| Gray-Scott-2D(s=32) | DOPRI5 | 2048 | 101 | 6.910 | 4.753 | 1.45x | 1 | 1 | 1 | 1/4 | 53/0 | 8.882e-16 | 0 |
+| Gray-Scott-2D(s=32) | TSIT5 | 2048 | 101 | 5.795 | 4.442 | 1.30x | 1 | 1 | 1 | 1/4 | 48/0 | 1.665e-15 | 0 |
+| Gray-Scott-2D(s=64) | DOPRI5 | 8192 | 101 | 30.783 | 7.399 | 4.16x | 1 | 1 | 1 | 1/16 | 69/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=64) | TSIT5 | 8192 | 101 | 28.716 | 6.593 | 4.36x | 1 | 1 | 1 | 1/16 | 61/0 | 4.108e-15 | 0 |
+| Allen-Cahn-2D(s=16) | DOPRI5 | 256 | 101 | 1.027 | 2.424 | 0.42x | 1 | 1 | 1 | 0/1 | 49/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=16) | TSIT5 | 256 | 101 | 0.921 | 2.255 | 0.41x | 1 | 1 | 1 | 0/1 | 44/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=17) | DOPRI5 | 289 | 101 | 0.348 | 0.961 | 0.36x | 1 | 1 | 1 | 1/4 | 10/0 | 3.331e-16 | 0 |
+| Allen-Cahn-2D(s=32) | DOPRI5 | 1024 | 101 | 6.298 | 3.987 | 1.58x | 1 | 1 | 1 | 1/4 | 64/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=32) | TSIT5 | 1024 | 101 | 5.585 | 3.528 | 1.58x | 1 | 1 | 1 | 1/4 | 55/0 | 1.998e-15 | 0 |
+| Allen-Cahn-2D(s=64) | DOPRI5 | 4096 | 101 | 33.554 | 6.448 | 5.20x | 1 | 1 | 1 | 1/16 | 88/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=64) | TSIT5 | 4096 | 101 | 29.038 | 5.614 | 5.17x | 1 | 1 | 1 | 1/16 | 75/0 | 5.662e-15 | 0 |
+| Allen-Cahn-2D(s=128) | DOPRI5 | 16384 | 101 | 397.070 | 40.845 | 9.72x | 1 | 1 | 1 | 1/64 | 249/81 | 5.551e-15 | 0 |
+| Allen-Cahn-2D(s=128) | TSIT5 | 16384 | 101 | 377.777 | 38.663 | 9.77x | 1 | 1 | 1 | 1/64 | 234/76 | 6.040e-14 | 0 |
+| Allen-Cahn-2D(s=256) | DOPRI5 | 65536 | 11 | 132.026 | 7.208 | 18.32x | 1 | 1 | 1 | 1/96 | 20/6 | 5.218e-15 | 0 |
+
+[DONE] pointer_stable=1 destroy_sync_ns=10890787

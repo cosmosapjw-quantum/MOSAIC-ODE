@@ -1,5 +1,6 @@
 #include "mosaic_ode/nd_shadow_probe.hpp"
 #include "mosaic_ode/pde_cuda_kernels.hpp"
+#include "mosaic_ode/trajectory_cuda_kernels.hpp"
 #include "vector_workspace_internal.cuh"
 
 #include <chrono>
@@ -539,5 +540,107 @@ extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_vector_api_v1(
     out->adapter_update_secant = &fast_cuda_adapter_update_secant;
     out->adapter_propose_and_certify = &fast_cuda_adapter_propose_and_certify;
     out->epoch_run = &fast_cuda_epoch_run;
+    return MOSAIC_OK;
+}
+
+namespace mosaic_ode::gpu {
+mosaic_status traj_workspace_create_impl(
+    std::size_t max_dim_rodas5p,
+    std::size_t max_dim_erk2d,
+    std::size_t max_outputs,
+    mosaic_work_counters *work,
+    void **out_handle) noexcept;
+void traj_workspace_destroy_impl(void *handle, mosaic_work_counters *work) noexcept;
+std::uint64_t traj_workspace_arena_fp_impl(void *handle) noexcept;
+int traj_workspace_is_stable_impl(void *handle) noexcept;
+mosaic_status traj_rodas5p_brusselator_impl(
+    void *handle,
+    const mosaic_traj_rodas5p_config *cfg,
+    const double *y0_in,
+    const double *t_sched_in,
+    double *traj_out,
+    mosaic_traj_stats *stats_out,
+    mosaic_work_counters *work) noexcept;
+mosaic_status traj_erk2d_impl(
+    void *handle,
+    const mosaic_traj_erk2d_config *cfg,
+    const double *y0_in,
+    const double *t_sched_in,
+    double *traj_out,
+    mosaic_traj_stats *stats_out,
+    mosaic_work_counters *work) noexcept;
+}  // namespace mosaic_ode::gpu
+
+namespace {
+
+uint32_t fast_cuda_traj_library_abi_version(void) {
+    return MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION;
+}
+
+mosaic_status fast_cuda_traj_workspace_create(
+    size_t max_dim_rodas5p,
+    size_t max_dim_erk2d,
+    size_t max_outputs,
+    mosaic_work_counters *work,
+    void **out_handle) {
+    return mosaic_ode::gpu::traj_workspace_create_impl(
+        max_dim_rodas5p, max_dim_erk2d, max_outputs, work, out_handle);
+}
+
+void fast_cuda_traj_workspace_destroy(void *handle, mosaic_work_counters *work) {
+    mosaic_ode::gpu::traj_workspace_destroy_impl(handle, work);
+}
+
+uint64_t fast_cuda_traj_arena_fingerprint(void *handle) {
+    return mosaic_ode::gpu::traj_workspace_arena_fp_impl(handle);
+}
+
+int fast_cuda_traj_is_pointer_stable(void *handle) {
+    return mosaic_ode::gpu::traj_workspace_is_stable_impl(handle);
+}
+
+mosaic_status fast_cuda_traj_rodas5p_brusselator(
+    void *handle,
+    const mosaic_traj_rodas5p_config *cfg,
+    const double *y0_in,
+    const double *t_schedule_in,
+    double *traj_out,
+    mosaic_traj_stats *stats_out,
+    mosaic_work_counters *work) {
+    return mosaic_ode::gpu::traj_rodas5p_brusselator_impl(
+        handle, cfg, y0_in, t_schedule_in, traj_out, stats_out, work);
+}
+
+mosaic_status fast_cuda_traj_erk2d(
+    void *handle,
+    const mosaic_traj_erk2d_config *cfg,
+    const double *y0_in,
+    const double *t_schedule_in,
+    double *traj_out,
+    mosaic_traj_stats *stats_out,
+    mosaic_work_counters *work) {
+    return mosaic_ode::gpu::traj_erk2d_impl(
+        handle, cfg, y0_in, t_schedule_in, traj_out, stats_out, work);
+}
+
+}  // namespace
+
+extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
+    mosaic_fast_cuda_traj_api_v1 *out) {
+    if (out == nullptr ||
+        out->abi_version != MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION ||
+        out->struct_size < sizeof(mosaic_fast_cuda_traj_api_v1)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    *out = mosaic_fast_cuda_traj_api_v1{};
+    out->abi_version = MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION;
+    out->struct_size = static_cast<uint32_t>(sizeof(mosaic_fast_cuda_traj_api_v1));
+    out->library_abi_version = &fast_cuda_traj_library_abi_version;
+    out->workspace_create = &fast_cuda_traj_workspace_create;
+    out->workspace_destroy = &fast_cuda_traj_workspace_destroy;
+    out->workspace_arena_fingerprint = &fast_cuda_traj_arena_fingerprint;
+    out->workspace_is_pointer_stable = &fast_cuda_traj_is_pointer_stable;
+    out->rodas5p_brusselator_trajectory_host = &fast_cuda_traj_rodas5p_brusselator;
+    out->erk2d_trajectory_host = &fast_cuda_traj_erk2d;
     return MOSAIC_OK;
 }

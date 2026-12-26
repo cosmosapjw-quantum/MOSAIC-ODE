@@ -145,6 +145,21 @@ bool vector_api_valid(const mosaic_fast_cuda_vector_api_v1 &api) noexcept {
     return api.library_abi_version() == MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION;
 }
 
+bool traj_api_valid(const mosaic_fast_cuda_traj_api_v1 &api) noexcept {
+    if (api.abi_version != MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION) return false;
+    if (api.struct_size < sizeof(mosaic_fast_cuda_traj_api_v1)) return false;
+    if (api.library_abi_version == nullptr ||
+        api.workspace_create == nullptr ||
+        api.workspace_destroy == nullptr ||
+        api.workspace_arena_fingerprint == nullptr ||
+        api.workspace_is_pointer_stable == nullptr ||
+        api.rodas5p_brusselator_trajectory_host == nullptr ||
+        api.erk2d_trajectory_host == nullptr) {
+        return false;
+    }
+    return api.library_abi_version() == MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION;
+}
+
 bool try_load_candidate(
     const char *path,
     void *&out_handle,
@@ -153,11 +168,15 @@ bool try_load_candidate(
     bool &out_has_pde,
     mosaic_fast_cuda_vector_api_v1 &out_vec_api,
     bool &out_has_vec,
+    mosaic_fast_cuda_traj_api_v1 &out_traj_api,
+    bool &out_has_traj,
     char (&err_buf)[256]) noexcept {
     out_has_pde = false;
     out_has_vec = false;
+    out_has_traj = false;
     out_pde_api = mosaic_fast_cuda_pde_api_v1{};
     out_vec_api = mosaic_fast_cuda_vector_api_v1{};
+    out_traj_api = mosaic_fast_cuda_traj_api_v1{};
     if (path == nullptr || path[0] == '\0') return false;
     (void)dlerror();
     // RTLD_NODELETE prevents CUDA runtime fatbin/TLS teardown crashes when a host
@@ -226,6 +245,21 @@ bool try_load_candidate(
             out_has_vec = true;
         }
     }
+
+    // Optional device-resident trajectory extension ABI v1 (backward-compatible if absent).
+    (void)dlerror();
+    void *traj_sym = dlsym(h, "mosaic_get_fast_cuda_traj_api_v1");
+    if (traj_sym != nullptr && dlerror() == nullptr) {
+        mosaic_get_fast_cuda_traj_api_v1_fn get_traj_api = nullptr;
+        std::memcpy(&get_traj_api, &traj_sym, sizeof(get_traj_api));
+        mosaic_fast_cuda_traj_api_v1 traj_api{};
+        traj_api.abi_version = MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION;
+        traj_api.struct_size = static_cast<uint32_t>(sizeof(traj_api));
+        if (get_traj_api(&traj_api) == MOSAIC_OK && traj_api_valid(traj_api)) {
+            out_traj_api = traj_api;
+            out_has_traj = true;
+        }
+    }
     (void)dlerror();
 
     out_handle = h;
@@ -234,7 +268,8 @@ bool try_load_candidate(
     return true;
 }
 
-bool build_origin_path(char (&buf)[1024]) noexcept {
+bool build_origin_relative_path(const char *rel_suffix, char (&buf)[1024]) noexcept {
+    if (rel_suffix == nullptr) return false;
     Dl_info info{};
     if (dladdr(reinterpret_cast<const void *>(&mosaic_companion_dladdr_anchor), &info) == 0 ||
         info.dli_fname == nullptr) {
@@ -243,12 +278,19 @@ bool build_origin_path(char (&buf)[1024]) noexcept {
     const char *slash = std::strrchr(info.dli_fname, '/');
     if (slash == nullptr) return false;
     const std::size_t dir_len = static_cast<std::size_t>(slash - info.dli_fname);
-    const char *lib_name = "/libmosaic_cuda_fast.so";
-    const std::size_t name_len = std::strlen(lib_name);
+    const std::size_t name_len = std::strlen(rel_suffix);
     if (dir_len + name_len + 1u > sizeof(buf)) return false;
     std::memcpy(buf, info.dli_fname, dir_len);
-    std::memcpy(buf + dir_len, lib_name, name_len + 1u);
+    std::memcpy(buf + dir_len, rel_suffix, name_len + 1u);
     return true;
+}
+
+bool build_origin_path(char (&buf)[1024]) noexcept {
+    return build_origin_relative_path("/libmosaic_cuda_fast.so", buf);
+}
+
+bool build_origin_wheel_path(char (&buf)[1024]) noexcept {
+    return build_origin_relative_path("/../mosaic_ode/libmosaic_cuda_fast.so", buf);
 }
 
 bool checked_mul(std::size_t a, std::size_t b, std::size_t &out) noexcept {
@@ -500,8 +542,10 @@ CompanionLoader::CompanionLoader(CompanionLoader &&other) noexcept
       api_(std::exchange(other.api_, mosaic_fast_cuda_api_v1{})),
       pde_api_(std::exchange(other.pde_api_, mosaic_fast_cuda_pde_api_v1{})),
       vector_api_(std::exchange(other.vector_api_, mosaic_fast_cuda_vector_api_v1{})),
+      traj_api_(std::exchange(other.traj_api_, mosaic_fast_cuda_traj_api_v1{})),
       has_pde_api_(std::exchange(other.has_pde_api_, false)),
       has_vector_api_(std::exchange(other.has_vector_api_, false)),
+      has_traj_api_(std::exchange(other.has_traj_api_, false)),
       loaded_tier_(std::exchange(other.loaded_tier_, CompanionTier::CpuOnly)) {
     std::memcpy(last_error_, other.last_error_, sizeof(last_error_));
     other.last_error_[0] = '\0';
@@ -514,8 +558,10 @@ CompanionLoader &CompanionLoader::operator=(CompanionLoader &&other) noexcept {
         api_ = std::exchange(other.api_, mosaic_fast_cuda_api_v1{});
         pde_api_ = std::exchange(other.pde_api_, mosaic_fast_cuda_pde_api_v1{});
         vector_api_ = std::exchange(other.vector_api_, mosaic_fast_cuda_vector_api_v1{});
+        traj_api_ = std::exchange(other.traj_api_, mosaic_fast_cuda_traj_api_v1{});
         has_pde_api_ = std::exchange(other.has_pde_api_, false);
         has_vector_api_ = std::exchange(other.has_vector_api_, false);
+        has_traj_api_ = std::exchange(other.has_traj_api_, false);
         loaded_tier_ = std::exchange(other.loaded_tier_, CompanionTier::CpuOnly);
         std::memcpy(last_error_, other.last_error_, sizeof(last_error_));
         other.last_error_[0] = '\0';
@@ -531,8 +577,10 @@ void CompanionLoader::unload() noexcept {
     api_ = mosaic_fast_cuda_api_v1{};
     pde_api_ = mosaic_fast_cuda_pde_api_v1{};
     vector_api_ = mosaic_fast_cuda_vector_api_v1{};
+    traj_api_ = mosaic_fast_cuda_traj_api_v1{};
     has_pde_api_ = false;
     has_vector_api_ = false;
+    has_traj_api_ = false;
     loaded_tier_ = CompanionTier::CpuOnly;
 }
 
@@ -559,32 +607,37 @@ CompanionTier CompanionLoader::load_if_beneficial(
     mosaic_fast_cuda_api_v1 new_api{};
     mosaic_fast_cuda_pde_api_v1 new_pde_api{};
     mosaic_fast_cuda_vector_api_v1 new_vec_api{};
+    mosaic_fast_cuda_traj_api_v1 new_traj_api{};
     bool new_has_pde = false;
     bool new_has_vec = false;
+    bool new_has_traj = false;
     bool loaded = false;
     set_error(last_error_, "");
 
     if (explicit_path != nullptr && explicit_path[0] != '\0') {
         loaded = try_load_candidate(
             explicit_path, new_handle, new_api, new_pde_api, new_has_pde,
-            new_vec_api, new_has_vec, last_error_);
+            new_vec_api, new_has_vec, new_traj_api, new_has_traj, last_error_);
     } else if (const char *env_path = std::getenv("MOSAIC_CUDA_FAST_LIB");
                env_path != nullptr && env_path[0] != '\0') {
         // Explicit env override fails closed rather than silently searching fallback paths.
         loaded = try_load_candidate(
             env_path, new_handle, new_api, new_pde_api, new_has_pde,
-            new_vec_api, new_has_vec, last_error_);
+            new_vec_api, new_has_vec, new_traj_api, new_has_traj, last_error_);
     } else {
         char origin_buf[1024]{};
+        char wheel_buf[1024]{};
         const bool has_origin = build_origin_path(origin_buf);
-        const std::array<const char *, 2> candidates{
+        const bool has_wheel = build_origin_wheel_path(wheel_buf);
+        const std::array<const char *, 3> candidates{
             has_origin ? origin_buf : nullptr,
+            has_wheel ? wheel_buf : nullptr,
             "libmosaic_cuda_fast.so"};
         for (const char *candidate : candidates) {
             if (candidate == nullptr) continue;
             if (try_load_candidate(
                     candidate, new_handle, new_api, new_pde_api, new_has_pde,
-                    new_vec_api, new_has_vec, last_error_)) {
+                    new_vec_api, new_has_vec, new_traj_api, new_has_traj, last_error_)) {
                 loaded = true;
                 break;
             }
@@ -603,8 +656,10 @@ CompanionTier CompanionLoader::load_if_beneficial(
     api_ = new_api;
     pde_api_ = new_pde_api;
     vector_api_ = new_vec_api;
+    traj_api_ = new_traj_api;
     has_pde_api_ = new_has_pde;
     has_vector_api_ = new_has_vec;
+    has_traj_api_ = new_has_traj;
     loaded_tier_ = CompanionTier::FastCuda;
     return loaded_tier_;
 }

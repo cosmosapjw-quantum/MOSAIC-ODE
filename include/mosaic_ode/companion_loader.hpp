@@ -8,6 +8,7 @@
 
 #ifdef __cplusplus
 #include "mosaic_ode/pde_cuda_kernels.hpp"
+#include "mosaic_ode/trajectory_cuda_kernels.hpp"
 #include "mosaic_ode/vector_modules_cuda.hpp"
 #include "mosaic_ode/work_model.hpp"
 #include <cmath>
@@ -134,6 +135,9 @@ public:
     [[nodiscard]] const mosaic_fast_cuda_vector_api_v1 *vector_api() const noexcept {
         return (is_loaded() && has_vector_api_) ? &vector_api_ : nullptr;
     }
+    [[nodiscard]] const mosaic_fast_cuda_traj_api_v1 *traj_api() const noexcept {
+        return (is_loaded() && has_traj_api_) ? &traj_api_ : nullptr;
+    }
     [[nodiscard]] const char *last_error() const noexcept { return last_error_; }
 
 private:
@@ -141,8 +145,10 @@ private:
     mosaic_fast_cuda_api_v1 api_{};
     mosaic_fast_cuda_pde_api_v1 pde_api_{};
     mosaic_fast_cuda_vector_api_v1 vector_api_{};
+    mosaic_fast_cuda_traj_api_v1 traj_api_{};
     bool has_pde_api_{false};
     bool has_vector_api_{false};
+    bool has_traj_api_{false};
     CompanionTier loaded_tier_{CompanionTier::CpuOnly};
     char last_error_[256]{};
 };

@@ -1,0 +1,46 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "node_id": "M10P-N02",
+  "base_commit": "a9214efce9d4c91c109e1b3604c89b3a4dcdc6db",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "c9_verdict": "APPROVED",
+  "c9_reviewer": "d13ae1a9-fcc2-4447-a812-b6d4d326e492",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "lib_sha256": "8cb0241f6d56857d92732b712f1439315fef1796f0ab41471364ce9c77fc7673",
+  "test_binary_sha256": "ff98a9c678cba215308a55d37f9932f005f1a9dca1f19fa657fb4c26bafcb8ec",
+  "produced_ports": [
+    {
+      "port": "device_resident_rodas5p_trajectory_cuda",
+      "status": "Verified",
+      "header": "include/mosaic_ode/trajectory_cuda_kernels.hpp",
+      "consumers": [
+        "M10P-N04"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N02/REPORT_KO.md"
+    },
+    {
+      "port": "device_resident_2d_erk54_trajectory_cuda",
+      "status": "Verified",
+      "header": "include/mosaic_ode/trajectory_cuda_kernels.hpp",
+      "consumers": [
+        "M10P-N03",
+        "M10P-N06"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N02/REPORT_KO.md"
+    }
+  ],
+  "acceptance_summary": {
+    "M10P-N02-A1": "PASS Brusselator 1D RODAS5P PCR n<=16384 h2d=1/d2h=1/launches=1, diff<=6.897e-13, bwd<=4.202e-13, real-LTE fault-injection fallback cpu_rej=6 diff<=3.186e-08",
+    "M10P-N02-A2": "PASS Gray-Scott/Allen-Cahn 2D DOPRI5/TSIT5 dim<=65536 h2d=1/d2h=1/launches=1, 70/70 exact M10P-N01 dense weights, diff<=6.040e-14, warm speedups up to 5.17x/4.36x/9.77x/18.32x",
+    "M10P-N02-A3": "PASS strict C11 header, strictly 4 symbols in libmosaic_cuda_fast.so, 0 libtorch/0 libnvrtc, reserved[8] zeroed for M10P-N04, native ../mosaic_ode/ wheel discovery",
+    "M10P-N02-A4": "PASS compute-sanitizer memcheck/racecheck/synccheck/initcheck all 0 errors/hazards (RC=0), smem WAR race fixed, ASan/UBSan 9/9"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "afb4c2a7e7d86db5d152372ba72cbf5169532337a4888d4823e7da4ad23f8c32",
+    "REPORT_KO.md": "d01a14b509ce47b6a63fbb6f9854fc19305ae6e0099de5ee672e5d319a6bcf44",
+    "asan_ubsan.log": "14dab46fa2d5cca12369f24cbc286d889c8e7096380cb37ee5821653bc185718",
+    "compute_sanitizer.log": "7f731c439f229c80caf3aed120aa711561fb4c4a8f489ccaa80a23311519ae24",
+    "parity.log": "e5f77606a89d1080ab6db622afce58796bc1d080feaf08e4295af3d14497223b"
+  }
+}

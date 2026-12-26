@@ -1,0 +1,51 @@
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+[  6%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/cowork/integrated_driver.cpp.o
+[  6%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/cowork/companion_loader.cpp.o
+[ 10%] Linking CXX static library libweaveode_core.a
+[ 37%] Built target weaveode_core
+[ 44%] Linking CXX executable weaveode_rodas5p_persistent_session_test
+[ 44%] Linking CXX executable weaveode_c_api_smoke
+[ 48%] Linking CXX executable weaveode_capabilities_units_test
+[ 51%] Linking CXX executable weaveode_c_api_v2_smoke
+[ 55%] Linking CXX executable weaveode_dense_events_autoswitch_test
+[ 58%] Linking CXX executable weaveode_candidate_bundle_smoke
+[ 65%] Building CXX object CMakeFiles/weaveode_companion_loader_test.dir/tests/cpp/test_companion_loader.cpp.o
+[ 65%] Linking CXX executable weaveode_poly_cpu_backbone_test
+[ 68%] Building CXX object CMakeFiles/mosaic_native_factorial_driver.dir/benchmarks/native_factorial_driver.cpp.o
+[ 72%] Built target weaveode_rodas5p_persistent_session_test
+[ 75%] Built target weaveode_capabilities_units_test
+[ 79%] Built target weaveode_candidate_bundle_smoke
+[ 82%] Built target weaveode_dense_events_autoswitch_test
+[ 86%] Built target weaveode_c_api_smoke
+[ 89%] Built target weaveode_poly_cpu_backbone_test
+[ 93%] Built target weaveode_c_api_v2_smoke
+[ 96%] Linking CXX executable mosaic_native_factorial_driver
+[100%] Linking CXX executable weaveode_companion_loader_test
+[100%] Built target mosaic_native_factorial_driver
+[100%] Built target weaveode_companion_loader_test
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+    Start 1: c_api_smoke
+1/9 Test #1: c_api_smoke ......................   Passed    0.02 sec
+    Start 2: candidate_bundle_smoke
+2/9 Test #2: candidate_bundle_smoke ...........   Passed    0.02 sec
+    Start 3: c_api_v2_smoke
+3/9 Test #3: c_api_v2_smoke ...................   Passed    0.01 sec
+    Start 4: capabilities_and_units
+4/9 Test #4: capabilities_and_units ...........   Passed    0.01 sec
+    Start 5: poly_cpu_backbone
+5/9 Test #5: poly_cpu_backbone ................   Passed    0.20 sec
+    Start 6: rodas5p_persistent_session
+6/9 Test #6: rodas5p_persistent_session .......   Passed    0.18 sec
+    Start 7: dense_events_autoswitch
+7/9 Test #7: dense_events_autoswitch ..........   Passed    0.37 sec
+    Start 8: companion_loader
+8/9 Test #8: companion_loader .................   Passed    0.02 sec
+    Start 9: native_factorial_driver_base
+9/9 Test #9: native_factorial_driver_base .....   Passed    0.23 sec
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =   1.06 sec
