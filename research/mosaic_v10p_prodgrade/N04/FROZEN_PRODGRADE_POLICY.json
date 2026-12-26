@@ -1,0 +1,369 @@
+{
+  "arm_a_routes": {
+    "0:1e-04": {
+      "accepted_steps": 107,
+      "atol": 1e-06,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0000160218599363,
+        1.0000111060062835
+      ],
+      "disagreement": [
+        4.5013145923249874e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "linear_factorizations": 108,
+      "median_s": 0.014487065,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 863,
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001
+    },
+    "0:1e-06": {
+      "accepted_steps": 136,
+      "atol": 1e-08,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0006345405240868,
+        1.000659664619271
+      ],
+      "disagreement": [
+        4.5013145923249874e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "linear_factorizations": 139,
+      "median_s": 0.0146015,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 1109,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06
+    },
+    "0:1e-08": {
+      "accepted_steps": 381,
+      "atol": 1.0000000000000001e-11,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0777613177682486,
+        1.0676247293381889
+      ],
+      "disagreement": [
+        4.5013145923249874e-11,
+        8.9917391393827e-11
+      ],
+      "errors": [
+        1.2027390491133735e-09,
+        2.7492224200070436e-09
+      ],
+      "linear_factorizations": 382,
+      "median_s": 0.044693569,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 3055,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09
+    },
+    "1:1e-04": {
+      "accepted_steps": 107,
+      "atol": 1e-06,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0000159671409141,
+        1.0000110706669327
+      ],
+      "disagreement": [
+        4.483793648381965e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "linear_factorizations": 108,
+      "median_s": 0.059910239,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 863,
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001
+    },
+    "1:1e-06": {
+      "accepted_steps": 136,
+      "atol": 1e-08,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0006330638272014,
+        1.0006593548191065
+      ],
+      "disagreement": [
+        4.483793648381965e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        1.416986003447322e-07,
+        2.720263312904936e-07
+      ],
+      "linear_factorizations": 139,
+      "median_s": 0.052923146,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 1109,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06
+    },
+    "1:1e-08": {
+      "accepted_steps": 381,
+      "atol": 1.0000000000000001e-11,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0774660912951068,
+        1.067448046282823
+      ],
+      "disagreement": [
+        4.483793648381965e-11,
+        8.96513801953233e-11
+      ],
+      "errors": [
+        1.202452467802034e-09,
+        2.74803468812384e-09
+      ],
+      "linear_factorizations": 382,
+      "median_s": 0.121919248,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 3055,
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09
+    },
+    "2:1e-04": {
+      "accepted_steps": 13,
+      "atol": 1e-06,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0000009244137684,
+        1.00000088170255
+      ],
+      "disagreement": [
+        2.1901720481702433e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        4.738512417620855e-05,
+        6.347732655147027e-05
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.001198331,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 85,
+      "route": "DOPRI5_DENSE",
+      "rtol": 0.0001
+    },
+    "2:1e-06": {
+      "accepted_steps": 32,
+      "atol": 9.999999999999999e-10,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0008244337209278,
+        1.000458144783546
+      ],
+      "disagreement": [
+        2.1901720481702433e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        5.3153451111874776e-08,
+        1.221904488855071e-07
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.002122555,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 205,
+      "route": "TSIT5_DENSE",
+      "rtol": 1e-07
+    },
+    "2:1e-08": {
+      "accepted_steps": 49,
+      "atol": 1e-10,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.015949448746699,
+        1.0134689010542164
+      ],
+      "disagreement": [
+        2.1901720481702433e-11,
+        2.7984048005228115e-11
+      ],
+      "errors": [
+        2.768293878547409e-09,
+        4.183341325125926e-09
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.002916993,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 295,
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-08
+    },
+    "3:1e-04": {
+      "accepted_steps": 22,
+      "atol": 1.0000000000000001e-07,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0000007316030173,
+        1.0000004149801514
+      ],
+      "disagreement": [
+        2.5600817373991194e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        6.99855690597731e-06,
+        1.722368715483357e-05
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.00653481,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 157,
+      "route": "TSIT5_DENSE",
+      "rtol": 1e-05
+    },
+    "3:1e-06": {
+      "accepted_steps": 29,
+      "atol": 1e-08,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0000535841477722,
+        1.0000312329366035
+      ],
+      "disagreement": [
+        2.5600817373991194e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        9.555625810030505e-08,
+        2.2884810765946587e-07
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.003878628,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 175,
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-06
+    },
+    "3:1e-08": {
+      "accepted_steps": 64,
+      "atol": 1e-10,
+      "cal_matching_ok": true,
+      "cal_matching_ratios": [
+        1.0079731229472828,
+        1.0052209144557342
+      ],
+      "disagreement": [
+        2.5600817373991194e-12,
+        3.573743409909933e-12
+      ],
+      "errors": [
+        6.447379972984591e-10,
+        1.3725842645399196e-09
+      ],
+      "linear_factorizations": 0,
+      "median_s": 0.014137976,
+      "outputs": 101,
+      "repeats_ok": 3,
+      "rhs_evals": 385,
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-08
+    }
+  },
+  "arm_b_policy": {
+    "decision_basis": {
+      "best_active_gpu_arm_active_median_s": 0.223028242,
+      "best_active_gpu_arm_at_n512": "BA",
+      "best_gpu_arm_at_n512": "BA",
+      "best_gpu_arm_median_s": 0.531424087,
+      "brusselator_512_base_median_s": 0.194923374,
+      "gpu_beats_0p8_cpu_at_n512": false,
+      "note": "Chains M10P-N01 strict half-grid calibration policy_sha256 with cal-only device-resident WorkModelColdGate thresholds prior to M10P-N06. No confirmation references were accessed during calibration.",
+      "te_active_interaction_ci95": [
+        -0.1576848104181685,
+        1.6412444021213917
+      ],
+      "wm_active_interaction_ci95": [
+        -0.3222831547419105,
+        0.9514697697567843
+      ]
+    },
+    "default_flags_cold_cpu_fallback": "B",
+    "device_resident_cold_gate": {
+      "cal_bdf_atol": 1e-08,
+      "cal_bdf_rtol": 1.0000000000000002e-06,
+      "cal_bdf_rtol_scale": 0.01,
+      "cal_cpu_median_ns": {
+        "allen_cahn_1024_1e4": 6534810.0,
+        "brusselator_1024_1e4": 59910239.0,
+        "brusselator_256_1e4": 14487065.0,
+        "gray_scott_512_1e4": 1198331.0
+      },
+      "cal_reference_sha256": {
+        "cal-0-BDF": "96a0eb5915737b63656c69169f7ed5a24f9792d851561beb8a19f7afb08ea08a",
+        "cal-0-Radau": "1126ca79e809e010e6259f1b997437e3f0446dd5f54a8fd654e55aea17b2ffa3",
+        "cal-1-BDF": "51bfb1f17d687046f037691a0378d20172cc1ba5b69b33afd70e1ceaa7aeb633",
+        "cal-1-Radau": "d63ff3e756ad21dc327f5412a69f48289d25e2fbaa20d744244d2e2aef98e73f"
+      },
+      "calibrated_atol_case0_1e4": 1e-06,
+      "calibrated_rtol_case0_1e4": 0.0001,
+      "closed_loop_defaults": {
+        "bdf_atol": 1e-08,
+        "bdf_rtol": 1.0000000000000002e-06,
+        "bdf_rtol_scale": 0.01,
+        "gmres_m": 20,
+        "newton_tol_wrms": 0.05,
+        "rescue_trigger_wrms": 50.0,
+        "smw_max_rank": 4
+      },
+      "lazy_dlopen_only_when_admitted": true,
+      "max_admissible_cold_init_ns_for_gpu_at_cal_1024": 47928191.2,
+      "max_admissible_cold_init_ns_for_gpu_at_cal_256": 11589652.0,
+      "measured_l3_companion_cold_init_ns_median": 221303110.0,
+      "min_dim_cheap_rhs": 9,
+      "prefer_libtorch": false,
+      "speed_margin_factor": 0.8
+    },
+    "enabled_module_flags_when_cpu_wins": "B",
+    "enabled_module_flags_when_gpu_admitted": "BA",
+    "fallback_to_cpu_baseline": true,
+    "mode": "device_resident_work_model_cold_gate_auto"
+  },
+  "confirmation_references_accessed_during_calibration": false,
+  "frozen_prior_to_node": "M10P-N06",
+  "keep_modules_no_premature_deletion": [
+    "B",
+    "W",
+    "E",
+    "T",
+    "H",
+    "M",
+    "G",
+    "A"
+  ],
+  "node_id": "M10P-N04",
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "schema_version": 2,
+  "upstream_calibration_policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c",
+  "upstream_interaction_ledger_sha256": "a2da23b4162b35a8d69009036614410a3ebd1a2a4a608ee9fec32390e88c3a4c"
+}

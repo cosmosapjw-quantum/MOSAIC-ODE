@@ -436,8 +436,11 @@ int main(int argc, char **argv) try {
                     static_cast<const void *>(loader.traj_api()),
                     static_cast<unsigned long long>(lw.cuda_sync_ns));
 
-        // Verify reserved[8] is strictly zero-initialized for downstream M10P-N04 use.
-        for (int r = 0; r < 8; ++r) {
+        // Verify M10P-N04 replaced slots 0..2 with JFNK hooks and kept reserved[0..4] strictly zeroed.
+        CHECK(tapi->jfnk_workspace_create != nullptr);
+        CHECK(tapi->jfnk_workspace_destroy != nullptr);
+        CHECK(tapi->jfnk_bdf_solve_host != nullptr);
+        for (int r = 0; r < 5; ++r) {
             CHECK(tapi->reserved[r] == nullptr);
         }
 

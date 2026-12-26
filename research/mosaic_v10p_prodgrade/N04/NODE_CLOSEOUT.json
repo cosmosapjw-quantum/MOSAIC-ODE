@@ -1,0 +1,56 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "node_id": "M10P-N04",
+  "base_commit": "14d12d2d9e5bd547ed4524595d1a488254255b27",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "c9_verdict": "PASS_WITH_MINOR_NOTES",
+  "c9_reviewer": "868b60f8-62b7-4f3c-8554-13a305bf96bd",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "upstream_calibration_policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c",
+  "lib_cuda_fast_sha256": "16c0269b1801e2fd8677b1d1974ef8b97bcfecc59266a951df35b71e47587b39",
+  "jfnk_test_binary_sha256": "cba32f28093d56468a3468227f6c2977964c17868d3c051f397f719b0797e0a0",
+  "driver_binary_sha256": "b878610af49f2c5dd23f092c0e61877de2cd1f1d8c406ead1ac376d6d1b5c032",
+  "produced_ports": [
+    {
+      "port": "closed_loop_gpu_jfnk_driver",
+      "status": "Verified",
+      "header": "include/mosaic_ode/integrated_driver.hpp",
+      "consumers": [
+        "M10P-N05"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N04/REPORT_KO.md"
+    },
+    {
+      "port": "closed_loop_l3_interaction_ledger",
+      "status": "Verified",
+      "header": "research/mosaic_v10p_prodgrade/N04/FROZEN_PRODGRADE_POLICY.json",
+      "consumers": [
+        "M10P-N06"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N04/INTERACTION_LEDGER_CLOSED_LOOP.json"
+    }
+  ],
+  "acceptance_summary": {
+    "M10P-N04-A1": "PASS genuine closed-loop B,W,E,T,H,M,G,A coupling (BW N -49.6%, K/JVP -69.2%; BGETHMW/BAGETHMW K -68.0%/-68.7%), 0 false acceptances; HIGH-1 legacy steady-state homotopy_continue 0% acceptance disclosed",
+    "M10P-N04-A2": "PASS 80 fresh uncached OS procs (16 arms x 5), unavailable={}, total_false_acceptances=0, all_repeats_matched_tau=true, shared_host honestly labeled",
+    "M10P-N04-A3": "PASS raw/active PCG64 10k bootstrap CIs + deterministic work reductions; EH/BM honest negative findings disclosed; tests/test_v10r_factorial.py passes untouched",
+    "M10P-N04-A4": "PASS FROZEN_PRODGRADE_POLICY.json chains M10P-N01 policy_sha256, 4-symbol ABI intact (sizeof==128), ASan/UBSan 10/10, compute-sanitizer jfnk 3/3 + full BAGETHMW memcheck/synccheck + bounded BAGETHMW racecheck 0 hazards (MEDIUM-1 closed)"
+  },
+  "disclosed_c9_notes": [
+    "HIGH-1",
+    "MEDIUM-2",
+    "MEDIUM-3",
+    "LOW-1..8"
+  ],
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "c30433f95f2ccef4d98703a9986c4fad49511989cadec7d14fac7d968a7d1ead",
+    "FROZEN_PRODGRADE_POLICY.json": "b3bfb9cfdd39a63d77bc26718d856ec135b878bdc6864ac9357586f6625c0514",
+    "INTERACTION_LEDGER_CLOSED_LOOP.json": "a2da23b4162b35a8d69009036614410a3ebd1a2a4a608ee9fec32390e88c3a4c",
+    "REPORT_KO.md": "4e20805e0b0c2eff1731b8eae2d616608346d75197ca762fbb2ad8e33ec1b206",
+    "asan_ubsan.log": "543659f64e76dd666c1979598f0089aa563d65b141ed094a8ef26229fbc60783",
+    "compute_sanitizer.log": "86eef2e84cd9582a1b27592690f963ea7d841dc5d1da1c2124919191007a828e",
+    "raw_factorial_closed_loop.jsonl": "1a8ec6209103d639d67c77bde7fcfdfd9d72d7b4b99d41d3615a88ccf4cbb1eb"
+  }
+}

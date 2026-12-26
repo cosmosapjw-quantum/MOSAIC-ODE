@@ -35,6 +35,11 @@ enum class DiscreteResidualKind : std::uint8_t {
     ExplicitRkOutputCheck = 2,
 };
 
+enum class CouplingMode : std::uint8_t {
+    ShadowSidecarVerified = 0,
+    ClosedLoopSolverCoupled = 1,
+};
+
 struct ResidualVerificationResult {
     bool accepted{false};
     bool false_acceptance_blocked{false};
@@ -95,6 +100,23 @@ struct ModuleExecutionStats {
     std::uint64_t aux_proposals_rejected{0};
     std::uint64_t unsupported_module_fallbacks{0};
     std::uint64_t bdf1_candidates_verified{0};
+    // M10P-N04 closed-loop BDF1/BDF2 Newton-GMRES/JFNK telemetry.
+    std::uint64_t window_warmstarts_used{0};
+    std::uint64_t adapter_precond_applies{0};
+    std::uint64_t adapter_smw_fallbacks{0};
+    std::uint64_t eess_rescues_attempted{0};
+    std::uint64_t eess_seeds_accepted{0};
+    std::uint64_t topo_pruned_seeds{0};
+    std::uint64_t homotopy_step_calls{0};
+    std::uint64_t homotopy_seeds_accepted{0};
+    std::uint64_t probe_routing_decisions{0};
+    std::uint64_t jfnk_gpu_solves{0};
+    std::uint64_t jfnk_cpu_solves{0};
+    std::uint64_t jfnk_gpu_fallbacks{0};
+    std::uint64_t bdf1_steps{0};
+    std::uint64_t bdf2_steps{0};
+    std::uint64_t rescue_newton_iterations{0};
+    std::uint64_t rescue_krylov_iterations{0};
 };
 
 struct MosaicSolveConfig {
@@ -112,6 +134,10 @@ struct MosaicSolveConfig {
     double cold_init_ns_estimate{2.0e7};
     mosaic_derivative_policy derivative_policy{MOSAIC_DERIV_PROVIDED_ONLY};
     const char *explicit_companion_path{nullptr};
+    CouplingMode coupling_mode{CouplingMode::ShadowSidecarVerified};
+    double rescue_trigger_wrms{0.0};
+    int32_t gmres_m{0};
+    int32_t smw_max_rank{0};
 };
 
 struct MosaicSolveResult {
@@ -121,6 +147,7 @@ struct MosaicSolveResult {
     bool companion_loaded{false};
     std::string flags_requested;
     std::string canonical_flags;
+    std::string coupling_mode{"shadow_sidecar_verified"};
     std::string route;
     std::string model_name;
     std::string error_message;

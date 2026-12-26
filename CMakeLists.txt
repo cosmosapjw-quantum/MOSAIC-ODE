@@ -138,6 +138,7 @@ if(WEAVEODE_ENABLE_CUDA)
     cuda/vector_topology_homotopy.cu
     cuda/vector_online_graph.cu
     cuda/device_trajectory_kernels.cu
+    cuda/closed_loop_jfnk.cu
     cuda/fast_companion_api.cu)
   target_include_directories(mosaic_cuda_fast PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(mosaic_cuda_fast PRIVATE weaveode_core CUDA::cudart)
@@ -153,6 +154,7 @@ if(WEAVEODE_ENABLE_CUDA)
     cuda/vector_topology_homotopy.cu
     cuda/vector_online_graph.cu
     cuda/device_trajectory_kernels.cu
+    cuda/closed_loop_jfnk.cu
     PROPERTIES COMPILE_OPTIONS "--fmad=false")
   set_target_properties(mosaic_cuda_fast PROPERTIES
     CUDA_STANDARD 20
@@ -205,6 +207,16 @@ if(WEAVEODE_ENABLE_CUDA)
   endif()
   add_test(NAME device_trajectory_kernels COMMAND weaveode_device_trajectory_kernels)
   set_tests_properties(device_trajectory_kernels PROPERTIES
+    ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+
+  add_executable(weaveode_closed_loop_jfnk tests/cuda/test_closed_loop_jfnk.cpp)
+  target_link_libraries(weaveode_closed_loop_jfnk PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+  target_include_directories(weaveode_closed_loop_jfnk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  if(WEAVEODE_ENABLE_WARNINGS)
+    target_compile_options(weaveode_closed_loop_jfnk PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME closed_loop_jfnk COMMAND weaveode_closed_loop_jfnk)
+  set_tests_properties(closed_loop_jfnk PROPERTIES
     ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
 endif()
 

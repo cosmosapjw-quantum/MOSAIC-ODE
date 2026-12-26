@@ -1,0 +1,63 @@
+# M10P-N04 ASan/UBSan + Release CTest
+utc_start=2026-12-26T07:10:55Z
+asan_driver_sha256=915aaab6f127c2746513938ab29e443d4abd391854fe3cc9032c390816f8b371
+=== build-verify ctest ===
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify
+      Start  1: c_api_smoke
+ 1/10 Test  #1: c_api_smoke ......................   Passed    0.00 sec
+      Start  2: candidate_bundle_smoke
+ 2/10 Test  #2: candidate_bundle_smoke ...........   Passed    0.00 sec
+      Start  3: c_api_v2_smoke
+ 3/10 Test  #3: c_api_v2_smoke ...................   Passed    0.00 sec
+      Start  4: capabilities_and_units
+ 4/10 Test  #4: capabilities_and_units ...........   Passed    0.00 sec
+      Start  5: poly_cpu_backbone
+ 5/10 Test  #5: poly_cpu_backbone ................   Passed    0.01 sec
+      Start  6: rodas5p_persistent_session
+ 6/10 Test  #6: rodas5p_persistent_session .......   Passed    0.01 sec
+      Start  7: dense_events_autoswitch
+ 7/10 Test  #7: dense_events_autoswitch ..........   Passed    0.02 sec
+      Start  8: companion_loader
+ 8/10 Test  #8: companion_loader .................   Passed    0.00 sec
+      Start  9: nvrtc_fast_ode
+ 9/10 Test  #9: nvrtc_fast_ode ...................   Passed    0.00 sec
+      Start 10: native_factorial_driver_base
+10/10 Test #10: native_factorial_driver_base .....   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   0.10 sec
+release_ctest_rc=0
+=== build-verify/asan ctest ===
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+      Start  1: c_api_smoke
+ 1/10 Test  #1: c_api_smoke ......................   Passed    0.01 sec
+      Start  2: candidate_bundle_smoke
+ 2/10 Test  #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+      Start  3: c_api_v2_smoke
+ 3/10 Test  #3: c_api_v2_smoke ...................   Passed    0.01 sec
+      Start  4: capabilities_and_units
+ 4/10 Test  #4: capabilities_and_units ...........   Passed    0.02 sec
+      Start  5: poly_cpu_backbone
+ 5/10 Test  #5: poly_cpu_backbone ................   Passed    0.20 sec
+      Start  6: rodas5p_persistent_session
+ 6/10 Test  #6: rodas5p_persistent_session .......   Passed    0.18 sec
+      Start  7: dense_events_autoswitch
+ 7/10 Test  #7: dense_events_autoswitch ..........   Passed    0.36 sec
+      Start  8: companion_loader
+ 8/10 Test  #8: companion_loader .................   Passed    0.02 sec
+      Start  9: nvrtc_fast_ode
+ 9/10 Test  #9: nvrtc_fast_ode ...................   Passed    0.04 sec
+      Start 10: native_factorial_driver_base
+10/10 Test #10: native_factorial_driver_base .....   Passed    0.25 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   1.11 sec
+asan_ctest_rc=0
+=== build-verify/asan closed-loop B ===
+{"success":true,"status":0,"error_message":"","flags":"B","canonical_flags":"B","coupling_mode":"closed_loop_solver_coupled","model":"brusselator","route":"BDF2_JFNK_CLOSED_LOOP","dim":512,"outputs":101,"tau":0.0001,"rtol":1e-06,"atol":1e-08,"seconds":3.538971633,"gpu_used":false,"companion_loaded":false,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":0,"workspace_create_ns":0,"step_solve_ns":3380149580,"window_ns":0,"eess_ns":0,"topology_ns":0,"homotopy_ns":0,"adapter_ns":0,"graph_epoch_ns":0,"shadow_probe_ns":0,"residual_verify_ns":85639763,"teardown_ns":16672},"counters":{"rhs_evals":3424,"jvp_evals":14017,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":860,"linear_factorizations":0,"linear_solves":0,"krylov_iterations":14017,"newton_iterations":1703,"accepted_steps":858,"rejected_steps":2,"shadow_probes_discarded":0,"topology_evals":0,"eess_candidate_evals":0,"homotopy_step_evals":0,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"online_update_accepted":0,"online_update_rolled_back":0,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":0,"window_converged":0,"window_verified":0,"eess_calls":0,"eess_stencil_calls":0,"eess_commits":0,"eess_rollbacks":0,"topo_calls":0,"topo_total_candidates":0,"topo_pruned_candidates":0,"homotopy_calls":0,"homotopy_converged":0,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":0,"adapter_rollbacks":0,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":0,"graph_epoch_used":0,"graph_epoch_host_launches":0,"graph_epoch_proxy_accepted":0,"graph_epoch_proxy_rejected":0,"graph_epoch_proxy_residual_evals":0,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":0,"probe_completed":0,"probe_discarded":0,"last_probe_regime":0,"last_probe_nonnormality":0,"residual_verifications":860,"aux_proposals_rejected":0,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":0,"window_warmstarts_used":0,"adapter_precond_applies":0,"adapter_smw_fallbacks":0,"eess_rescues_attempted":0,"eess_seeds_accepted":0,"topo_pruned_seeds":0,"homotopy_step_calls":0,"homotopy_seeds_accepted":0,"probe_routing_decisions":0,"jfnk_gpu_solves":0,"jfnk_cpu_solves":860,"jfnk_gpu_fallbacks":0,"bdf1_steps":1,"bdf2_steps":857,"rescue_newton_iterations":0,"rescue_krylov_iterations":0}}
+asan_closed_loop_b_rc=0
+utc_end=2026-12-26T07:11:00Z

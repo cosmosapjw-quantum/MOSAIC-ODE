@@ -426,9 +426,11 @@ struct OwnedCompanionHandles {
     void *pde_ws{nullptr};
     void *vec_ws{nullptr};
     void *probe_ws{nullptr};
+    void *jfnk_ws{nullptr};
     bool pde_active{false};
     bool vec_active{false};
     bool probe_active{false};
+    bool jfnk_active{false};
 
     void destroy(ComponentTimingsNs &timing, mosaic_work_counters &work) noexcept {
         const auto t0 = SteadyClock::now();
@@ -437,6 +439,12 @@ struct OwnedCompanionHandles {
             loader.api()->probe_destroy(probe_ws, &work);
             probe_ws = nullptr;
             probe_active = false;
+        }
+        if (jfnk_ws != nullptr && loader.traj_api() != nullptr &&
+            loader.traj_api()->jfnk_workspace_destroy != nullptr) {
+            loader.traj_api()->jfnk_workspace_destroy(jfnk_ws, &work);
+            jfnk_ws = nullptr;
+            jfnk_active = false;
         }
         if (vec_ws != nullptr && loader.vector_api() != nullptr) {
             loader.vector_api()->vector_workspace_destroy(vec_ws, &work);
@@ -458,6 +466,686 @@ struct OwnedCompanionHandles {
         destroy(dummy_t, dummy_w);
     }
 };
+
+// ============================================================================
+// M10P-N04 Closed-Loop Adaptive BDF1/BDF2 Matrix-Free Newton-FGMRES/JFNK (CPU)
+// Mirrors cuda/closed_loop_jfnk.cu verbatim (FP64 residual, FP32 SMW factors,
+// FP64 capacitance guard & deterministic rollback to D0^-1).
+// ============================================================================
+namespace {
+
+constexpr double kJfnkEpsF32 = 5.9604644775390625e-8;
+
+bool cpu_invert_cap_4x4(
+    int r,
+    const double C_in[4][4],
+    double C_inv[4][4],
+    double &out_det,
+    double &out_min_piv,
+    double &out_frob_c,
+    double &out_kappa_f) noexcept {
+    double A[4][8]{};
+    double frob2 = 0.0;
+    for (int i = 0; i < r; ++i) {
+        for (int j = 0; j < r; ++j) {
+            if (!std::isfinite(C_in[i][j])) return false;
+            A[i][j] = C_in[i][j];
+            A[i][r + j] = (i == j) ? 1.0 : 0.0;
+            frob2 += C_in[i][j] * C_in[i][j];
+        }
+    }
+    out_frob_c = std::sqrt(frob2);
+    double det = 1.0;
+    double min_piv = 1.0e300;
+    for (int i = 0; i < r; ++i) {
+        int piv = i;
+        double pabs = std::fabs(A[i][i]);
+        for (int k = i + 1; k < r; ++k) {
+            if (std::fabs(A[k][i]) > pabs) {
+                pabs = std::fabs(A[k][i]);
+                piv = k;
+            }
+        }
+        if (!std::isfinite(pabs) || pabs <= 0.0) {
+            out_det = 0.0;
+            out_min_piv = 0.0;
+            out_kappa_f = std::numeric_limits<double>::infinity();
+            return false;
+        }
+        min_piv = std::min(min_piv, pabs);
+        if (piv != i) {
+            det = -det;
+            for (int j = 0; j < 2 * r; ++j) std::swap(A[i][j], A[piv][j]);
+        }
+        det *= A[i][i];
+        const double inv_p = 1.0 / A[i][i];
+        for (int j = 0; j < 2 * r; ++j) A[i][j] *= inv_p;
+        for (int k = 0; k < r; ++k) {
+            if (k == i) continue;
+            const double f = A[k][i];
+            for (int j = 0; j < 2 * r; ++j) A[k][j] -= f * A[i][j];
+        }
+    }
+    double inv_frob2 = 0.0;
+    for (int i = 0; i < r; ++i) {
+        for (int j = 0; j < r; ++j) {
+            if (!std::isfinite(A[i][r + j])) return false;
+            C_inv[i][j] = A[i][r + j];
+            inv_frob2 += C_inv[i][j] * C_inv[i][j];
+        }
+    }
+    out_det = det;
+    out_min_piv = min_piv;
+    out_kappa_f = out_frob_c * std::sqrt(inv_frob2);
+    return std::isfinite(out_det) && std::isfinite(out_kappa_f);
+}
+
+struct CpuSmwAdapter {
+    std::size_t dim{0};
+    int max_rank{4};
+    int active_rank{0};
+    int slot_cursor{0};
+    double last_gamma_ref{0.0};
+    std::vector<float> u_comm;
+    std::vector<float> v_comm;
+    std::vector<float> u_cand;
+    std::vector<float> v_cand;
+
+    void init(std::size_t n, int r_max) {
+        dim = n;
+        max_rank = std::max(1, std::min(r_max, 4));
+        active_rank = 0;
+        slot_cursor = 0;
+        last_gamma_ref = 0.0;
+        u_comm.assign(dim * static_cast<std::size_t>(max_rank), 0.0f);
+        v_comm.assign(dim * static_cast<std::size_t>(max_rank), 0.0f);
+        u_cand.assign(dim * static_cast<std::size_t>(max_rank), 0.0f);
+        v_cand.assign(dim * static_cast<std::size_t>(max_rank), 0.0f);
+    }
+
+    void maybe_reset_for_gamma(double eff_gamma) noexcept {
+        if (last_gamma_ref > 0.0 &&
+            std::fabs(eff_gamma - last_gamma_ref) > 0.35 * last_gamma_ref) {
+            active_rank = 0;
+            slot_cursor = 0;
+            last_gamma_ref = eff_gamma;
+        } else if (last_gamma_ref <= 0.0) {
+            last_gamma_ref = eff_gamma;
+        }
+    }
+
+    bool validate_and_factor(
+        int r,
+        double norm_cap,
+        double min_piv_tol,
+        const double *d0,
+        const std::vector<float> &u,
+        const std::vector<float> &v,
+        double C_inv[4][4]) const noexcept {
+        if (r <= 0) return false;
+        for (int j = 0; j < r; ++j) {
+            double u2 = 0.0, v2 = 0.0;
+            for (std::size_t i = 0; i < dim; ++i) {
+                const double uf = static_cast<double>(u[static_cast<std::size_t>(j) * dim + i]);
+                const double vf = static_cast<double>(v[static_cast<std::size_t>(j) * dim + i]);
+                if (!std::isfinite(uf) || !std::isfinite(vf)) return false;
+                u2 += uf * uf;
+                v2 += vf * vf;
+            }
+            if (!std::isfinite(u2) || !std::isfinite(v2) ||
+                std::sqrt(u2) > norm_cap || std::sqrt(v2) > norm_cap) {
+                return false;
+            }
+        }
+        double C[4][4]{};
+        double vu_frob2 = 0.0;
+        for (int p = 0; p < r; ++p) {
+            for (int q = 0; q < r; ++q) {
+                double dot = 0.0;
+                for (std::size_t i = 0; i < dim; ++i) {
+                    const double vp = static_cast<double>(v[static_cast<std::size_t>(p) * dim + i]);
+                    const double uq = static_cast<double>(u[static_cast<std::size_t>(q) * dim + i]);
+                    dot += (vp * uq) / d0[i];
+                }
+                C[p][q] = ((p == q) ? 1.0 : 0.0) + dot;
+                vu_frob2 += dot * dot;
+            }
+        }
+        double det = 0.0, min_piv = 0.0, frob_c = 0.0, kappa_f = 0.0;
+        if (!cpu_invert_cap_4x4(r, C, C_inv, det, min_piv, frob_c, kappa_f)) return false;
+        const double min_det = std::pow(min_piv_tol, static_cast<double>(r));
+        const double fp32_amp = kappa_f * (1.0 + std::sqrt(vu_frob2)) * kJfnkEpsF32;
+        return min_piv >= min_piv_tol * std::max(1.0, frob_c) &&
+               std::fabs(det) >= min_det &&
+               kappa_f <= (1.0 / min_piv_tol) &&
+               std::isfinite(fp32_amp) && fp32_amp <= 1.0e-2;
+    }
+
+    bool try_update(
+        double norm_cap,
+        double min_piv_tol,
+        double eta,
+        const double *d0,
+        const double *s_vec,
+        const double *y_sec) noexcept {
+        if (!std::isfinite(eta) || eta <= 0.0 || eta > 1.0) return false;
+        double ssq = 0.0, sy = 0.0, ysq = 0.0;
+        for (std::size_t i = 0; i < dim; ++i) {
+            if (!std::isfinite(s_vec[i]) || !std::isfinite(y_sec[i]) ||
+                !std::isfinite(d0[i]) || !(d0[i] > 0.0)) {
+                return false;
+            }
+            ssq += s_vec[i] * s_vec[i];
+            sy += s_vec[i] * y_sec[i];
+            ysq += y_sec[i] * y_sec[i];
+        }
+        const double s_norm = std::sqrt(ssq);
+        if (!std::isfinite(s_norm) || s_norm <= 1.0e-12 || !std::isfinite(sy) || !(sy > 0.0) ||
+            !std::isfinite(ysq)) {
+            return false;
+        }
+        u_cand = u_comm;
+        v_cand = v_comm;
+        if (max_rank < 2) return false;
+        const int n_pairs = max_rank / 2;
+        const int pair_slot = (active_rank + 2 <= max_rank) ? active_rank : ((slot_cursor % n_pairs) * 2);
+        const int new_rank = (active_rank + 2 <= max_rank) ? (active_rank + 2) : max_rank;
+        const bool replacing = (active_rank + 2 > max_rank);
+
+        double vt_s[4]{};
+        for (int j = 0; j < active_rank; ++j) {
+            double dp = 0.0;
+            for (std::size_t i = 0; i < dim; ++i) {
+                dp += static_cast<double>(v_comm[static_cast<std::size_t>(j) * dim + i]) * s_vec[i];
+            }
+            vt_s[j] = dp;
+        }
+        double sms = 0.0;
+        for (std::size_t i = 0; i < dim; ++i) {
+            double ms = d0[i] * s_vec[i];
+            for (int j = 0; j < active_rank; ++j) {
+                if (replacing && (j == pair_slot || j == pair_slot + 1)) continue;
+                ms += static_cast<double>(u_comm[static_cast<std::size_t>(j) * dim + i]) * vt_s[j];
+            }
+            sms += s_vec[i] * ms;
+        }
+        if (!std::isfinite(sms) || !(sms > 1.0e-12) ||
+            !(sy > 1.0e-12) || sy < 1.0e-4 * s_norm * std::sqrt(ysq)) {
+            return false;
+        }
+        const double inv_sqrt_sy = 1.0 / std::sqrt(sy);
+        const double inv_sqrt_sms = 1.0 / std::sqrt(sms);
+        for (std::size_t i = 0; i < dim; ++i) {
+            double ms = d0[i] * s_vec[i];
+            for (int j = 0; j < active_rank; ++j) {
+                if (replacing && (j == pair_slot || j == pair_slot + 1)) continue;
+                ms += static_cast<double>(u_comm[static_cast<std::size_t>(j) * dim + i]) * vt_s[j];
+            }
+            const double a = y_sec[i] * inv_sqrt_sy;
+            const double b = ms * inv_sqrt_sms;
+            u_cand[static_cast<std::size_t>(pair_slot) * dim + i] = static_cast<float>(a);
+            v_cand[static_cast<std::size_t>(pair_slot) * dim + i] = static_cast<float>(a);
+            u_cand[static_cast<std::size_t>(pair_slot + 1) * dim + i] = static_cast<float>(-b);
+            v_cand[static_cast<std::size_t>(pair_slot + 1) * dim + i] = static_cast<float>(b);
+        }
+
+        double C_new_inv[4][4]{};
+        if (!validate_and_factor(new_rank, norm_cap, min_piv_tol, d0, u_cand, v_cand, C_new_inv)) {
+            return false;
+        }
+        double C_old_inv[4][4]{};
+        if (active_rank > 0 &&
+            !validate_and_factor(active_rank, norm_cap, min_piv_tol, d0, u_comm, v_comm, C_old_inv)) {
+            return false;
+        }
+        auto residual_norm = [&](int r, const std::vector<float> &u, const std::vector<float> &v,
+                                 const double C_inv[4][4]) -> double {
+            double vy[4]{}, alpha[4]{};
+            for (int p = 0; p < r; ++p) {
+                double dp = 0.0;
+                for (std::size_t i = 0; i < dim; ++i) {
+                    dp += (static_cast<double>(v[static_cast<std::size_t>(p) * dim + i]) * y_sec[i]) / d0[i];
+                }
+                vy[p] = dp;
+            }
+            for (int p = 0; p < r; ++p) {
+                double a = 0.0;
+                for (int q = 0; q < r; ++q) a += C_inv[p][q] * vy[q];
+                alpha[p] = a;
+            }
+            double sq = 0.0;
+            for (std::size_t i = 0; i < dim; ++i) {
+                double ua = 0.0;
+                for (int p = 0; p < r; ++p) {
+                    ua += static_cast<double>(u[static_cast<std::size_t>(p) * dim + i]) * alpha[p];
+                }
+                const double diff = (y_sec[i] - ua) / d0[i] - s_vec[i];
+                sq += diff * diff;
+            }
+            return std::sqrt(sq);
+        };
+        const double r_old = residual_norm(active_rank, u_comm, v_comm, C_old_inv);
+        const double r_new = residual_norm(new_rank, u_cand, v_cand, C_new_inv);
+        if (!std::isfinite(r_old) || !std::isfinite(r_new) ||
+            !(r_new < r_old || r_new <= 1.0e-14 * s_norm)) {
+            return false;
+        }
+        u_comm.swap(u_cand);
+        v_comm.swap(v_cand);
+        active_rank = new_rank;
+        slot_cursor = (pair_slot / 2 + 1) % (max_rank / 2);
+        return true;
+    }
+
+    bool apply(
+        int r,
+        const double C_inv[4][4],
+        const double *d0,
+        const double *v_in,
+        double *w_out) const noexcept {
+        double vy[4]{}, alpha[4]{};
+        for (int p = 0; p < r; ++p) {
+            double dp = 0.0;
+            for (std::size_t i = 0; i < dim; ++i) {
+                dp += (static_cast<double>(v_comm[static_cast<std::size_t>(p) * dim + i]) * v_in[i]) / d0[i];
+            }
+            vy[p] = dp;
+        }
+        for (int p = 0; p < r; ++p) {
+            double a = 0.0;
+            for (int q = 0; q < r; ++q) a += C_inv[p][q] * vy[q];
+            alpha[p] = a;
+        }
+        for (std::size_t i = 0; i < dim; ++i) {
+            double ua = 0.0;
+            for (int p = 0; p < r; ++p) {
+                ua += static_cast<double>(u_comm[static_cast<std::size_t>(p) * dim + i]) * alpha[p];
+            }
+            const double wi = (v_in[i] - ua) / d0[i];
+            if (!std::isfinite(wi)) return false;
+            w_out[i] = wi;
+        }
+        return true;
+    }
+};
+
+void brusselator_jvp_w_cpu(
+    const BrusselatorCtx &c,
+    double eff_gamma,
+    const double *y,
+    const double *w,
+    double *q) noexcept {
+    const std::size_t nb = c.N;
+    const double dx = 1.0 / static_cast<double>(nb + 1u);
+    const double coeff = c.alpha / (dx * dx);
+    for (std::size_t i = 0; i < nb; ++i) {
+        const double u = y[2u * i];
+        const double v = y[2u * i + 1u];
+        const double wu = w[2u * i];
+        const double wv = w[2u * i + 1u];
+        const double wul = (i == 0u) ? 0.0 : w[2u * (i - 1u)];
+        const double wur = (i + 1u == nb) ? 0.0 : w[2u * (i + 1u)];
+        const double wvl = (i == 0u) ? 0.0 : w[2u * (i - 1u) + 1u];
+        const double wvr = (i + 1u == nb) ? 0.0 : w[2u * (i + 1u) + 1u];
+        const double ju = (2.0 * u * v - (c.B + 1.0)) * wu + (u * u) * wv +
+                          coeff * (wul - 2.0 * wu + wur);
+        const double jv = (c.B - 2.0 * u * v) * wu - (u * u) * wv +
+                          coeff * (wvl - 2.0 * wv + wvr);
+        q[2u * i] = wu - eff_gamma * ju;
+        q[2u * i + 1u] = wv - eff_gamma * jv;
+    }
+}
+
+void brusselator_build_d0_cpu(
+    const BrusselatorCtx &c,
+    double eff_gamma,
+    const double *y,
+    double *d0) noexcept {
+    const std::size_t nb = c.N;
+    const double dx = 1.0 / static_cast<double>(nb + 1u);
+    const double coeff = c.alpha / (dx * dx);
+    for (std::size_t i = 0; i < nb; ++i) {
+        const double u = y[2u * i];
+        const double v = y[2u * i + 1u];
+        d0[2u * i] = std::max(1.0e-6, 1.0 - eff_gamma * (2.0 * u * v - (c.B + 1.0) - 2.0 * coeff));
+        d0[2u * i + 1u] = std::max(1.0e-6, 1.0 - eff_gamma * (-u * u - 2.0 * coeff));
+    }
+}
+
+double compute_bdf_res_metrics_cpu(
+    std::size_t n,
+    double eff_gamma,
+    double rtol,
+    double atol,
+    const double *y,
+    const double *psi,
+    const double *f,
+    double *res_out,
+    double &out_l2,
+    bool &out_ok) noexcept {
+    long double sq_wrms = 0.0L;
+    long double sq_l2 = 0.0L;
+    out_ok = true;
+    for (std::size_t i = 0; i < n; ++i) {
+        const double ri = (y[i] - psi[i]) - eff_gamma * f[i];
+        if (res_out != nullptr) res_out[i] = ri;
+        const double sc = atol + rtol * std::max(std::fabs(psi[i]), std::fabs(y[i]));
+        if (!std::isfinite(y[i]) || !std::isfinite(f[i]) || !std::isfinite(ri) ||
+            !std::isfinite(sc) || !(sc > 0.0)) {
+            out_ok = false;
+            out_l2 = std::numeric_limits<double>::infinity();
+            return std::numeric_limits<double>::infinity();
+        }
+        const long double q = static_cast<long double>(ri) / static_cast<long double>(sc);
+        sq_wrms += q * q;
+        sq_l2 += static_cast<long double>(ri) * static_cast<long double>(ri);
+    }
+    const double wrms = std::sqrt(static_cast<double>(sq_wrms / static_cast<long double>(n)));
+    out_l2 = std::sqrt(static_cast<double>(sq_l2));
+    if (!std::isfinite(wrms) || !std::isfinite(out_l2)) out_ok = false;
+    return wrms;
+}
+
+struct CpuJfnkScratch {
+    std::vector<double> y_cur, y_trial, f_cur, res_cur, res_trial, s_sec, y_sec, z_vec, w_tmp, q_tmp;
+    std::vector<double> v_basis, w_basis;
+
+    void resize(std::size_t n, std::size_t max_k) {
+        y_cur.resize(n);
+        y_trial.resize(n);
+        f_cur.resize(n);
+        res_cur.resize(n);
+        res_trial.resize(n);
+        s_sec.resize(n);
+        y_sec.resize(n);
+        z_vec.resize(n);
+        w_tmp.resize(n);
+        q_tmp.resize(n);
+        v_basis.resize((max_k + 1u) * n);
+        w_basis.resize(max_k * n);
+    }
+};
+
+mosaic_status cpu_jfnk_bdf_solve(
+    const BrusselatorCtx &bctx,
+    const mosaic_jfnk_bdf_config &cfg,
+    const double *psi,
+    const double *y_init,
+    const double *d0,
+    CpuSmwAdapter *smw_opt,
+    CpuJfnkScratch &scr,
+    double *y_out,
+    double *f_out_opt,
+    mosaic_jfnk_bdf_stats &st,
+    mosaic_work_counters &work) noexcept {
+    st = mosaic_jfnk_bdf_stats{};
+    const std::size_t n = cfg.dim;
+    const double eff_gamma = cfg.gamma_s * cfg.lambda_scale;
+    const bool allow_smw =
+        smw_opt != nullptr &&
+        cfg.precond_kind == MOSAIC_JFNK_PRECOND_SMW_RANKR &&
+        (cfg.flags & MOSAIC_JFNK_FLAG_ALLOW_SMW) != 0u &&
+        cfg.smw_max_rank > 0;
+    if (allow_smw) smw_opt->maybe_reset_for_gamma(eff_gamma);
+
+    std::memcpy(scr.y_cur.data(), y_init, n * sizeof(double));
+    brusselator_rhs_cb(const_cast<BrusselatorCtx *>(&bctx), 0.0, scr.y_cur.data(), n, scr.f_cur.data());
+    st.rhs_evals += 1u;
+    double r_l2 = 0.0;
+    bool r_ok = true;
+    double r_wrms = compute_bdf_res_metrics_cpu(
+        n, eff_gamma, cfg.rtol, cfg.atol, scr.y_cur.data(), psi, scr.f_cur.data(),
+        scr.res_cur.data(), r_l2, r_ok);
+    st.initial_res_wrms = r_wrms;
+
+    bool smw_disabled = false;
+    double H[MOSAIC_JFNK_MAX_KRYLOV + 1u][MOSAIC_JFNK_MAX_KRYLOV]{};
+    double cs[MOSAIC_JFNK_MAX_KRYLOV]{};
+    double sn[MOSAIC_JFNK_MAX_KRYLOV]{};
+    double g[MOSAIC_JFNK_MAX_KRYLOV + 1u]{};
+    double csol[MOSAIC_JFNK_MAX_KRYLOV]{};
+    double C_inv[4][4]{};
+
+    if (!r_ok) {
+        st.status = MOSAIC_NUMERICAL_FAILURE;
+    } else if (r_wrms <= cfg.newton_tol_wrms) {
+        st.converged = 1;
+        st.status = MOSAIC_OK;
+    } else {
+        for (int niter = 0; niter < cfg.max_newton_iters; ++niter) {
+            st.newton_iters += 1u;
+            bool retry_no_smw = false;
+            do {
+                retry_no_smw = false;
+                bool smw_used = false;
+                bool use_smw = allow_smw && !smw_disabled && smw_opt->active_rank > 0;
+                if (use_smw && !smw_opt->validate_and_factor(
+                                   smw_opt->active_rank, cfg.smw_factor_norm_cap,
+                                   cfg.smw_min_pivot_tol, d0, smw_opt->u_comm, smw_opt->v_comm,
+                                   C_inv)) {
+                    use_smw = false;
+                    smw_disabled = true;
+                    smw_opt->active_rank = 0;
+                    st.adapter_rollbacks += 1u;
+                    st.smw_fallbacks += 1u;
+                    st.adapter_abstains += 1u;
+                }
+
+                const double eta_ew = std::max(
+                    cfg.gmres_forcing_min,
+                    std::min(cfg.gmres_forcing_max, 0.25 * cfg.newton_tol_wrms / std::max(r_wrms, 1.0e-15)));
+                const double lin_tol = eta_ew * r_l2;
+                std::fill_n(scr.z_vec.data(), n, 0.0);
+                double lin_res = r_l2;
+                bool smw_fault = false;
+
+                for (int restart = 0; restart <= cfg.max_gmres_restarts && lin_res > lin_tol; ++restart) {
+                    double beta = 0.0;
+                    if (restart == 0) {
+                        for (std::size_t i = 0; i < n; ++i) scr.v_basis[i] = -scr.res_cur[i] / r_l2;
+                        beta = r_l2;
+                    } else {
+                        brusselator_jvp_w_cpu(bctx, eff_gamma, scr.y_cur.data(), scr.z_vec.data(), scr.q_tmp.data());
+                        st.jvp_evals += 1u;
+                        double rsq = 0.0;
+                        bool rok = true;
+                        for (std::size_t i = 0; i < n; ++i) {
+                            const double rv = -scr.res_cur[i] - scr.q_tmp[i];
+                            scr.w_tmp[i] = rv;
+                            if (!std::isfinite(rv)) rok = false;
+                            rsq += rv * rv;
+                        }
+                        beta = std::sqrt(rsq);
+                        if (!rok || !std::isfinite(beta)) {
+                            lin_res = std::numeric_limits<double>::infinity();
+                            break;
+                        }
+                        if (beta <= lin_tol) {
+                            lin_res = beta;
+                            break;
+                        }
+                        for (std::size_t i = 0; i < n; ++i) scr.v_basis[i] = scr.w_tmp[i] / beta;
+                    }
+                    g[0] = beta;
+                    for (int k = 1; k <= cfg.gmres_m; ++k) g[k] = 0.0;
+
+                    int k_done = 0;
+                    for (int j = 0; j < cfg.gmres_m; ++j) {
+                        st.krylov_iters += 1u;
+                        const double *vj = scr.v_basis.data() + static_cast<std::size_t>(j) * n;
+                        double *wj = scr.w_basis.data() + static_cast<std::size_t>(j) * n;
+                        if (use_smw) {
+                            if (!smw_opt->apply(smw_opt->active_rank, C_inv, d0, vj, wj)) {
+                                smw_fault = true;
+                                break;
+                            }
+                            st.adapter_precond_applies += 1u;
+                            smw_used = true;
+                        } else {
+                            for (std::size_t i = 0; i < n; ++i) wj[i] = vj[i] / d0[i];
+                        }
+                        brusselator_jvp_w_cpu(bctx, eff_gamma, scr.y_cur.data(), wj, scr.q_tmp.data());
+                        st.jvp_evals += 1u;
+                        for (int ri = 0; ri <= cfg.gmres_m; ++ri) H[ri][j] = 0.0;
+                        for (int pass = 0; pass < 2; ++pass) {
+                            for (int ib = 0; ib <= j; ++ib) {
+                                const double *vi = scr.v_basis.data() + static_cast<std::size_t>(ib) * n;
+                                double dp = 0.0;
+                                for (std::size_t i = 0; i < n; ++i) dp += vi[i] * scr.q_tmp[i];
+                                H[ib][j] += dp;
+                                for (std::size_t i = 0; i < n; ++i) scr.q_tmp[i] -= dp * vi[i];
+                            }
+                        }
+                        double nsq = 0.0;
+                        bool qok = true;
+                        for (std::size_t i = 0; i < n; ++i) {
+                            if (!std::isfinite(scr.q_tmp[i])) qok = false;
+                            nsq += scr.q_tmp[i] * scr.q_tmp[i];
+                        }
+                        const double h_next = std::sqrt(nsq);
+                        if (!qok || !std::isfinite(h_next)) {
+                            if (use_smw) smw_fault = true;
+                            break;
+                        }
+                        H[j + 1][j] = h_next;
+                        if (h_next > 1.0e-15) {
+                            double *vn = scr.v_basis.data() + static_cast<std::size_t>(j + 1) * n;
+                            const double inv_h = 1.0 / h_next;
+                            for (std::size_t i = 0; i < n; ++i) vn[i] = scr.q_tmp[i] * inv_h;
+                        }
+                        for (int ib = 0; ib < j; ++ib) {
+                            const double h0 = H[ib][j], h1 = H[ib + 1][j];
+                            H[ib][j] = cs[ib] * h0 + sn[ib] * h1;
+                            H[ib + 1][j] = -sn[ib] * h0 + cs[ib] * h1;
+                        }
+                        const double a = H[j][j], b = H[j + 1][j];
+                        const double denom = std::hypot(a, b);
+                        cs[j] = (denom > 0.0 && std::isfinite(denom)) ? (a / denom) : 1.0;
+                        sn[j] = (denom > 0.0 && std::isfinite(denom)) ? (b / denom) : 0.0;
+                        H[j][j] = cs[j] * a + sn[j] * b;
+                        H[j + 1][j] = 0.0;
+                        const double g0 = g[j];
+                        g[j] = cs[j] * g0;
+                        g[j + 1] = -sn[j] * g0;
+                        k_done = j + 1;
+                        lin_res = std::fabs(g[j + 1]);
+                        if (lin_res <= lin_tol || h_next <= 1.0e-15) break;
+                    }
+                    if (smw_fault) break;
+                    if (k_done > 0) {
+                        for (int ib = k_done - 1; ib >= 0; --ib) {
+                            double s = g[ib];
+                            for (int cb = ib + 1; cb < k_done; ++cb) s -= H[ib][cb] * csol[cb];
+                            csol[ib] = (std::fabs(H[ib][ib]) > 1.0e-24 && std::isfinite(H[ib][ib]))
+                                           ? (s / H[ib][ib])
+                                           : 0.0;
+                        }
+                        for (std::size_t i = 0; i < n; ++i) {
+                            double dz = 0.0;
+                            for (int j = 0; j < k_done; ++j) {
+                                dz += scr.w_basis[static_cast<std::size_t>(j) * n + i] * csol[j];
+                            }
+                            scr.z_vec[i] += dz;
+                        }
+                    }
+                    if (lin_res <= lin_tol) break;
+                }
+
+                if (smw_fault) {
+                    smw_disabled = true;
+                    smw_opt->active_rank = 0;
+                    st.adapter_rollbacks += 1u;
+                    st.smw_fallbacks += 1u;
+                    st.adapter_abstains += 1u;
+                    retry_no_smw = true;
+                    continue;
+                }
+
+                bool ls_ok = false;
+                double acc_lam = 0.0;
+                double t_wrms = r_wrms, t_l2 = r_l2;
+                double lam = 1.0;
+                for (int ls = 0; ls < 4; ++ls) {
+                    for (std::size_t i = 0; i < n; ++i) {
+                        scr.y_trial[i] = scr.y_cur[i] + lam * scr.z_vec[i];
+                    }
+                    brusselator_rhs_cb(const_cast<BrusselatorCtx *>(&bctx), 0.0, scr.y_trial.data(), n, scr.f_cur.data());
+                    st.rhs_evals += 1u;
+                    st.line_search_evals += 1u;
+                    bool tok = true;
+                    t_wrms = compute_bdf_res_metrics_cpu(
+                        n, eff_gamma, cfg.rtol, cfg.atol, scr.y_trial.data(), psi, scr.f_cur.data(),
+                        scr.res_trial.data(), t_l2, tok);
+                    if (tok && (t_wrms <= cfg.newton_tol_wrms || t_wrms < 0.999 * r_wrms)) {
+                        ls_ok = true;
+                        acc_lam = lam;
+                        break;
+                    }
+                    lam *= 0.5;
+                }
+                if (!ls_ok) {
+                    if (smw_used) {
+                        smw_disabled = true;
+                        smw_opt->active_rank = 0;
+                        st.adapter_rollbacks += 1u;
+                        st.smw_fallbacks += 1u;
+                        st.adapter_abstains += 1u;
+                        retry_no_smw = true;
+                        continue;
+                    }
+                    st.stagnated = 1;
+                    break;
+                }
+
+                for (std::size_t i = 0; i < n; ++i) {
+                    scr.s_sec[i] = scr.y_trial[i] - scr.y_cur[i];
+                    scr.y_cur[i] = scr.y_trial[i];
+                    scr.res_cur[i] = scr.res_trial[i];
+                }
+                r_wrms = t_wrms;
+                r_l2 = t_l2;
+
+                if (allow_smw && !smw_disabled && acc_lam >= 0.5 && niter == 0) {
+                    brusselator_jvp_w_cpu(bctx, eff_gamma, scr.y_cur.data(), scr.s_sec.data(), scr.y_sec.data());
+                    st.jvp_evals += 1u;
+                    if (smw_opt->try_update(
+                            cfg.smw_factor_norm_cap, cfg.smw_min_pivot_tol, cfg.smw_eta,
+                            d0, scr.s_sec.data(), scr.y_sec.data())) {
+                        st.adapter_updates += 1u;
+                    } else {
+                        st.adapter_rollbacks += 1u;
+                    }
+                }
+            } while (retry_no_smw);
+
+            if (st.stagnated != 0) break;
+            if (r_wrms <= cfg.newton_tol_wrms) {
+                st.converged = 1;
+                st.status = MOSAIC_OK;
+                break;
+            }
+        }
+    }
+    if (st.converged == 0) {
+        st.stagnated = 1;
+        st.status = MOSAIC_NUMERICAL_FAILURE;
+    }
+    st.final_res_wrms = r_wrms;
+    st.smw_active_rank = (smw_opt != nullptr) ? static_cast<uint64_t>(smw_opt->active_rank) : 0u;
+    std::memcpy(y_out, scr.y_cur.data(), n * sizeof(double));
+    if (f_out_opt != nullptr) std::memcpy(f_out_opt, scr.f_cur.data(), n * sizeof(double));
+
+    work.rhs_evals += st.rhs_evals;
+    work.jvp_evals += st.jvp_evals;
+    work.krylov_iterations += st.krylov_iters;
+    work.newton_iterations += st.newton_iters;
+    work.online_update_accepted += st.adapter_updates;
+    work.online_update_rolled_back += st.adapter_rollbacks;
+    work.fallbacks += st.smw_fallbacks;
+    return st.status;
+}
+
+}  // namespace
 
 void build_2d_eess_basis(
     std::size_t n,
@@ -889,7 +1577,13 @@ MosaicSolveResult solve_ivp_mosaic(
         result.dim = dim;
         result.n_outputs = config.n_outputs;
         result.model_name = builtin_case_model(config.case_id);
-        result.route = (config.case_id < 2) ? "RODAS5P_BANDED" : "DOPRI5";
+        const bool is_bruss = (config.case_id < 2);
+        const bool closed_loop = (config.coupling_mode == CouplingMode::ClosedLoopSolverCoupled) && is_bruss;
+        result.coupling_mode = closed_loop ? "closed_loop_solver_coupled"
+                                           : ((config.coupling_mode == CouplingMode::ClosedLoopSolverCoupled)
+                                                  ? "closed_loop_fallback_dopri5"
+                                                  : "shadow_sidecar_verified");
+        result.route = is_bruss ? (closed_loop ? "BDF2_JFNK_CLOSED_LOOP" : "RODAS5P_BANDED") : "DOPRI5";
 
         std::vector<double> y0;
         if (y0_override != nullptr) {
@@ -918,7 +1612,6 @@ MosaicSolveResult solve_ivp_mosaic(
         std::memcpy(result.trajectory.data(), y0.data(), dim * sizeof(double));
 
         // Build system vtable v2.
-        const bool is_bruss = (config.case_id < 2);
         if (is_bruss && config.derivative_policy == MOSAIC_DERIV_FORBIDDEN) {
             result.status = MOSAIC_PERMISSION_DENIED;
             result.error_message = "RODAS5P banded Brusselator requires derivative permission";
@@ -987,6 +1680,11 @@ MosaicSolveResult solve_ivp_mosaic(
                 const bool need_probe = (mask & MOSAIC_MOD_A) != 0u &&
                                         ch.loader.api() != nullptr &&
                                         dim <= MOSAIC_ND_SHADOW_PROBE_MAX_DIM;
+                const bool need_jfnk = closed_loop && (mask & MOSAIC_MOD_G) != 0u &&
+                                       ch.loader.traj_api() != nullptr &&
+                                       ch.loader.traj_api()->jfnk_workspace_create != nullptr &&
+                                       ch.loader.traj_api()->jfnk_bdf_solve_host != nullptr &&
+                                       dim <= MOSAIC_JFNK_MAX_DIM;
 
                 if (need_pde) {
                     if (ch.loader.pde_api()->workspace_create(
@@ -1012,6 +1710,16 @@ MosaicSolveResult solve_ivp_mosaic(
                     if (ch.loader.api()->probe_create(
                             dim, &result.counters, &ch.probe_ws) == MOSAIC_OK) {
                         ch.probe_active = true;
+                        result.gpu_used = true;
+                    } else {
+                        result.counters.fallbacks += 1u;
+                    }
+                }
+                if (need_jfnk) {
+                    if (ch.loader.traj_api()->jfnk_workspace_create(
+                            std::max<std::size_t>(dim, 512u), 32u, 4u,
+                            &result.counters, &ch.jfnk_ws) == MOSAIC_OK) {
+                        ch.jfnk_active = true;
                         result.gpu_used = true;
                     } else {
                         result.counters.fallbacks += 1u;
@@ -1201,9 +1909,658 @@ MosaicSolveResult solve_ivp_mosaic(
         };
 
         // ====================================================================
-        // Case 0/1: Brusselator 1D — Unified Adaptive RODAS5P Trajectory Loop
+        // Case 0/1: Brusselator 1D — Closed-Loop BDF1/BDF2 Newton-GMRES/JFNK
         // ====================================================================
-        if (is_bruss) {
+        if (closed_loop) {
+            const mosaic_brusselator_params bparams{bctx.alpha, bctx.A, bctx.B};
+            const double newton_tol = 0.05;
+            const int32_t base_gmres_m = (config.gmres_m > 0) ? std::min<int32_t>(config.gmres_m, 32) : 20;
+            const int32_t smw_rank = (config.smw_max_rank > 0) ? std::min<int32_t>(config.smw_max_rank, 4) : 4;
+            const double base_rescue_trigger =
+                (config.rescue_trigger_wrms > 0.0) ? config.rescue_trigger_wrms : 5.0;
+
+            int32_t active_gmres_m = base_gmres_m;
+            int32_t active_max_newton = 12;
+            double active_rescue_trigger = base_rescue_trigger;
+            double active_max_growth = 4.0;
+            std::uint64_t last_seen_probes = 0u;
+
+            std::vector<double> y_nm1 = y0;
+            std::vector<double> y_nm2 = y0;
+            std::vector<double> f_nm1(dim, 0.0);
+            std::vector<double> f_new(dim, 0.0);
+            std::vector<double> psi(dim, 0.0);
+            std::vector<double> y_start(dim, 0.0);
+            std::vector<double> y_new(dim, 0.0);
+            std::vector<double> y_half(dim, 0.0);
+            std::vector<double> d0_buf(dim, 0.0);
+            std::vector<double> lte_buf(dim, 0.0);
+            std::vector<double> res_tmp(dim, 0.0);
+            std::vector<int32_t> cand_indices;
+            cand_indices.reserve(MOSAIC_VECTOR_MAX_SAMPLES);
+
+            CpuJfnkScratch cpu_scr;
+            cpu_scr.resize(dim, 32u);
+            CpuSmwAdapter cpu_smw;
+            if (flag_m && !ch.jfnk_active) {
+                cpu_smw.init(dim, smw_rank);
+            }
+
+            result.counters.rhs_evals += 1u;
+            if (sys.rhs(sys_ctx, t0, y_nm1.data(), dim, f_nm1.data()) != MOSAIC_OK) {
+                throw std::runtime_error("initial RHS failed");
+            }
+
+            // Initialize RankROnlineAdapter on GPU when M active & G off (audits secant pairs on GPU).
+            if (flag_m && !ch.jfnk_active && ch.vec_active && ch.loader.vector_api() != nullptr) {
+                const auto tm0 = SteadyClock::now();
+                std::vector<double> d0_init(dim, 1.0);
+                brusselator_build_d0_cpu(bctx, 1.0e-3, y_nm1.data(), d0_init.data());
+                mosaic_adapter_config acfg{};
+                acfg.dim = static_cast<int32_t>(dim);
+                acfg.max_rank = smw_rank;
+                acfg.model_id = MOSAIC_ADAPTER_MODEL_BRUSSELATOR_1D;
+                acfg.factor_norm_cap = 1024.0;
+                acfg.min_pivot_tol = 1.0e-3;
+                acfg.h = 1.0e-3;
+                acfg.tol = std::max(1.0e-6, config.atol);
+                acfg.bparams = bparams;
+                if (ch.loader.vector_api()->adapter_reset(
+                        ch.vec_ws, &acfg, d0_init.data(), &result.counters) == MOSAIC_OK) {
+                    adapter_initialized = true;
+                } else {
+                    result.counters.fallbacks += 1u;
+                }
+                result.component_ns.adapter_ns += elapsed_ns(tm0);
+            }
+
+            double t = t0;
+            const double span = t_end - t0;
+            double h_nm1 = 0.0;
+            double proposed_h = std::min(span * 0.01, std::max(5.0e-4, 0.2 * std::sqrt(config.rtol)));
+            bool has_bdf2_hist = false;
+            bool prev_rejected = false;
+            bool force_rescue_next = false;
+            std::size_t next_idx = 1u;
+            std::uint64_t attempts = 0u;
+            std::uint64_t accepted_count = 0u;
+            std::uint64_t last_probe_step = 0u;
+            bool eess_reset_needed = true;
+            std::uint64_t last_rescue_step = 0u;
+            bool have_rescued_this_step = false;
+
+            auto eval_bdf_wrms = [&](const double *y_cand, double gamma_s, const double *psi_v) noexcept -> double {
+                result.counters.rhs_evals += 1u;
+                result.counters.residual_evals += 1u;
+                if (sys.rhs(sys_ctx, t, y_cand, dim, f_verify_scratch.data()) != MOSAIC_OK) {
+                    return std::numeric_limits<double>::infinity();
+                }
+                double dummy_l2 = 0.0;
+                bool ok = true;
+                const double w = compute_bdf_res_metrics_cpu(
+                    dim, gamma_s, config.rtol, config.atol, y_cand, psi_v,
+                    f_verify_scratch.data(), nullptr, dummy_l2, ok);
+                return ok ? w : std::numeric_limits<double>::infinity();
+            };
+
+            auto apply_probe_routing = [&]() noexcept {
+                if (!flag_a || result.module_stats.probe_completed <= last_seen_probes) return;
+                last_seen_probes = result.module_stats.probe_completed;
+                result.module_stats.probe_routing_decisions += 1u;
+                const int reg = result.module_stats.last_probe_regime;
+                const double nn = result.module_stats.last_probe_nonnormality;
+                if (reg == static_cast<int>(Regime::Stiff) || nn > 1.0e-2) {
+                    active_gmres_m = std::min<int32_t>(32, std::max<int32_t>(base_gmres_m, 28));
+                    active_max_newton = 14;
+                    active_rescue_trigger = 0.8 * base_rescue_trigger;
+                    active_max_growth = 3.0;
+                } else if (reg == static_cast<int>(Regime::Oscillatory)) {
+                    active_gmres_m = base_gmres_m;
+                    active_max_newton = 12;
+                    active_rescue_trigger = base_rescue_trigger;
+                    active_max_growth = 2.0;
+                } else {
+                    active_gmres_m = std::max<int32_t>(10, base_gmres_m - 6);
+                    active_max_newton = 10;
+                    active_rescue_trigger = 1.5 * base_rescue_trigger;
+                    active_max_growth = 4.0;
+                }
+            };
+
+            while (next_idx < config.n_outputs && t < t_end) {
+                if (attempts >= config.max_attempts) {
+                    result.status = MOSAIC_RESOURCE_EXHAUSTED;
+                    result.error_message = "max_attempts exhausted";
+                    break;
+                }
+                double h = std::min(proposed_h, t_end - t);
+                h = std::min(h, 0.25);
+                if (h < 1.0e-14 || !(t + h > t)) {
+                    result.status = MOSAIC_NUMERICAL_FAILURE;
+                    result.error_message = "step size underflow";
+                    break;
+                }
+
+                const bool use_bdf2 = has_bdf2_hist && (h_nm1 > 0.0);
+                double gamma_s = h;
+                double omega = 1.0;
+                if (!use_bdf2) {
+                    std::memcpy(psi.data(), y_nm1.data(), dim * sizeof(double));
+                } else {
+                    omega = h / h_nm1;
+                    const double denom = 1.0 + 2.0 * omega;
+                    const double c1 = (1.0 + omega) * (1.0 + omega) / denom;
+                    const double c2 = (omega * omega) / denom;
+                    gamma_s = (1.0 + omega) * h / denom;
+                    for (std::size_t i = 0; i < dim; ++i) {
+                        psi[i] = c1 * y_nm1[i] - c2 * y_nm2[i];
+                    }
+                }
+
+                // --- Module A: Async R^n NdShadowProbe driving live routing/budgets ---
+                if (flag_a && ch.probe_active) {
+                    poll_shadow_probe(ch.loader.api(), ch.probe_ws, probe_gen, probe_pending,
+                                      result.module_stats, result.component_ns, result.counters);
+                    apply_probe_routing();
+                    if (accepted_count == 0u || accepted_count >= last_probe_step + 6u) {
+                        maybe_submit_probe(t, y_nm1.data(), f_nm1.data(), h);
+                        last_probe_step = accepted_count;
+                    }
+                }
+
+                // --- Module G: Conditional CUDA Graph Epoch (once per trajectory, isolated proxy) ---
+                if (flag_g && !graph_epoch_done && ch.vec_active) {
+                    maybe_run_graph_epoch(t, y_nm1.data(), h);
+                }
+
+                // Base constant predictor y^(0) = y_{n-1} (strictly avoids explicit high-freq blow-up).
+                std::memcpy(y_start.data(), y_nm1.data(), dim * sizeof(double));
+                double dummy_l2 = 0.0;
+                bool r0_ok = true;
+                double r_start_wrms = compute_bdf_res_metrics_cpu(
+                    dim, gamma_s, config.rtol, config.atol, y_start.data(), psi.data(),
+                    f_nm1.data(), nullptr, dummy_l2, r0_ok);
+                if (!r0_ok) r_start_wrms = std::numeric_limits<double>::infinity();
+
+                // --- Module W: Overlapping BDF1 window solver genuinely warm-starts y^(0) ---
+                if (flag_w && ch.pde_active && ch.loader.pde_api() != nullptr) {
+                    const auto tw0 = SteadyClock::now();
+                    mosaic_pde_window_config wcfg{};
+                    wcfg.model_id = MOSAIC_PDE_MODEL_BRUSSELATOR_1D;
+                    wcfg.dim = static_cast<int32_t>(dim);
+                    wcfg.side = 0;
+                    wcfg.width = 2;
+                    wcfg.max_iters = 32;
+                    wcfg.h = 0.5 * h;
+                    wcfg.tol = std::max(1.0e-7, 0.05 * config.rtol);
+                    mosaic_pde_step_stats wstats{};
+                    const mosaic_status wrc = ch.loader.pde_api()->window_bdf1_solve_host(
+                        ch.pde_ws, &wcfg, y_nm1.data(), y_win_out.data(), &wstats, &result.counters);
+                    result.module_stats.window_calls += 1u;
+                    result.component_ns.window_ns += elapsed_ns(tw0);
+                    if (wrc == MOSAIC_OK && all_finite(y_win_out.data() + dim, dim)) {
+                        if (wstats.status == MOSAIC_OK) result.module_stats.window_converged += 1u;
+                        const auto tv0 = SteadyClock::now();
+                        const double w_res = eval_bdf_wrms(y_win_out.data() + dim, gamma_s, psi.data());
+                        result.component_ns.residual_verify_ns += elapsed_ns(tv0);
+                        result.module_stats.residual_verifications += 1u;
+                        result.module_stats.bdf1_candidates_verified += 1u;
+                        if (std::isfinite(w_res) && w_res < r_start_wrms) {
+                            std::memcpy(y_start.data(), y_win_out.data() + dim, dim * sizeof(double));
+                            r_start_wrms = w_res;
+                            result.module_stats.window_verified += 1u;
+                            result.module_stats.window_warmstarts_used += 1u;
+                        } else {
+                            result.module_stats.aux_proposals_rejected += 1u;
+                        }
+                    } else {
+                        result.counters.fallbacks += 1u;
+                    }
+                }
+
+                // --- Modules E, T, H: Closed-loop rescue on high predictor residual or stagnation ---
+                const bool need_rescue =
+                    (flag_e || flag_t || flag_h) &&
+                    (force_rescue_next || r_start_wrms > active_rescue_trigger);
+                bool eess_staged = false;
+                cand_indices.clear();
+                if (need_rescue && (!have_rescued_this_step || force_rescue_next ||
+                                    accepted_count != last_rescue_step)) {
+                    have_rescued_this_step = true;
+                    last_rescue_step = accepted_count;
+                    force_rescue_next = false;
+
+                    if ((flag_e || flag_t) && ch.vec_active && ch.loader.vector_api() != nullptr) {
+                        const auto te0 = SteadyClock::now();
+                        build_2d_eess_basis(dim, f_nm1.data(),
+                                            have_prev_delta ? prev_delta.data() : nullptr, basis_buf);
+                        const double r_xi = std::max(
+                            1.0e-5,
+                            std::min(0.05, 0.25 * h * std::max(1.0, vec_norm2(f_nm1.data(), dim))));
+                        build_eess_xi_cloud(eess_m, r_xi, xi_buf);
+
+                        mosaic_eess_config ecfg{};
+                        ecfg.dim = static_cast<int32_t>(dim);
+                        ecfg.basis_dim = 2;
+                        ecfg.n_samples = eess_m;
+                        ecfg.capacity = 16;
+                        ecfg.model_id = MOSAIC_EESS_MODEL_BRUSSELATOR_1D;
+                        ecfg.radius = flag_t ? (0.8 * r_xi) : 0.0;
+                        ecfg.h = gamma_s;
+                        ecfg.tol = 1.0;
+                        ecfg.bparams = bparams;
+
+                        mosaic_eess_schedule_summary esum{};
+                        if (!eess_initialized || eess_reset_needed) {
+                            if (ch.loader.vector_api()->eess_init_committed(
+                                    ch.vec_ws, &ecfg, y_start.data(), basis_buf.data(), xi_buf.data(),
+                                    &esum, &result.counters) == MOSAIC_OK) {
+                                eess_initialized = true;
+                                eess_reset_needed = false;
+                            } else {
+                                result.counters.fallbacks += 1u;
+                            }
+                        }
+                        if (eess_initialized) {
+                            const mosaic_status erc = ch.loader.vector_api()->eess_project_and_score(
+                                ch.vec_ws, &ecfg, y_nm1.data(), y_start.data(), basis_buf.data(),
+                                xi_buf.data(), nullptr, config.rtol, config.atol,
+                                eess_cands.data(), eess_scores.data(), &esum, &result.counters);
+                            if (flag_e) {
+                                result.module_stats.eess_calls += 1u;
+                                result.module_stats.eess_rescues_attempted += 1u;
+                            } else {
+                                result.module_stats.eess_stencil_calls += 1u;
+                            }
+                            if (erc == MOSAIC_OK && esum.valid != 0 &&
+                                esum.is_homotopy_equivalence_claim == 0) {
+                                eess_staged = true;
+                                if (flag_t) {
+                                    const auto tt0 = SteadyClock::now();
+                                    result.module_stats.topo_calls += 1u;
+                                    result.module_stats.topo_total_candidates +=
+                                        static_cast<std::uint64_t>(eess_m);
+                                    const int n_rep = std::max(1, std::min(esum.paths, eess_m));
+                                    for (int r = 0; r < n_rep; ++r) {
+                                        const int idx = esum.representatives[r];
+                                        if (idx >= 0 && idx < eess_m) cand_indices.push_back(idx);
+                                    }
+                                    if (cand_indices.empty()) cand_indices.push_back(0);
+                                    const std::uint64_t pruned =
+                                        static_cast<std::uint64_t>(eess_m - cand_indices.size());
+                                    result.module_stats.topo_pruned_candidates += pruned;
+                                    result.module_stats.topo_pruned_seeds += pruned;
+                                    result.component_ns.topology_ns += elapsed_ns(tt0);
+                                } else {
+                                    for (int k = 0; k < eess_m; ++k) cand_indices.push_back(k);
+                                }
+                            } else {
+                                result.counters.fallbacks += 1u;
+                            }
+                        }
+                        result.component_ns.eess_ns += elapsed_ns(te0);
+
+                        // Audit ONLY surviving representatives against the exact FP64 BDF residual.
+                        double best_eess_res = r_start_wrms;
+                        int32_t best_eess_idx = -1;
+                        for (int32_t cidx : cand_indices) {
+                            const double *cand_ptr =
+                                eess_cands.data() + static_cast<std::size_t>(cidx) * dim;
+                            const auto tv0 = SteadyClock::now();
+                            const double c_res = eval_bdf_wrms(cand_ptr, gamma_s, psi.data());
+                            result.component_ns.residual_verify_ns += elapsed_ns(tv0);
+                            result.module_stats.residual_verifications += 1u;
+                            result.module_stats.bdf1_candidates_verified += 1u;
+                            if (std::isfinite(c_res) && c_res < best_eess_res) {
+                                best_eess_res = c_res;
+                                best_eess_idx = cidx;
+                            } else {
+                                result.module_stats.aux_proposals_rejected += 1u;
+                            }
+                        }
+                        if (best_eess_idx >= 0) {
+                            std::memcpy(
+                                y_start.data(),
+                                eess_cands.data() + static_cast<std::size_t>(best_eess_idx) * dim,
+                                dim * sizeof(double));
+                            r_start_wrms = best_eess_res;
+                            result.module_stats.eess_seeds_accepted += 1u;
+                        }
+                    }
+
+                    if (flag_h) {
+                        const auto th0 = SteadyClock::now();
+                        bool h_seed_taken = false;
+                        // 1. Run GPU VectorMultiLaneHomotopy on surviving E/T representatives (when vector_api active).
+                        if (ch.vec_active && ch.loader.vector_api() != nullptr) {
+                            const std::size_t h_seeds =
+                                (flag_e && eess_staged && !cand_indices.empty())
+                                    ? cand_indices.size()
+                                    : 1u;
+                            for (std::size_t si = 0; si < h_seeds; ++si) {
+                                const double *seed_ptr =
+                                    (flag_e && eess_staged && si < cand_indices.size())
+                                        ? (eess_cands.data() +
+                                           static_cast<std::size_t>(cand_indices[si]) * dim)
+                                        : y_start.data();
+                                mosaic_homotopy_config hcfg{};
+                                hcfg.lane = MOSAIC_HOMOTOPY_REGULAR_NEWTON;
+                                hcfg.model_id = MOSAIC_HOMOTOPY_MODEL_BRUSSELATOR_1D;
+                                hcfg.dim = static_cast<int32_t>(dim);
+                                hcfg.max_steps = 8;
+                                hcfg.max_corrector_iters = 8;
+                                hcfg.derivative_policy = config.derivative_policy;
+                                hcfg.ds = 0.05;
+                                hcfg.lambda_start = 2.95;
+                                hcfg.lambda_target = 3.0;
+                                hcfg.tol = 1.0e-10;
+                                hcfg.bparams = bparams;
+                                mosaic_homotopy_result hres{};
+                                const mosaic_status hrc = ch.loader.vector_api()->homotopy_continue(
+                                    ch.vec_ws, &hcfg, seed_ptr, hom_out.data(), &hres, &result.counters);
+                                result.module_stats.homotopy_calls += 1u;
+                                if (hrc == MOSAIC_OK && hres.reached_target != 0 &&
+                                    hres.max_residual <= hcfg.tol && all_finite(hom_out.data(), dim)) {
+                                    result.module_stats.homotopy_converged += 1u;
+                                    const auto tv0 = SteadyClock::now();
+                                    const double h_res = eval_bdf_wrms(hom_out.data(), gamma_s, psi.data());
+                                    result.component_ns.residual_verify_ns += elapsed_ns(tv0);
+                                    result.module_stats.residual_verifications += 1u;
+                                    result.module_stats.bdf1_candidates_verified += 1u;
+                                    if (std::isfinite(h_res) && h_res < r_start_wrms) {
+                                        std::memcpy(y_start.data(), hom_out.data(), dim * sizeof(double));
+                                        r_start_wrms = h_res;
+                                        result.module_stats.homotopy_verified_bdf1 += 1u;
+                                        result.module_stats.homotopy_seeds_accepted += 1u;
+                                        h_seed_taken = true;
+                                    } else {
+                                        result.module_stats.aux_proposals_rejected += 1u;
+                                    }
+                                } else {
+                                    result.counters.fallbacks += 1u;
+                                }
+                            }
+                        }
+
+                        // 2. Classic Newton-homotopy continuation:
+                        //    H(y, s) = R_bdf(y) - (1 - s) * R_bdf(y_start) = 0 at s = 0.5
+                        //    i.e., (y - psi_hom) - gamma_s * f(y) = 0, psi_hom = psi + 0.5 * R_bdf(y_start).
+                        //    Strictly billed into counters.* AND module_stats.rescue_*!
+                        if (!h_seed_taken && r_start_wrms > active_rescue_trigger) {
+                            result.module_stats.homotopy_step_calls += 1u;
+                            result.counters.rhs_evals += 1u;
+                            (void)sys.rhs(sys_ctx, t, y_start.data(), dim, f_verify_scratch.data());
+                            std::vector<double> psi_hom(dim, 0.0);
+                            for (std::size_t i = 0; i < dim; ++i) {
+                                const double r_bdf_i = (y_start[i] - psi[i]) - gamma_s * f_verify_scratch[i];
+                                psi_hom[i] = psi[i] + 0.5 * r_bdf_i;
+                            }
+                            brusselator_build_d0_cpu(bctx, gamma_s, y_start.data(), d0_buf.data());
+                            mosaic_jfnk_bdf_config hcfg{};
+                            hcfg.dim = dim;
+                            hcfg.model_id = MOSAIC_JFNK_MODEL_BRUSSELATOR_1D;
+                            hcfg.max_newton_iters = 6;
+                            hcfg.gmres_m = active_gmres_m;
+                            hcfg.max_gmres_restarts = 1;
+                            hcfg.smw_max_rank = flag_m ? smw_rank : 0;
+                            hcfg.precond_kind = flag_m ? MOSAIC_JFNK_PRECOND_SMW_RANKR : MOSAIC_JFNK_PRECOND_DIAG;
+                            hcfg.flags = flag_m ? MOSAIC_JFNK_FLAG_ALLOW_SMW : MOSAIC_JFNK_FLAG_NONE;
+                            hcfg.gamma_s = gamma_s;
+                            hcfg.lambda_scale = 1.0;
+                            hcfg.rtol = config.rtol;
+                            hcfg.atol = config.atol;
+                            hcfg.newton_tol_wrms = std::max(0.2, 0.1 * r_start_wrms);
+                            hcfg.gmres_forcing_min = 1.0e-5;
+                            hcfg.gmres_forcing_max = 0.1;
+                            hcfg.smw_eta = 0.85;
+                            hcfg.smw_factor_norm_cap = 1024.0;
+                            hcfg.smw_min_pivot_tol = 1.0e-3;
+                            hcfg.alpha = bctx.alpha;
+                            hcfg.A = bctx.A;
+                            hcfg.B = bctx.B;
+                            mosaic_jfnk_bdf_stats hst{};
+                            mosaic_status hrc = MOSAIC_NUMERICAL_FAILURE;
+                            if (flag_g && ch.jfnk_active && ch.loader.traj_api() != nullptr) {
+                                hrc = ch.loader.traj_api()->jfnk_bdf_solve_host(
+                                    ch.jfnk_ws, &hcfg, psi_hom.data(), y_start.data(), d0_buf.data(),
+                                    nullptr, nullptr, y_half.data(), nullptr, &hst, &result.counters);
+                                result.module_stats.jfnk_gpu_solves += 1u;
+                            } else {
+                                hrc = cpu_jfnk_bdf_solve(
+                                    bctx, hcfg, psi_hom.data(), y_start.data(), d0_buf.data(),
+                                    flag_m ? &cpu_smw : nullptr, cpu_scr, y_half.data(), nullptr,
+                                    hst, result.counters);
+                                result.module_stats.jfnk_cpu_solves += 1u;
+                            }
+                            result.module_stats.rescue_newton_iterations += hst.newton_iters;
+                            result.module_stats.rescue_krylov_iterations += hst.krylov_iters;
+                            result.module_stats.adapter_precond_applies += hst.adapter_precond_applies;
+                            result.module_stats.adapter_updates += hst.adapter_updates;
+                            result.module_stats.adapter_rollbacks += hst.adapter_rollbacks;
+                            result.module_stats.adapter_abstains += hst.adapter_abstains;
+                            result.module_stats.adapter_smw_fallbacks += hst.smw_fallbacks;
+                            if (hrc == MOSAIC_OK && hst.converged != 0 && all_finite(y_half.data(), dim)) {
+                                const auto tv0 = SteadyClock::now();
+                                const double half_res = eval_bdf_wrms(y_half.data(), gamma_s, psi.data());
+                                result.component_ns.residual_verify_ns += elapsed_ns(tv0);
+                                result.module_stats.residual_verifications += 1u;
+                                result.module_stats.bdf1_candidates_verified += 1u;
+                                if (std::isfinite(half_res) && half_res < r_start_wrms) {
+                                    std::memcpy(y_start.data(), y_half.data(), dim * sizeof(double));
+                                    r_start_wrms = half_res;
+                                    result.module_stats.homotopy_seeds_accepted += 1u;
+                                } else {
+                                    result.module_stats.aux_proposals_rejected += 1u;
+                                }
+                            } else {
+                                result.module_stats.aux_proposals_rejected += 1u;
+                            }
+                        }
+                        result.component_ns.homotopy_ns += elapsed_ns(th0);
+                    }
+                }
+
+                // --- Main Newton-GMRES/JFNK Solve for R(y) = y - psi - gamma_s * f(y) = 0 ---
+                ++attempts;
+                brusselator_build_d0_cpu(bctx, gamma_s, y_start.data(), d0_buf.data());
+                mosaic_jfnk_bdf_config jcfg{};
+                jcfg.dim = dim;
+                jcfg.model_id = MOSAIC_JFNK_MODEL_BRUSSELATOR_1D;
+                jcfg.max_newton_iters = active_max_newton;
+                jcfg.gmres_m = active_gmres_m;
+                jcfg.max_gmres_restarts = 2;
+                jcfg.smw_max_rank = flag_m ? smw_rank : 0;
+                jcfg.precond_kind = flag_m ? MOSAIC_JFNK_PRECOND_SMW_RANKR : MOSAIC_JFNK_PRECOND_DIAG;
+                jcfg.flags = flag_m ? MOSAIC_JFNK_FLAG_ALLOW_SMW : MOSAIC_JFNK_FLAG_NONE;
+                jcfg.gamma_s = gamma_s;
+                jcfg.lambda_scale = 1.0;
+                jcfg.rtol = config.rtol;
+                jcfg.atol = config.atol;
+                jcfg.newton_tol_wrms = newton_tol;
+                jcfg.gmres_forcing_min = 1.0e-6;
+                jcfg.gmres_forcing_max = 0.05;
+                jcfg.smw_eta = 0.85;
+                jcfg.smw_factor_norm_cap = 1024.0;
+                jcfg.smw_min_pivot_tol = 1.0e-3;
+                jcfg.alpha = bctx.alpha;
+                jcfg.A = bctx.A;
+                jcfg.B = bctx.B;
+
+                const auto ts0 = SteadyClock::now();
+                mosaic_jfnk_bdf_stats jst{};
+                mosaic_status step_st = MOSAIC_NUMERICAL_FAILURE;
+                bool used_gpu_jfnk = false;
+                if (flag_g && ch.jfnk_active && ch.loader.traj_api() != nullptr) {
+                    step_st = ch.loader.traj_api()->jfnk_bdf_solve_host(
+                        ch.jfnk_ws, &jcfg, psi.data(), y_start.data(), d0_buf.data(),
+                        nullptr, nullptr, y_new.data(), f_new.data(), &jst, &result.counters);
+                    if (step_st == MOSAIC_OK || jst.stagnated != 0) {
+                        used_gpu_jfnk = true;
+                        result.module_stats.jfnk_gpu_solves += 1u;
+                    } else {
+                        result.module_stats.jfnk_gpu_fallbacks += 1u;
+                        result.counters.fallbacks += 1u;
+                    }
+                }
+                if (!used_gpu_jfnk) {
+                    step_st = cpu_jfnk_bdf_solve(
+                        bctx, jcfg, psi.data(), y_start.data(), d0_buf.data(),
+                        flag_m ? &cpu_smw : nullptr, cpu_scr, y_new.data(), f_new.data(),
+                        jst, result.counters);
+                    result.module_stats.jfnk_cpu_solves += 1u;
+                }
+                result.component_ns.step_solve_ns += elapsed_ns(ts0);
+                result.module_stats.adapter_precond_applies += jst.adapter_precond_applies;
+                result.module_stats.adapter_updates += jst.adapter_updates;
+                result.module_stats.adapter_rollbacks += jst.adapter_rollbacks;
+                result.module_stats.adapter_abstains += jst.adapter_abstains;
+                result.module_stats.adapter_smw_fallbacks += jst.smw_fallbacks;
+
+                // Mirror accepted secant updates into GPU RankROnlineAdapter when M is active with G off.
+                if (flag_m && !used_gpu_jfnk && adapter_initialized && ch.vec_active &&
+                    ch.loader.vector_api() != nullptr && step_st == MOSAIC_OK && jst.converged != 0) {
+                    const auto tm0 = SteadyClock::now();
+                    result.counters.rhs_evals += 1u;
+                    if (sys.rhs(sys_ctx, t + h, y_new.data(), dim, f_verify_scratch.data()) == MOSAIC_OK) {
+                        for (std::size_t i = 0; i < dim; ++i) {
+                            s_vec[i] = y_new[i] - y_start[i];
+                            y_sec_vec[i] = s_vec[i] - gamma_s * (f_verify_scratch[i] - f_nm1[i]);
+                        }
+                        mosaic_adapter_stats ustats{};
+                        (void)ch.loader.vector_api()->adapter_update_secant(
+                            ch.vec_ws, accepted_count + 1u, s_vec.data(), y_sec_vec.data(),
+                            0.5f, &ustats, &result.counters);
+                    }
+                    result.component_ns.adapter_ns += elapsed_ns(tm0);
+                }
+
+                // --- Strict Independent FP64 Original Discrete Residual & LTE Gate ---
+                bool accept_step = false;
+                double lte_wrms = std::numeric_limits<double>::infinity();
+                if (step_st == MOSAIC_OK && jst.converged != 0 && all_finite(y_new.data(), dim)) {
+                    const auto tv0 = SteadyClock::now();
+                    result.counters.rhs_evals += 1u;
+                    result.counters.residual_evals += 1u;
+                    const mosaic_status rst =
+                        sys.rhs(sys_ctx, t + h, y_new.data(), dim, f_verify_scratch.data());
+                    result.module_stats.residual_verifications += 1u;
+                    if (rst == MOSAIC_OK && all_finite(f_verify_scratch.data(), dim)) {
+                        double res_l2_chk = 0.0;
+                        bool rok = true;
+                        const double res_wrms_chk = compute_bdf_res_metrics_cpu(
+                            dim, gamma_s, config.rtol, config.atol, y_new.data(), psi.data(),
+                            f_verify_scratch.data(), res_tmp.data(), res_l2_chk, rok);
+                        if (rok && res_wrms_chk <= newton_tol) {
+                            if (!use_bdf2) {
+                                for (std::size_t i = 0; i < dim; ++i) {
+                                    const double yp = y_nm1[i] + h * f_nm1[i];
+                                    lte_buf[i] = 0.5 * (y_new[i] - yp);
+                                }
+                            } else {
+                                const double lte_c = (1.0 + omega) / (2.0 + 3.0 * omega);
+                                const double om2 = omega * omega;
+                                for (std::size_t i = 0; i < dim; ++i) {
+                                    const double yp =
+                                        y_nm1[i] + h * f_nm1[i] +
+                                        om2 * (y_nm2[i] - y_nm1[i] + h_nm1 * f_nm1[i]);
+                                    lte_buf[i] = lte_c * (y_new[i] - yp);
+                                }
+                            }
+                            bool wok = true;
+                            lte_wrms = compute_wrms_ld(
+                                lte_buf.data(), y_nm1.data(), y_new.data(), dim,
+                                config.rtol, config.atol, nullptr, wok);
+                            if (wok && std::isfinite(lte_wrms) && lte_wrms <= 1.0) {
+                                accept_step = true;
+                            }
+                        }
+                    }
+                    result.component_ns.residual_verify_ns += elapsed_ns(tv0);
+                }
+
+                // Commit or rollback EESS strictly matching solver acceptance.
+                if (eess_staged && ch.vec_active && ch.loader.vector_api() != nullptr) {
+                    const auto te0 = SteadyClock::now();
+                    mosaic_eess_schedule_summary csum{};
+                    if (ch.loader.vector_api()->eess_commit_or_rollback(
+                            ch.vec_ws, accept_step ? 1 : 0, accept_step ? lte_wrms : 2.0, 1.0,
+                            accept_step ? y_new.data() : nullptr, 1, &csum, &result.counters) ==
+                        MOSAIC_OK) {
+                        if (accept_step) result.module_stats.eess_commits += 1u;
+                        else result.module_stats.eess_rollbacks += 1u;
+                    } else {
+                        result.counters.fallbacks += 1u;
+                    }
+                    result.component_ns.eess_ns += elapsed_ns(te0);
+                }
+
+                if (accept_step) {
+                    const double t_prev = t;
+                    const double t_next = std::min(t_end, t + h);
+                    // Cubic Hermite dense output (O(h^4), zero output-grid clipping shocks).
+                    while (next_idx < config.n_outputs && result.t_grid[next_idx] <= t_next + 1.0e-15 * std::max(1.0, t_end)) {
+                        const double t_obs = result.t_grid[next_idx];
+                        const double s = std::clamp((t_obs - t_prev) / h, 0.0, 1.0);
+                        const double s2 = s * s;
+                        const double s3 = s2 * s;
+                        const double h00 = 2.0 * s3 - 3.0 * s2 + 1.0;
+                        const double h10 = s3 - 2.0 * s2 + s;
+                        const double h01 = -2.0 * s3 + 3.0 * s2;
+                        const double h11 = s3 - s2;
+                        double *dst = result.trajectory.data() + next_idx * dim;
+                        for (std::size_t i = 0; i < dim; ++i) {
+                            dst[i] = h00 * y_nm1[i] + h10 * h * f_nm1[i] +
+                                     h01 * y_new[i] + h11 * h * f_verify_scratch[i];
+                        }
+                        ++next_idx;
+                    }
+
+                    for (std::size_t i = 0; i < dim; ++i) prev_delta[i] = y_new[i] - y_nm1[i];
+                    have_prev_delta = true;
+                    y_nm2.swap(y_nm1);
+                    std::memcpy(y_nm1.data(), y_new.data(), dim * sizeof(double));
+                    std::memcpy(f_nm1.data(), f_verify_scratch.data(), dim * sizeof(double));
+                    h_nm1 = h;
+                    has_bdf2_hist = true;
+                    t = t_next;
+                    result.counters.accepted_steps += 1u;
+                    accepted_count += 1u;
+                    have_rescued_this_step = false;
+                    if (use_bdf2) result.module_stats.bdf2_steps += 1u;
+                    else result.module_stats.bdf1_steps += 1u;
+
+                    const double order_exp = use_bdf2 ? (1.0 / 3.0) : 0.5;
+                    double factor = active_max_growth;
+                    if (lte_wrms > 0.0) {
+                        factor = std::clamp(0.9 * std::pow(lte_wrms, -order_exp), 0.2, active_max_growth);
+                    }
+                    if (prev_rejected) factor = std::min(factor, 1.0);
+                    proposed_h = h * factor;
+                    prev_rejected = false;
+                } else {
+                    result.counters.rejected_steps += 1u;
+                    if ((jst.stagnated != 0 || step_st != MOSAIC_OK) &&
+                        (flag_e || flag_t || flag_h) && !have_rescued_this_step) {
+                        // Retry at same step size with E/T/H rescue forced.
+                        force_rescue_next = true;
+                        proposed_h = h;
+                    } else {
+                        const double order_exp = use_bdf2 ? (1.0 / 3.0) : 0.5;
+                        const double factor =
+                            (std::isfinite(lte_wrms) && lte_wrms > 0.0)
+                                ? std::clamp(0.9 * std::pow(lte_wrms, -order_exp), 0.2, 0.5)
+                                : 0.5;
+                        proposed_h = h * factor;
+                        have_rescued_this_step = false;
+                    }
+                    prev_rejected = true;
+                }
+            }
+
+            if (next_idx == config.n_outputs && result.status == MOSAIC_OK) {
+                result.success = true;
+            }
+        } else if (is_bruss) {
             const mosaic_brusselator_params bparams{bctx.alpha, bctx.A, bctx.B};
             CpuBandedRodas5p cpu_step(dim);
             std::vector<double> y = y0;

@@ -36,6 +36,19 @@
 #define MOSAIC_TRAJ_FALLBACK_MAX_ATTEMPTS 5
 #define MOSAIC_TRAJ_FALLBACK_MIN_STEP 6
 
+#define MOSAIC_JFNK_MAX_DIM 16384u
+#define MOSAIC_JFNK_MAX_RANK 4u
+#define MOSAIC_JFNK_MAX_KRYLOV 32u
+#define MOSAIC_JFNK_MODEL_BRUSSELATOR_1D 0
+
+#define MOSAIC_JFNK_PRECOND_DIAG 0
+#define MOSAIC_JFNK_PRECOND_SMW_RANKR 1
+
+#define MOSAIC_JFNK_FLAG_NONE 0u
+#define MOSAIC_JFNK_FLAG_RESET_SMW 1u
+#define MOSAIC_JFNK_FLAG_UPDATE_SMW 2u
+#define MOSAIC_JFNK_FLAG_ALLOW_SMW 4u
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -109,6 +122,55 @@ typedef struct mosaic_traj_stats {
     int32_t reserved;
 } mosaic_traj_stats;
 
+typedef struct mosaic_jfnk_bdf_config {
+    size_t dim;
+    int32_t model_id;
+    int32_t max_newton_iters;
+    int32_t gmres_m;
+    int32_t max_gmres_restarts;
+    int32_t smw_max_rank;
+    int32_t precond_kind;
+    uint32_t flags;
+    uint32_t reserved;
+    double gamma_s;
+    double lambda_scale;
+    double rtol;
+    double atol;
+    double newton_tol_wrms;
+    double gmres_forcing_min;
+    double gmres_forcing_max;
+    double smw_eta;
+    double smw_factor_norm_cap;
+    double smw_min_pivot_tol;
+    double alpha;
+    double A;
+    double B;
+} mosaic_jfnk_bdf_config;
+
+typedef struct mosaic_jfnk_bdf_stats {
+    double initial_res_wrms;
+    double final_res_wrms;
+    double max_abs_residual;
+    double last_cond_proxy;
+    double last_cap_det;
+    double last_cap_min_pivot;
+    uint64_t newton_iters;
+    uint64_t krylov_iters;
+    uint64_t jvp_evals;
+    uint64_t rhs_evals;
+    uint64_t line_search_evals;
+    uint64_t adapter_precond_applies;
+    uint64_t adapter_updates;
+    uint64_t adapter_rollbacks;
+    uint64_t adapter_abstains;
+    uint64_t smw_fallbacks;
+    uint64_t smw_active_rank;
+    int32_t converged;
+    int32_t stagnated;
+    mosaic_status status;
+    int32_t reserved;
+} mosaic_jfnk_bdf_stats;
+
 typedef struct mosaic_fast_cuda_traj_api_v1 {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -140,8 +202,39 @@ typedef struct mosaic_fast_cuda_traj_api_v1 {
         double *traj_out,
         mosaic_traj_stats *stats_out,
         mosaic_work_counters *work);
-    void *reserved[8];
+    mosaic_status (*jfnk_workspace_create)(
+        size_t max_dim,
+        size_t max_krylov,
+        size_t max_rank,
+        mosaic_work_counters *work,
+        void **out_handle);
+    void (*jfnk_workspace_destroy)(
+        void *handle,
+        mosaic_work_counters *work);
+    mosaic_status (*jfnk_bdf_solve_host)(
+        void *handle,
+        const mosaic_jfnk_bdf_config *cfg,
+        const double *psi_in,
+        const double *y_init_in,
+        const double *d0_in,
+        const double *secant_s_in_opt,
+        const double *secant_y_in_opt,
+        double *y_out,
+        double *f_out_opt,
+        mosaic_jfnk_bdf_stats *stats_out,
+        mosaic_work_counters *work);
+    void *reserved[5];
 } mosaic_fast_cuda_traj_api_v1;
+
+#if defined(__cplusplus)
+static_assert(
+    sizeof(mosaic_fast_cuda_traj_api_v1) == sizeof(uint32_t) * 2u + sizeof(void *) * 15u,
+    "mosaic_fast_cuda_traj_api_v1 ABI size must remain locked");
+#else
+_Static_assert(
+    sizeof(mosaic_fast_cuda_traj_api_v1) == sizeof(uint32_t) * 2u + sizeof(void *) * 15u,
+    "mosaic_fast_cuda_traj_api_v1 ABI size must remain locked");
+#endif
 
 typedef mosaic_status (*mosaic_get_fast_cuda_traj_api_v1_fn)(mosaic_fast_cuda_traj_api_v1 *out);
 

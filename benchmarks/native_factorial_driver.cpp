@@ -91,6 +91,7 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         "\"error_message\":\"%s\","
         "\"flags\":\"%s\","
         "\"canonical_flags\":\"%s\","
+        "\"coupling_mode\":\"%s\","
         "\"model\":\"%s\","
         "\"route\":\"%s\","
         "\"dim\":%zu,"
@@ -180,7 +181,23 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         "\"residual_verifications\":%llu,"
         "\"aux_proposals_rejected\":%llu,"
         "\"unsupported_module_fallbacks\":%llu,"
-        "\"bdf1_candidates_verified\":%llu"
+        "\"bdf1_candidates_verified\":%llu,"
+        "\"window_warmstarts_used\":%llu,"
+        "\"adapter_precond_applies\":%llu,"
+        "\"adapter_smw_fallbacks\":%llu,"
+        "\"eess_rescues_attempted\":%llu,"
+        "\"eess_seeds_accepted\":%llu,"
+        "\"topo_pruned_seeds\":%llu,"
+        "\"homotopy_step_calls\":%llu,"
+        "\"homotopy_seeds_accepted\":%llu,"
+        "\"probe_routing_decisions\":%llu,"
+        "\"jfnk_gpu_solves\":%llu,"
+        "\"jfnk_cpu_solves\":%llu,"
+        "\"jfnk_gpu_fallbacks\":%llu,"
+        "\"bdf1_steps\":%llu,"
+        "\"bdf2_steps\":%llu,"
+        "\"rescue_newton_iterations\":%llu,"
+        "\"rescue_krylov_iterations\":%llu"
         "}"
         "}\n",
         r.success ? "true" : "false",
@@ -188,6 +205,7 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         err_esc.c_str(),
         flags_esc.c_str(),
         cflags_esc.c_str(),
+        json_escape(r.coupling_mode).c_str(),
         model_esc.c_str(),
         route_esc.c_str(),
         r.dim,
@@ -272,7 +290,23 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         static_cast<unsigned long long>(m.residual_verifications),
         static_cast<unsigned long long>(m.aux_proposals_rejected),
         static_cast<unsigned long long>(m.unsupported_module_fallbacks),
-        static_cast<unsigned long long>(m.bdf1_candidates_verified));
+        static_cast<unsigned long long>(m.bdf1_candidates_verified),
+        static_cast<unsigned long long>(m.window_warmstarts_used),
+        static_cast<unsigned long long>(m.adapter_precond_applies),
+        static_cast<unsigned long long>(m.adapter_smw_fallbacks),
+        static_cast<unsigned long long>(m.eess_rescues_attempted),
+        static_cast<unsigned long long>(m.eess_seeds_accepted),
+        static_cast<unsigned long long>(m.topo_pruned_seeds),
+        static_cast<unsigned long long>(m.homotopy_step_calls),
+        static_cast<unsigned long long>(m.homotopy_seeds_accepted),
+        static_cast<unsigned long long>(m.probe_routing_decisions),
+        static_cast<unsigned long long>(m.jfnk_gpu_solves),
+        static_cast<unsigned long long>(m.jfnk_cpu_solves),
+        static_cast<unsigned long long>(m.jfnk_gpu_fallbacks),
+        static_cast<unsigned long long>(m.bdf1_steps),
+        static_cast<unsigned long long>(m.bdf2_steps),
+        static_cast<unsigned long long>(m.rescue_newton_iterations),
+        static_cast<unsigned long long>(m.rescue_krylov_iterations));
 }
 
 }  // namespace
@@ -280,10 +314,14 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
 int main(int argc, char **argv) {
     const char *flags = nullptr;
     const char *lib_path = nullptr;
+    const char *coupling_str = "shadow";
     int case_id = -1;
     double tau = 0.0;
     double rtol = 0.0;
     double atol = 0.0;
+    double rescue_trigger = 0.0;
+    int gmres_m = 0;
+    int smw_max_rank = 0;
     bool ic_builtin = false;
     bool no_stdout_traj = false;
     std::uint64_t max_attempts = 100000u;
@@ -301,6 +339,14 @@ int main(int argc, char **argv) {
             if (!parse_double(argv[++i], atol)) return 2;
         } else if (std::strcmp(argv[i], "--lib") == 0 && i + 1 < argc) {
             lib_path = argv[++i];
+        } else if (std::strcmp(argv[i], "--coupling") == 0 && i + 1 < argc) {
+            coupling_str = argv[++i];
+        } else if (std::strcmp(argv[i], "--rescue-trigger") == 0 && i + 1 < argc) {
+            if (!parse_double(argv[++i], rescue_trigger)) return 2;
+        } else if (std::strcmp(argv[i], "--gmres-m") == 0 && i + 1 < argc) {
+            if (!parse_int(argv[++i], gmres_m)) return 2;
+        } else if (std::strcmp(argv[i], "--smw-max-rank") == 0 && i + 1 < argc) {
+            if (!parse_int(argv[++i], smw_max_rank)) return 2;
         } else if (std::strcmp(argv[i], "--max-attempts") == 0 && i + 1 < argc) {
             if (!parse_u64(argv[++i], max_attempts)) return 2;
         } else if (std::strcmp(argv[i], "--ic-builtin") == 0) {
@@ -311,6 +357,16 @@ int main(int argc, char **argv) {
             std::fprintf(stderr, "{\"error\":\"unknown or incomplete CLI argument: %s\"}\n", argv[i]);
             return 2;
         }
+    }
+
+    mosaic_ode::CouplingMode coupling_mode = mosaic_ode::CouplingMode::ShadowSidecarVerified;
+    if (std::strcmp(coupling_str, "shadow") == 0) {
+        coupling_mode = mosaic_ode::CouplingMode::ShadowSidecarVerified;
+    } else if (std::strcmp(coupling_str, "closed-loop") == 0) {
+        coupling_mode = mosaic_ode::CouplingMode::ClosedLoopSolverCoupled;
+    } else {
+        std::fprintf(stderr, "{\"error\":\"invalid --coupling value (expected shadow or closed-loop)\"}\n");
+        return 2;
     }
 
     if (flags == nullptr || case_id < 0 || case_id > 3 || !(tau > 0.0) ||
@@ -357,6 +413,10 @@ int main(int argc, char **argv) {
     cfg.t0 = 0.0;
     cfg.t_end = mosaic_ode::builtin_case_t_end(case_id);
     cfg.explicit_companion_path = lib_path;
+    cfg.coupling_mode = coupling_mode;
+    cfg.rescue_trigger_wrms = rescue_trigger;
+    cfg.gmres_m = static_cast<int32_t>(gmres_m);
+    cfg.smw_max_rank = static_cast<int32_t>(smw_max_rank);
 
     const auto result = mosaic_ode::solve_ivp_mosaic(cfg, y0_ptr, y0_len);
     emit_json_telemetry(result, tau, rtol, atol);

@@ -569,6 +569,27 @@ mosaic_status traj_erk2d_impl(
     double *traj_out,
     mosaic_traj_stats *stats_out,
     mosaic_work_counters *work) noexcept;
+mosaic_status jfnk_workspace_create_impl(
+    std::size_t max_dim,
+    std::size_t max_krylov,
+    std::size_t max_rank,
+    mosaic_work_counters *work,
+    void **out_handle) noexcept;
+void jfnk_workspace_destroy_impl(
+    void *handle,
+    mosaic_work_counters *work) noexcept;
+mosaic_status jfnk_bdf_solve_host_impl(
+    void *handle,
+    const mosaic_jfnk_bdf_config *cfg,
+    const double *psi_in,
+    const double *y_init_in,
+    const double *d0_in,
+    const double *secant_s_in_opt,
+    const double *secant_y_in_opt,
+    double *y_out,
+    double *f_out_opt,
+    mosaic_jfnk_bdf_stats *stats_out,
+    mosaic_work_counters *work) noexcept;
 }  // namespace mosaic_ode::gpu
 
 namespace {
@@ -623,6 +644,37 @@ mosaic_status fast_cuda_traj_erk2d(
         handle, cfg, y0_in, t_schedule_in, traj_out, stats_out, work);
 }
 
+mosaic_status fast_cuda_jfnk_workspace_create(
+    size_t max_dim,
+    size_t max_krylov,
+    size_t max_rank,
+    mosaic_work_counters *work,
+    void **out_handle) {
+    return mosaic_ode::gpu::jfnk_workspace_create_impl(
+        max_dim, max_krylov, max_rank, work, out_handle);
+}
+
+void fast_cuda_jfnk_workspace_destroy(void *handle, mosaic_work_counters *work) {
+    mosaic_ode::gpu::jfnk_workspace_destroy_impl(handle, work);
+}
+
+mosaic_status fast_cuda_jfnk_bdf_solve_host(
+    void *handle,
+    const mosaic_jfnk_bdf_config *cfg,
+    const double *psi_in,
+    const double *y_init_in,
+    const double *d0_in,
+    const double *secant_s_in_opt,
+    const double *secant_y_in_opt,
+    double *y_out,
+    double *f_out_opt,
+    mosaic_jfnk_bdf_stats *stats_out,
+    mosaic_work_counters *work) {
+    return mosaic_ode::gpu::jfnk_bdf_solve_host_impl(
+        handle, cfg, psi_in, y_init_in, d0_in, secant_s_in_opt, secant_y_in_opt,
+        y_out, f_out_opt, stats_out, work);
+}
+
 }  // namespace
 
 extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
@@ -642,5 +694,8 @@ extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
     out->workspace_is_pointer_stable = &fast_cuda_traj_is_pointer_stable;
     out->rodas5p_brusselator_trajectory_host = &fast_cuda_traj_rodas5p_brusselator;
     out->erk2d_trajectory_host = &fast_cuda_traj_erk2d;
+    out->jfnk_workspace_create = &fast_cuda_jfnk_workspace_create;
+    out->jfnk_workspace_destroy = &fast_cuda_jfnk_workspace_destroy;
+    out->jfnk_bdf_solve_host = &fast_cuda_jfnk_bdf_solve_host;
     return MOSAIC_OK;
 }
