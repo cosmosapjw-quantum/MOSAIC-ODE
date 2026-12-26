@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #ifdef __cplusplus
+#include "mosaic_ode/nvrtc_fast_api.hpp"
 #include "mosaic_ode/pde_cuda_kernels.hpp"
 #include "mosaic_ode/trajectory_cuda_kernels.hpp"
 #include "mosaic_ode/vector_modules_cuda.hpp"
@@ -138,9 +139,22 @@ public:
     [[nodiscard]] const mosaic_fast_cuda_traj_api_v1 *traj_api() const noexcept {
         return (is_loaded() && has_traj_api_) ? &traj_api_ : nullptr;
     }
+    /* Optional lazy loader for zero-LibTorch 1-symbol libmosaic_nvrtc_fast.so.
+     * Single-owner synchronized like load_if_beneficial(); reset by unload().
+     * Checks MOSAIC_CUDA_NVRTC_LIB fail-closed if set, else <origin_dir>/libmosaic_nvrtc_fast.so
+     * and <origin_dir>/../mosaic_ode/libmosaic_nvrtc_fast.so. */
+    [[nodiscard]] bool load_nvrtc(
+        mosaic_work_counters &work,
+        const char *explicit_path = nullptr) noexcept;
+    [[nodiscard]] const mosaic_fast_cuda_nvrtc_api_v1 *nvrtc_api() const noexcept;
+    [[nodiscard]] const char *nvrtc_last_error() const noexcept { return nvrtc_last_error_; }
     [[nodiscard]] const char *last_error() const noexcept { return last_error_; }
 
 private:
+    bool try_lazy_load_nvrtc(
+        mosaic_work_counters *work,
+        const char *explicit_path) const noexcept;
+
     void *handle_{nullptr};
     mosaic_fast_cuda_api_v1 api_{};
     mosaic_fast_cuda_pde_api_v1 pde_api_{};
@@ -151,6 +165,12 @@ private:
     bool has_traj_api_{false};
     CompanionTier loaded_tier_{CompanionTier::CpuOnly};
     char last_error_[256]{};
+
+    mutable void *nvrtc_handle_{nullptr};
+    mutable mosaic_fast_cuda_nvrtc_api_v1 nvrtc_api_{};
+    mutable bool has_nvrtc_api_{false};
+    mutable bool nvrtc_attempted_{false};
+    mutable char nvrtc_last_error_[256]{};
 };
 
 // Pure-host deterministic double-reorthogonalized MGS probe basis builder.

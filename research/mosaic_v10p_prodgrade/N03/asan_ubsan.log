@@ -1,0 +1,168 @@
+# M10P-N03 ASan/UBSan log (Fix Round 1) utc_start=2026-12-26T06:47:49Z
+[  3%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/cowork/rhs_ast.cpp.o
+[  6%] Linking CXX static library libweaveode_core.a
+[ 37%] Built target weaveode_core
+[ 40%] Linking CXX executable weaveode_c_api_smoke
+[ 43%] Linking CXX executable weaveode_c_api_v2_smoke
+[ 46%] Linking CXX executable weaveode_candidate_bundle_smoke
+[ 50%] Linking CXX executable weaveode_rodas5p_persistent_session_test
+[ 56%] Linking CXX executable weaveode_capabilities_units_test
+[ 56%] Linking CXX executable mosaic_native_factorial_driver
+[ 59%] Linking CXX executable weaveode_poly_cpu_backbone_test
+[ 62%] Linking CXX executable weaveode_dense_events_autoswitch_test
+[ 65%] Linking CXX executable weaveode_companion_loader_test
+[ 68%] Building CXX object CMakeFiles/weaveode_nvrtc_fast_ode.dir/tests/cuda/test_nvrtc_fast_ode.cpp.o
+[ 78%] Built target weaveode_candidate_bundle_smoke
+[ 78%] Built target weaveode_capabilities_units_test
+[ 78%] Built target weaveode_c_api_smoke
+[ 81%] Built target weaveode_c_api_v2_smoke
+[ 84%] Built target weaveode_rodas5p_persistent_session_test
+[ 87%] Built target mosaic_native_factorial_driver
+[ 90%] Built target weaveode_dense_events_autoswitch_test
+[ 93%] Built target weaveode_companion_loader_test
+[ 96%] Built target weaveode_poly_cpu_backbone_test
+[100%] Linking CXX executable weaveode_nvrtc_fast_ode
+[100%] Built target weaveode_nvrtc_fast_ode
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+UpdateCTestConfiguration  from :/home/cosmosapjw/MOSAIC-ODE/build-verify/asan/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/cosmosapjw/MOSAIC-ODE/build-verify/asan/DartConfiguration.tcl
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+      Start  1: c_api_smoke
+
+1: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_c_api_smoke
+1: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+1: Test timeout computed to be: 10000000
+1: C API smoke passed
+ 1/10 Test  #1: c_api_smoke ......................   Passed    0.01 sec
+test 2
+      Start  2: candidate_bundle_smoke
+
+2: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_candidate_bundle_smoke
+2: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+2: Test timeout computed to be: 10000000
+ 2/10 Test  #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+test 3
+      Start  3: c_api_v2_smoke
+
+3: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_c_api_v2_smoke
+3: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+3: Test timeout computed to be: 10000000
+3: C11 API v2 smoke passed
+ 3/10 Test  #3: c_api_v2_smoke ...................   Passed    0.01 sec
+test 4
+      Start  4: capabilities_and_units
+
+4: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_capabilities_units_test
+4: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+4: Test timeout computed to be: 10000000
+4: test_capabilities_and_units: ALL PASSED (0 heap allocs, 0 unauthorized callbacks)
+ 4/10 Test  #4: capabilities_and_units ...........   Passed    0.01 sec
+test 5
+      Start  5: poly_cpu_backbone
+
+5: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_poly_cpu_backbone_test
+5: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+5: Test timeout computed to be: 10000000
+5: Running M10-N02 poly_cpu_backbone suite...
+5:   [N02-A1] DOPRI5 fixed-step global order = 5.2563 (errs: 1.270e-08, 2.899e-10, 7.584e-12)
+5:   [N02-A1] TSIT5 fixed-step global order = 5.4021 (errs: 4.768e-09, 9.443e-11, 2.233e-12)
+5:   [N02-A3] PersistentExplicitSession DOPRI5/TSIT5 bit-equivalence & 0-alloc PASSED
+5:   [N02-A1] LawsonDopri5 fixed-step global order = 5.2926 (errs: 4.296e-06, 9.286e-08, 2.369e-09)
+5:   [N02-A1] Magnus4 fixed-step global order = 4.0000 (errs: 1.560e-06, 9.751e-08, 6.094e-09)
+5:   [N02-A1] RODAS5P(backend=0) Kaps global order = 4.9509 (errs: 1.344e-09, 4.466e-11, 1.444e-12)
+5:   [N02-A1] RODAS5P(backend=2) Kaps global order = 4.9509 (errs: 1.344e-09, 4.466e-11, 1.444e-12)
+5:   [N02-A1] RODAS5P(backend=4) Kaps global order = 4.9513 (errs: 1.344e-09, 4.466e-11, 1.444e-12)
+5:   [N02-A1] RODAS5P(SeparableFft) periodic heat global order = 6.5979
+5:   [N02-A4] Mismatched SeparableFFT refusal, fallback & lower-tri guard PASSED
+5:   [N02-A1] Nordsieck BDF2 global order = 1.9649 (errs: 3.232e-04, 8.516e-05, 2.181e-05)
+5:   [N02-A1] Nordsieck BDF3 global order = 2.9508 (errs: 1.383e-05, 1.863e-06, 2.410e-07)
+5:   [N02-A1] Nordsieck BDF4 global order = 3.9742 (errs: 8.007e-07, 5.203e-08, 3.310e-09)
+5:   [N02-A1] Nordsieck BDF5 global order = 4.9805 (errs: 5.594e-08, 1.801e-09, 5.706e-11)
+5:   [N02-A2] Robertson [0,1e3]: RODAS5P steps=61 mass_err=1.33e-15 | BDF steps=215 mass_err=4.44e-16 diff=5.82e-07
+5:   [N02-A2] HIRES [0,321.8122]: RODAS5P steps=161 | BDF steps=263 | diff=2.25e-07
+5:   [N02-A2] Van der Pol mu=100 [0,2]: RODAS5P steps=303 err=3.42e-07 | BDF steps=600 err=5.68e-07
+5:   [N02-A2] Van der Pol mu=1000 [0,2]: RODAS5P steps=428 err=3.22e-07 | BDF steps=796 err=2.18e-06
+5:   [N02-A2] Oregonator [0,360]: RODAS5P steps=928 | BDF steps=1332 (demotions=12) | rel_diff=2.45e-05
+5:   [N02-A2] Brusselator-1D (n=64 Banded vs Dense): steps=91 | diff=0.00e+00
+5:   [WorkModelCpu] exact checked u128 Ir & overflow safety PASSED
+5: test_poly_cpu_backbone: ALL PASSED (0 hot-loop heap allocs, all N02-A1..A4 verified)
+ 5/10 Test  #5: poly_cpu_backbone ................   Passed    0.13 sec
+test 6
+      Start  6: rodas5p_persistent_session
+
+6: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_rodas5p_persistent_session_test
+6: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+6: Test timeout computed to be: 10000000
+6: Brusselator64 base_facts=417 pers_facts=139 base_rhs=3334 pers_rhs=1109 max_diff=2.913e-07
+6: RODAS5P dense_H local order=5.065 (err1=4.116e-09 err2=1.230e-10)
+6: rodas5p_persistent_session passed
+ 6/10 Test  #6: rodas5p_persistent_session .......   Passed    0.13 sec
+test 7
+      Start  7: dense_events_autoswitch
+
+7: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_dense_events_autoswitch_test
+7: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+7: Test timeout computed to be: 10000000
+7:   [N01-A1] DOPRI5 degree-4 dense max_err = 8.882e-16
+7:   [N01-A1] DOPRI5 dense global order = 4.906 (errs: 5.367e-07, 1.734e-08, 5.783e-10)
+7:   [N01-A1] DOPRI5 clipped_rhs=607 unclipped_rhs=133 unclipped_max_err=5.759e-06
+7:   [N01-A1] TSIT5 degree-4 dense max_err = 1.776e-15
+7:   [N01-A1] TSIT5 dense global order = 4.999 (errs: 2.017e-06, 6.314e-08, 1.974e-09)
+7:   [N01-A1] TSIT5 clipped_rhs=607 unclipped_rhs=91 unclipped_max_err=2.851e-05
+7:   [N01-A1] BDF1 Nordsieck dense local order = 1.980 (err1=1.894e-03 err2=4.802e-04)
+7:   [N01-A1] BDF1 Nordsieck dense global order = 1.022 (g1=2.720e-02 g2=1.339e-02)
+7:   [N01-A1] BDF2 Nordsieck dense local order = 2.976 (err1=5.486e-05 err2=6.973e-06)
+7:   [N01-A1] BDF2 Nordsieck dense global order = 2.000 (g1=1.098e-03 g2=2.746e-04)
+7:   [N01-A1] BDF3 Nordsieck dense local order = 3.967 (err1=2.338e-06 err2=1.495e-07)
+7:   [N01-A1] BDF3 Nordsieck dense global order = 3.012 (g1=5.243e-05 g2=6.500e-06)
+7:   [N01-A1] BDF4 Nordsieck dense local order = 4.956 (err1=1.178e-07 err2=3.796e-09)
+7:   [N01-A1] BDF4 Nordsieck dense global order = 4.022 (g1=2.664e-06 g2=1.640e-07)
+7:   [N01-A1] BDF5 Nordsieck dense local order = 5.942 (err1=6.522e-09 err2=1.061e-10)
+7:   [N01-A1] BDF5 Nordsieck dense global order = 5.030 (g1=1.407e-07 g2=4.308e-09)
+7:   [N01-A1] RODAS5P backend=0 last_backward_error=1.486e-16
+7:   [N01-A1] RODAS5P backend=1 last_backward_error=1.486e-16
+7:   [N01-A2] Blow-up terminal event t=1.500000000001452 (err=1.452e-12) y=2.000000000000000 (err=0.000e+00)
+7:   [N01-A3] VdP mu=100 switches=1 method=2 steps=1459 rhs=11921 err=(1.819e-06,2.236e-06) events=10
+7:   [N01-A3] VdP mu=1000 switches=1 method=2 steps=2280 rhs=18611 err=(4.645e-06,4.163e-05) events=11
+7:   [N01-A3] Piecewise stiff->nonstiff switches=2 final_method=1 err=1.673e-06
+7: dense_events_autoswitch passed
+ 7/10 Test  #7: dense_events_autoswitch ..........   Passed    0.22 sec
+test 8
+      Start  8: companion_loader
+
+8: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_companion_loader_test
+8: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+8: Test timeout computed to be: 10000000
+8: companion_loader tests PASSED
+ 8/10 Test  #8: companion_loader .................   Passed    0.02 sec
+test 9
+      Start  9: nvrtc_fast_ode
+
+9: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/weaveode_nvrtc_fast_ode
+9: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+9: Test timeout computed to be: 10000000
+9: [ast_security] rejected=86/86 (100%) cpu_dual64=PASS
+9: [cpu_fallback] missing_env_fail_closed=1 vdp_ref_diff=2.442e-15 acc=69
+9: [gpu] skipped (libmosaic_nvrtc_fast.so not present in CPU-only build)
+9: [PASS] test_nvrtc_fast_ode
+ 9/10 Test  #9: nvrtc_fast_ode ...................   Passed    0.03 sec
+test 10
+      Start 10: native_factorial_driver_base
+
+10: Test command: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan/mosaic_native_factorial_driver "--flags" "B" "--case" "0" "--tau" "1e-4" "--rtol" "1e-4" "--atol" "1e-6" "--ic-builtin" "--no-stdout-traj"
+10: Working Directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+10: Test timeout computed to be: 10000000
+10: {"success":true,"status":0,"error_message":"","flags":"B","canonical_flags":"B","model":"brusselator","route":"RODAS5P_BANDED","dim":512,"outputs":101,"tau":0.0001,"rtol":0.0001,"atol":1e-06,"seconds":0.146511409,"gpu_used":false,"companion_loaded":false,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":0,"workspace_create_ns":0,"step_solve_ns":138845341,"window_ns":0,"eess_ns":0,"topology_ns":0,"homotopy_ns":0,"adapter_ns":0,"graph_epoch_ns":0,"shadow_probe_ns":0,"residual_verify_ns":4595771,"teardown_ns":13626},"counters":{"rhs_evals":972,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":108,"linear_factorizations":108,"linear_solves":864,"krylov_iterations":0,"newton_iterations":0,"accepted_steps":107,"rejected_steps":1,"shadow_probes_discarded":0,"topology_evals":0,"eess_candidate_evals":0,"homotopy_step_evals":0,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"online_update_accepted":0,"online_update_rolled_back":0,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":0,"window_converged":0,"window_verified":0,"eess_calls":0,"eess_stencil_calls":0,"eess_commits":0,"eess_rollbacks":0,"topo_calls":0,"topo_total_candidates":0,"topo_pruned_candidates":0,"homotopy_calls":0,"homotopy_converged":0,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":0,"adapter_rollbacks":0,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":0,"graph_epoch_used":0,"graph_epoch_host_launches":0,"graph_epoch_proxy_accepted":0,"graph_epoch_proxy_rejected":0,"graph_epoch_proxy_residual_evals":0,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":0,"probe_completed":0,"probe_discarded":0,"last_probe_regime":0,"last_probe_nonnormality":0,"residual_verifications":108,"aux_proposals_rejected":0,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":0}}
+10/10 Test #10: native_factorial_driver_base .....   Passed    0.16 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   0.75 sec
+# utc_end=2026-12-26T06:47:54Z RC=0

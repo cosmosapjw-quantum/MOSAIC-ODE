@@ -4,20 +4,22 @@
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10P-N03",
+  "next_node": "M10P-N04",
   "ready_nodes": [
-    "M10P-N03",
     "M10P-N04"
   ],
   "completed_nodes": [
     "M10P-N01",
-    "M10P-N02"
+    "M10P-N02",
+    "M10P-N03"
   ],
   "available_ports": {
     "continuous_dense_events_autoswitch": "research/mosaic_v10p_prodgrade/N01/NODE_CLOSEOUT.json",
     "frozen_halfgrid_strict_calibration_v2": "research/mosaic_v10p_prodgrade/N01/CALIBRATION_POLICY_V2.json",
     "device_resident_rodas5p_trajectory_cuda": "research/mosaic_v10p_prodgrade/N02/NODE_CLOSEOUT.json",
-    "device_resident_2d_erk54_trajectory_cuda": "research/mosaic_v10p_prodgrade/N02/NODE_CLOSEOUT.json"
+    "device_resident_2d_erk54_trajectory_cuda": "research/mosaic_v10p_prodgrade/N02/NODE_CLOSEOUT.json",
+    "safe_ast_nvrtc_ode_compiler": "research/mosaic_v10p_prodgrade/N03/NODE_CLOSEOUT.json",
+    "zero_gil_custom_rhs_gpu_trajectory": "research/mosaic_v10p_prodgrade/N03/NODE_CLOSEOUT.json"
   },
   "nodes": {
     "M10P-N01": {
@@ -33,10 +35,10 @@
       "closeout": "research/mosaic_v10p_prodgrade/N02/NODE_CLOSEOUT.json"
     },
     "M10P-N03": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "achieved",
       "record_directory": "research/mosaic_v10p_prodgrade/N03",
-      "closeout": null
+      "closeout": "research/mosaic_v10p_prodgrade/N03/NODE_CLOSEOUT.json"
     },
     "M10P-N04": {
       "execution_state": "ready",

@@ -160,6 +160,68 @@ bool traj_api_valid(const mosaic_fast_cuda_traj_api_v1 &api) noexcept {
     return api.library_abi_version() == MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION;
 }
 
+bool nvrtc_api_valid(const mosaic_fast_cuda_nvrtc_api_v1 &api) noexcept {
+    if (api.abi_version != MOSAIC_FAST_CUDA_NVRTC_ABI_VERSION) return false;
+    if (api.struct_size < sizeof(mosaic_fast_cuda_nvrtc_api_v1)) return false;
+    if (api.library_abi_version == nullptr ||
+        api.program_compile == nullptr ||
+        api.program_destroy == nullptr ||
+        api.eval_rhs_host == nullptr ||
+        api.eval_jvp_host == nullptr ||
+        api.trajectory_host == nullptr) {
+        return false;
+    }
+    return api.library_abi_version() == MOSAIC_FAST_CUDA_NVRTC_ABI_VERSION;
+}
+
+bool try_load_nvrtc_candidate(
+    const char *path,
+    void *&out_handle,
+    mosaic_fast_cuda_nvrtc_api_v1 &out_api,
+    char (&err_buf)[256]) noexcept {
+    out_api = mosaic_fast_cuda_nvrtc_api_v1{};
+    if (path == nullptr || path[0] == '\0') return false;
+    (void)dlerror();
+#ifdef RTLD_NODELETE
+    void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+#else
+    void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+#endif
+    if (h == nullptr) {
+        if (err_buf[0] == '\0') {
+            const char *e = dlerror();
+            set_error(err_buf, e != nullptr ? e : "dlopen failed");
+        }
+        return false;
+    }
+    (void)dlerror();
+    void *sym = dlsym(h, "mosaic_get_fast_cuda_nvrtc_api_v1");
+    const char *sym_err = dlerror();
+    if (sym == nullptr || sym_err != nullptr) {
+        if (err_buf[0] == '\0') {
+            set_error(err_buf, sym_err != nullptr ? sym_err : "missing mosaic_get_fast_cuda_nvrtc_api_v1");
+        }
+        dlclose(h);
+        return false;
+    }
+    mosaic_get_fast_cuda_nvrtc_api_v1_fn get_api = nullptr;
+    std::memcpy(&get_api, &sym, sizeof(get_api));
+    mosaic_fast_cuda_nvrtc_api_v1 api{};
+    api.abi_version = MOSAIC_FAST_CUDA_NVRTC_ABI_VERSION;
+    api.struct_size = static_cast<uint32_t>(sizeof(api));
+    if (get_api(&api) != MOSAIC_OK || !nvrtc_api_valid(api)) {
+        if (err_buf[0] == '\0') {
+            set_error(err_buf, "fast CUDA NVRTC companion ABI validation failed");
+        }
+        dlclose(h);
+        return false;
+    }
+    out_handle = h;
+    out_api = api;
+    set_error(err_buf, "");
+    return true;
+}
+
 bool try_load_candidate(
     const char *path,
     void *&out_handle,
@@ -291,6 +353,14 @@ bool build_origin_path(char (&buf)[1024]) noexcept {
 
 bool build_origin_wheel_path(char (&buf)[1024]) noexcept {
     return build_origin_relative_path("/../mosaic_ode/libmosaic_cuda_fast.so", buf);
+}
+
+bool build_origin_nvrtc_path(char (&buf)[1024]) noexcept {
+    return build_origin_relative_path("/libmosaic_nvrtc_fast.so", buf);
+}
+
+bool build_origin_nvrtc_wheel_path(char (&buf)[1024]) noexcept {
+    return build_origin_relative_path("/../mosaic_ode/libmosaic_nvrtc_fast.so", buf);
 }
 
 bool checked_mul(std::size_t a, std::size_t b, std::size_t &out) noexcept {
@@ -546,9 +616,15 @@ CompanionLoader::CompanionLoader(CompanionLoader &&other) noexcept
       has_pde_api_(std::exchange(other.has_pde_api_, false)),
       has_vector_api_(std::exchange(other.has_vector_api_, false)),
       has_traj_api_(std::exchange(other.has_traj_api_, false)),
-      loaded_tier_(std::exchange(other.loaded_tier_, CompanionTier::CpuOnly)) {
+      loaded_tier_(std::exchange(other.loaded_tier_, CompanionTier::CpuOnly)),
+      nvrtc_handle_(std::exchange(other.nvrtc_handle_, nullptr)),
+      nvrtc_api_(std::exchange(other.nvrtc_api_, mosaic_fast_cuda_nvrtc_api_v1{})),
+      has_nvrtc_api_(std::exchange(other.has_nvrtc_api_, false)),
+      nvrtc_attempted_(std::exchange(other.nvrtc_attempted_, false)) {
     std::memcpy(last_error_, other.last_error_, sizeof(last_error_));
     other.last_error_[0] = '\0';
+    std::memcpy(nvrtc_last_error_, other.nvrtc_last_error_, sizeof(nvrtc_last_error_));
+    other.nvrtc_last_error_[0] = '\0';
 }
 
 CompanionLoader &CompanionLoader::operator=(CompanionLoader &&other) noexcept {
@@ -565,6 +641,12 @@ CompanionLoader &CompanionLoader::operator=(CompanionLoader &&other) noexcept {
         loaded_tier_ = std::exchange(other.loaded_tier_, CompanionTier::CpuOnly);
         std::memcpy(last_error_, other.last_error_, sizeof(last_error_));
         other.last_error_[0] = '\0';
+        nvrtc_handle_ = std::exchange(other.nvrtc_handle_, nullptr);
+        nvrtc_api_ = std::exchange(other.nvrtc_api_, mosaic_fast_cuda_nvrtc_api_v1{});
+        has_nvrtc_api_ = std::exchange(other.has_nvrtc_api_, false);
+        nvrtc_attempted_ = std::exchange(other.nvrtc_attempted_, false);
+        std::memcpy(nvrtc_last_error_, other.nvrtc_last_error_, sizeof(nvrtc_last_error_));
+        other.nvrtc_last_error_[0] = '\0';
     }
     return *this;
 }
@@ -582,6 +664,85 @@ void CompanionLoader::unload() noexcept {
     has_vector_api_ = false;
     has_traj_api_ = false;
     loaded_tier_ = CompanionTier::CpuOnly;
+
+    if (nvrtc_handle_ != nullptr) {
+        dlclose(nvrtc_handle_);
+        nvrtc_handle_ = nullptr;
+    }
+    nvrtc_api_ = mosaic_fast_cuda_nvrtc_api_v1{};
+    has_nvrtc_api_ = false;
+    nvrtc_attempted_ = false;
+    set_error(nvrtc_last_error_, "");
+}
+
+bool CompanionLoader::try_lazy_load_nvrtc(
+    mosaic_work_counters *work,
+    const char *explicit_path) const noexcept {
+    if (has_nvrtc_api_ && nvrtc_handle_ != nullptr) {
+        return true;
+    }
+    if (nvrtc_attempted_ && explicit_path == nullptr) {
+        return false;
+    }
+    nvrtc_attempted_ = true;
+    const auto start = std::chrono::steady_clock::now();
+    void *new_handle = nullptr;
+    mosaic_fast_cuda_nvrtc_api_v1 new_api{};
+    bool loaded = false;
+    set_error(nvrtc_last_error_, "");
+
+    if (explicit_path != nullptr && explicit_path[0] != '\0') {
+        loaded = try_load_nvrtc_candidate(explicit_path, new_handle, new_api, nvrtc_last_error_);
+    } else if (const char *env_path = std::getenv("MOSAIC_CUDA_NVRTC_LIB");
+               env_path != nullptr && env_path[0] != '\0') {
+        /* Explicit override fails closed rather than searching fallback paths. */
+        loaded = try_load_nvrtc_candidate(env_path, new_handle, new_api, nvrtc_last_error_);
+    } else {
+        char origin_buf[1024]{};
+        char wheel_buf[1024]{};
+        const bool has_origin = build_origin_nvrtc_path(origin_buf);
+        const bool has_wheel = build_origin_nvrtc_wheel_path(wheel_buf);
+        const std::array<const char *, 2> candidates{
+            has_origin ? origin_buf : nullptr,
+            has_wheel ? wheel_buf : nullptr};
+        for (const char *candidate : candidates) {
+            if (candidate == nullptr) continue;
+            if (try_load_nvrtc_candidate(candidate, new_handle, new_api, nvrtc_last_error_)) {
+                loaded = true;
+                break;
+            }
+        }
+        if (!loaded && nvrtc_last_error_[0] == '\0') {
+            set_error(nvrtc_last_error_, "libmosaic_nvrtc_fast.so not found in origin search paths");
+        }
+    }
+
+    if (work != nullptr) {
+        add_elapsed_ns(start, *work);
+        if (!loaded) {
+            ++work->fallbacks;
+        }
+    }
+    if (!loaded) {
+        return false;
+    }
+    nvrtc_handle_ = new_handle;
+    nvrtc_api_ = new_api;
+    has_nvrtc_api_ = true;
+    return true;
+}
+
+bool CompanionLoader::load_nvrtc(
+    mosaic_work_counters &work,
+    const char *explicit_path) noexcept {
+    return try_lazy_load_nvrtc(&work, explicit_path);
+}
+
+const mosaic_fast_cuda_nvrtc_api_v1 *CompanionLoader::nvrtc_api() const noexcept {
+    if (!has_nvrtc_api_ && !nvrtc_attempted_) {
+        (void)try_lazy_load_nvrtc(nullptr, nullptr);
+    }
+    return has_nvrtc_api_ ? &nvrtc_api_ : nullptr;
 }
 
 CompanionTier CompanionLoader::load_if_beneficial(

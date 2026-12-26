@@ -1,0 +1,46 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "node_id": "M10P-N03",
+  "base_commit": "e7efe5872365238ce1a0a671adc3ef306736122e",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "c9_verdict": "APPROVED",
+  "c9_reviewer": "7e0ce17c-6b84-4754-a20c-cf8d6aa89df8",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "lib_nvrtc_sha256": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+  "lib_cuda_fast_sha256": "2df1496362fa25a86d26ab2a87e41627b01eb06b43b554aec3c5941b7666a189",
+  "test_binary_sha256": "018945b297a939758ff6f6e13b474552e20d5eab07131340122cd29c0b49b734",
+  "produced_ports": [
+    {
+      "port": "safe_ast_nvrtc_ode_compiler",
+      "status": "Verified",
+      "header": "include/mosaic_ode/rhs_ast.hpp",
+      "consumers": [
+        "M10P-N05"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N03/REPORT_KO.md"
+    },
+    {
+      "port": "zero_gil_custom_rhs_gpu_trajectory",
+      "status": "Verified",
+      "header": "include/mosaic_ode/nvrtc_fast_api.hpp",
+      "consumers": [
+        "M10P-N05",
+        "M10P-N06"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N03/REPORT_KO.md"
+    }
+  ],
+  "acceptance_summary": {
+    "M10P-N03-A1": "PASS zero-string AstNode allowlist rejects 86/86 injections fail-closed; exact Dual64 analytical JVP & 13 funcs + 1D/2D stencils",
+    "M10P-N03-A2": "PASS 0-4 ULP RHS/Dual64 parity across all fixtures; inactive-branch NaN .dot fails closed on CPU & CUDA",
+    "M10P-N03-A3": "PASS zero-libtorch 1-symbol libmosaic_nvrtc_fast.so, 4-symbol libmosaic_cuda_fast.so free of libnvrtc, O_NOFOLLOW atomic SHA-256 PTX cache (nvrtc_compile_ns==0 on hit), CPU AST fallback",
+    "M10P-N03-A4": "PASS ASan/UBSan 10/10, compute-sanitizer 4/4 OVERALL_RC=0, M1/L1-L3/L6/L7 fixed and verified"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "7d0624a71b97ac519cb09296c3209fd2826754af222ba5dfaa319218eda7ec7f",
+    "REPORT_KO.md": "a96dc0d09d3a090bf886db90e66b3f1e93465f192468a8584a742b968e29271f",
+    "asan_ubsan.log": "b094a36e277b945074df4b7159374900cf475450743b38178e488fc0324be83a",
+    "compute_sanitizer.log": "a30b947316da0991078954dc43b0d32d9a5fdaf1e7d57d23b7681f13173e701c"
+  }
+}

@@ -41,6 +41,7 @@ add_library(weaveode_core STATIC
   cpp/capabilities.cpp
   cpp/routing/work_model.cpp
   cpp/cowork/companion_loader.cpp
+  cpp/cowork/rhs_ast.cpp
   cpp/cowork/integrated_driver.cpp
   cpp/integrators/dopri5_session.cpp
   cpp/integrators/lawson_exp.cpp
@@ -119,6 +120,14 @@ if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(weaveode_companion_loader_test PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME companion_loader COMMAND weaveode_companion_loader_test)
+
+add_executable(weaveode_nvrtc_fast_ode tests/cuda/test_nvrtc_fast_ode.cpp)
+target_link_libraries(weaveode_nvrtc_fast_ode PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+target_include_directories(weaveode_nvrtc_fast_ode PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(weaveode_nvrtc_fast_ode PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME nvrtc_fast_ode COMMAND weaveode_nvrtc_fast_ode)
 
 if(WEAVEODE_ENABLE_CUDA)
   find_package(CUDAToolkit REQUIRED)
@@ -205,6 +214,36 @@ if(WEAVEODE_ENABLE_NVRTC)
   target_compile_definitions(weaveode_nvrtc PRIVATE WEAVEODE_ENABLE_NVRTC=1)
   target_link_libraries(weaveode_nvrtc PRIVATE CUDA::nvrtc)
   set_target_properties(weaveode_nvrtc PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+if(WEAVEODE_ENABLE_CUDA AND WEAVEODE_ENABLE_NVRTC)
+  find_package(CUDAToolkit REQUIRED)
+  find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+  add_library(mosaic_nvrtc_fast SHARED
+    cuda/nvrtc_fast_companion.cpp)
+  target_include_directories(mosaic_nvrtc_fast PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(mosaic_nvrtc_fast PRIVATE
+    weaveode_core CUDA::cudart CUDA::nvrtc CUDA::cuda_driver OpenSSL::Crypto)
+  target_link_options(mosaic_nvrtc_fast PRIVATE
+    "-Wl,--exclude-libs,ALL"
+    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cuda/mosaic_nvrtc_fast.map")
+  set_target_properties(mosaic_nvrtc_fast PROPERTIES
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cuda/mosaic_nvrtc_fast.map"
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    POSITION_INDEPENDENT_CODE ON
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON)
+  if(WEAVEODE_ENABLE_WARNINGS)
+    target_compile_options(mosaic_nvrtc_fast PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  if(MOSAIC_PACKAGE_GPU)
+    set_target_properties(mosaic_nvrtc_fast PROPERTIES
+      BUILD_WITH_INSTALL_RPATH TRUE
+      INSTALL_RPATH "$ORIGIN/../nvidia/cuda_runtime/lib;$ORIGIN/../nvidia/cuda_nvrtc/lib;$ORIGIN/../nvidia/cu13/lib")
+  endif()
+  set_tests_properties(nvrtc_fast_ode PROPERTIES
+    ENVIRONMENT "MOSAIC_CUDA_NVRTC_LIB=$<TARGET_FILE:mosaic_nvrtc_fast>;MOSAIC_NVRTC_EXPECT_GPU=1")
 endif()
 
 if(WEAVEODE_ENABLE_LIBTORCH)

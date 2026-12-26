@@ -1,0 +1,6 @@
+{
+  global:
+    mosaic_get_fast_cuda_nvrtc_api_v1;
+  local:
+    *;
+};
