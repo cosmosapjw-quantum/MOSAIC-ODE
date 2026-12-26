@@ -4,21 +4,26 @@
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10P-N01",
+  "next_node": "M10P-N02",
   "ready_nodes": [
+    "M10P-N02"
+  ],
+  "completed_nodes": [
     "M10P-N01"
   ],
-  "completed_nodes": [],
-  "available_ports": {},
+  "available_ports": {
+    "continuous_dense_events_autoswitch": "research/mosaic_v10p_prodgrade/N01/NODE_CLOSEOUT.json",
+    "frozen_halfgrid_strict_calibration_v2": "research/mosaic_v10p_prodgrade/N01/CALIBRATION_POLICY_V2.json"
+  },
   "nodes": {
     "M10P-N01": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "achieved",
       "record_directory": "research/mosaic_v10p_prodgrade/N01",
-      "closeout": null
+      "closeout": "research/mosaic_v10p_prodgrade/N01/NODE_CLOSEOUT.json"
     },
     "M10P-N02": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10p_prodgrade/N02",
       "closeout": null

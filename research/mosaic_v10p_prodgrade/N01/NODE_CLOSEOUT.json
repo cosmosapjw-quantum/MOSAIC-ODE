@@ -1,0 +1,54 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "node_id": "M10P-N01",
+  "base_commit": "5b9bd6736fd46879e0559640df0519e69fd369d9",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "c9_verdict": "PASS_WITH_MINOR_NOTES",
+  "c9_reviewer": "4197d949-0bf9-48e2-809c-69848d9425d3",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c",
+  "binary_sha256": "f108fc60992f90af4d7caf8e3c64f03133baf01403660606b09e5aa986de316c",
+  "produced_ports": [
+    {
+      "port": "continuous_dense_events_autoswitch",
+      "status": "Verified",
+      "header": "include/mosaic_ode/poly_session.hpp",
+      "consumers": [
+        "M10P-N02",
+        "M10P-N05"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N01/REPORT_KO.md"
+    },
+    {
+      "port": "frozen_halfgrid_strict_calibration_v2",
+      "status": "Verified",
+      "header": "research/mosaic_v10p_prodgrade/N01/CALIBRATION_POLICY_V2.json",
+      "consumers": [
+        "M10P-N04",
+        "M10P-N06"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N01/cpu_confirmation_12cells.jsonl"
+    }
+  ],
+  "acceptance_summary": {
+    "M10P-N01-A1": "PASS DOPRI5 deg4 8.882e-16 (order 4.906), TSIT5 deg4 1.776e-15 (order 4.999), BDF1-5 global orders 1.022..5.030, RODAS5P Dense/Banded bwd 1.486e-16, 0 heap allocs",
+    "M10P-N01-A2": "PASS Brent-Dekker multi-root <=1e-13, Riccati terminal y=2.0 (0.0), tangential/endpoint/tiny-span/NaN/overflow terminal preservation",
+    "M10P-N01-A3": "PASS PolyAutoSession VdP mu=100 (switches=1, events=10) & mu=1000 (switches=1, events=11), piecewise 200->1 return (switches=2, Tsit5), deferred pending_switch dense output, MOSAIC_DERIV_FORBIDDEN 0 callbacks",
+    "M10P-N01-A4": "PASS 12/12 strict matching()<=1.25 (max ratio 1.0778; Gray-Scott 2048 1.000001/1.000534/1.017416; disjoint cal_runs=75; host=diagnostic_only)"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "182bbc0368674862cbca1a916b1d5d78016c4dfe00a506ff698e13d1a341b536",
+    "CALIBRATION_POLICY_V2.json": "cbeefd13bf0b93e852c2d879e5789514ada1a7eb7fcfee7d76c4d87fbea6514e",
+    "REPORT_KO.md": "f9e973c909a6b68b82872e0888c998757e5a2a2276404501d704289b812197e2",
+    "asan_ubsan.log": "1795219a7f86cef9b55316e9f1211de58e690c8ed80f1c947308d6c76676a629",
+    "calibration_runs_v2.jsonl": "c243a3abc9b4139da074d3ecb6e4e7635c16a8ad322b415cae08aa54a4a53817",
+    "cpu_confirmation_12cells.jsonl": "bd797edfde61a3763f8b9e1a0d0faf0315bd18d9cbb91e6a3508f57773a11ebd"
+  },
+  "minor_residual_notes": [
+    "N1",
+    "N2",
+    "N3",
+    "F8"
+  ]
+}

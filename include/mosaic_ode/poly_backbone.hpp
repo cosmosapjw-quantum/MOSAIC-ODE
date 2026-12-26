@@ -35,6 +35,7 @@ struct AdaptiveStepConfig {
     StepControllerKind controller{StepControllerKind::PredictiveCapped};
     bool enforce_nonnegativity{false};
     double nonneg_tol{1.0e-14};
+    bool unclipped_dense_schedule{false};
 };
 
 struct SessionEpochs {
@@ -97,15 +98,53 @@ public:
         SessionEpochs epochs,
         SessionAdvance *out_advance) noexcept;
 
+    // Advance by at most one accepted adaptive step (zero heap alloc).
+    // Does not clip to intermediate schedule points; clips only to min(t_final_, max_target).
+    [[nodiscard]] mosaic_status advance_one_step(
+        std::uint64_t attempt_quota,
+        SessionEpochs epochs,
+        SessionAdvance *out_advance,
+        double max_target = std::numeric_limits<double>::quiet_NaN()) noexcept;
+
     // Single fixed-step RK5(4) trial for order-of-accuracy verification (zero heap alloc).
     [[nodiscard]] mosaic_status step_fixed(double h) noexcept;
 
+    // Continuous order-4 (quartic O(h^5) local) dense output over the most recently accepted step
+    // (0 extra RHS evaluations, 0 heap allocations). Cleared at the start of every trial step.
+    [[nodiscard]] mosaic_status evaluate_dense(double theta, double *y_out) const noexcept;
+
+    // Evaluate dense output at t_query in [last_step_t0(), last_step_t1()] (0 extra RHS, 0 alloc).
+    [[nodiscard]] mosaic_status next_output_via_dense(double t_query, double *y_out) const noexcept;
+
+    // Truncate committed state to a terminal event (t_event, y_event) and invalidate dense output.
+    [[nodiscard]] mosaic_status truncate_to_event(double t_event, const double *y_event) noexcept;
+
     [[nodiscard]] SessionCheckpointView checkpoint() const noexcept;
     [[nodiscard]] const mosaic_work_counters &counters() const noexcept { return counters_; }
+    [[nodiscard]] ExplicitRkMethod method() const noexcept { return method_; }
+    [[nodiscard]] double current_time() const noexcept { return t_; }
+    [[nodiscard]] const double *current_state() const noexcept { return y_.data(); }
+    [[nodiscard]] std::size_t dimension() const noexcept { return dim_; }
+    [[nodiscard]] double last_step_t0() const noexcept { return last_t0_; }
+    [[nodiscard]] double last_step_t1() const noexcept { return last_t1_; }
+    [[nodiscard]] double last_step_h() const noexcept { return last_h_; }
+    [[nodiscard]] bool has_last_step() const noexcept { return has_last_step_; }
+    [[nodiscard]] const double *last_step_y0() const noexcept { return y_step_base_.data(); }
+    [[nodiscard]] const double *last_step_k0() const noexcept { return last_k_stages_.data(); }
+    [[nodiscard]] const double *last_step_k6() const noexcept {
+        return last_k_stages_.data() + 6 * dim_;
+    }
+    [[nodiscard]] double last_stiffness_estimate() const noexcept { return last_stiffness_est_; }
     [[nodiscard]] bool is_complete() const noexcept { return completed_; }
     [[nodiscard]] bool is_stopped() const noexcept { return stopped_; }
 
 private:
+    [[nodiscard]] mosaic_status try_single_step(
+        double next_obs,
+        bool unclipped_mode,
+        bool *out_accepted,
+        SessionAdvance *out_stop_advance) noexcept;
+
     ExplicitRkMethod method_{ExplicitRkMethod::Dopri5};
     mosaic_system_vtable_v2 system_{};
     void *ctx_{nullptr};
@@ -115,12 +154,17 @@ private:
     std::size_t dim_{0};
     double t_{0.0};
     double t_final_{0.0};
+    double last_t0_{0.0};
+    double last_t1_{0.0};
+    double last_h_{0.0};
+    double last_stiffness_est_{0.0};
     double proposed_h_{0.0};
     double h_acc_{0.0};
     double err_acc_{1.0};
     bool has_acc_history_{false};
     bool prev_rejected_{false};
     bool fsal_valid_{false};
+    bool has_last_step_{false};
     bool initialized_{false};
     bool completed_{false};
     bool stopped_{false};
@@ -134,10 +178,12 @@ private:
     std::vector<double> schedule_;
     std::vector<double> atol_vec_;
     std::vector<double> y_;
+    std::vector<double> y_step_base_;
     std::vector<double> y_trial_;
     std::vector<double> stage_y_;
     std::vector<double> err_;
-    std::vector<double> stages_;  // 7 * dim_
+    std::vector<double> stages_;         // 7 * dim_
+    std::vector<double> last_k_stages_;  // 7 * dim_ snapshot before FSAL rotation
 };
 
 // ============================================================================
@@ -410,22 +456,39 @@ public:
         SessionEpochs epochs,
         SessionAdvance *out_advance) noexcept;
 
+    [[nodiscard]] mosaic_status advance_one_step(
+        std::uint64_t attempt_quota,
+        SessionEpochs epochs,
+        SessionAdvance *out_advance,
+        double max_target = std::numeric_limits<double>::quiet_NaN()) noexcept;
+
     // Order-4 global (O(h^5) local, degree-4) continuous dense output over the most recently committed step (theta in [0, 1]).
     // Invalidated before any subsequent trial step overwrites stage buffers.
     [[nodiscard]] mosaic_status evaluate_dense(double theta, double *y_out) const noexcept;
+    [[nodiscard]] mosaic_status next_output_via_dense(double t_query, double *y_out) const noexcept;
+    [[nodiscard]] mosaic_status truncate_to_event(double t_event, const double *y_event) noexcept;
 
     [[nodiscard]] mosaic_status step_fixed(double h) noexcept;
     [[nodiscard]] mosaic_status solve_to_end() noexcept;
 
     [[nodiscard]] SessionCheckpointView checkpoint() const noexcept;
+    [[nodiscard]] Rodas5pBackend active_backend() const noexcept { return active_backend_; }
     [[nodiscard]] bool is_complete() const noexcept { return completed_; }
     [[nodiscard]] bool is_stopped() const noexcept { return stopped_; }
     [[nodiscard]] double current_time() const noexcept { return t_; }
     [[nodiscard]] const double *current_state() const noexcept { return y_.data(); }
     [[nodiscard]] std::size_t dimension() const noexcept { return dim_; }
+    [[nodiscard]] double last_step_t0() const noexcept { return last_t0_; }
+    [[nodiscard]] double last_step_t1() const noexcept { return last_t1_; }
+    [[nodiscard]] double last_step_h() const noexcept { return last_h_; }
+    [[nodiscard]] bool has_last_step() const noexcept { return has_last_step_; }
+    [[nodiscard]] const double *last_step_y0() const noexcept { return y_step_base_.data(); }
+    [[nodiscard]] const double *last_step_f0() const noexcept { return f0_.data(); }
     [[nodiscard]] const mosaic_work_counters &counters() const noexcept { return counters_; }
     [[nodiscard]] double last_backward_error() const noexcept { return last_backward_error_; }
     [[nodiscard]] double last_causal_leakage() const noexcept { return last_causal_leakage_; }
+    [[nodiscard]] double last_jacobian_inf_norm() const noexcept { return last_jac_inf_norm_; }
+    [[nodiscard]] bool has_jacobian_inf_norm() const noexcept { return has_jac_inf_norm_; }
 
 private:
     [[nodiscard]] mosaic_status eval_base_derivatives(
@@ -461,6 +524,9 @@ private:
     std::size_t upper_bw_{0};
     double t_{0.0};
     double t_final_{0.0};
+    double last_t0_{0.0};
+    double last_t1_{0.0};
+    double last_h_{0.0};
     double proposed_h_{0.0};
     double h_acc_{0.0};
     double err_acc_{1.0};
@@ -477,6 +543,8 @@ private:
     std::uint64_t attempts_{0};
     double last_backward_error_{0.0};
     double last_causal_leakage_{0.0};
+    double last_jac_inf_norm_{0.0};
+    bool has_jac_inf_norm_{false};
     mosaic_work_counters counters_{};
 
     // Core pre-allocated state & stage buffers
@@ -562,6 +630,35 @@ public:
         const BdfConfig &config,
         const double *atol_vector = nullptr);
 
+    [[nodiscard]] mosaic_status configure_schedule(
+        const mosaic_system_vtable_v2 &system,
+        void *ctx,
+        mosaic_derivative_policy derivative_policy,
+        const double *y0,
+        const double *schedule,
+        std::size_t schedule_len,
+        const BdfConfig &config,
+        const double *atol_vector = nullptr,
+        SessionEpochs epochs = {});
+
+    [[nodiscard]] mosaic_status advance_to(
+        double target_time,
+        std::uint64_t attempt_quota,
+        SessionEpochs epochs,
+        SessionAdvance *out_advance) noexcept;
+
+    [[nodiscard]] mosaic_status advance_one_step(
+        std::uint64_t attempt_quota,
+        SessionEpochs epochs,
+        SessionAdvance *out_advance,
+        double max_target = std::numeric_limits<double>::quiet_NaN()) noexcept;
+
+    // Continuous order-q Nordsieck dense output over [last_step_t0(), last_step_t1()]
+    // using y(t0 + theta*h) = sum_{k=0}^q (theta - 1)^k Z_k (0 extra RHS, 0 heap alloc).
+    [[nodiscard]] mosaic_status evaluate_dense(double theta, double *y_out) const noexcept;
+    [[nodiscard]] mosaic_status next_output_via_dense(double t_query, double *y_out) const noexcept;
+    [[nodiscard]] mosaic_status truncate_to_event(double t_event, const double *y_event) noexcept;
+
     // Bootstrap exact order-q Nordsieck history using fine RK5 substeps at fixed step h (zero heap alloc).
     // Used for exact fixed-order BDF2-BDF5 convergence verification (N02-A1).
     [[nodiscard]] mosaic_status bootstrap_fixed_order(int order, double h) noexcept;
@@ -572,14 +669,28 @@ public:
     // Full adaptive variable-order BDF1-BDF5 integration to t_final (zero heap alloc).
     [[nodiscard]] mosaic_status solve_to_end() noexcept;
 
+    [[nodiscard]] SessionCheckpointView checkpoint() const noexcept;
+    [[nodiscard]] bool is_complete() const noexcept { return completed_; }
+    [[nodiscard]] bool is_stopped() const noexcept { return stopped_; }
     [[nodiscard]] double current_time() const noexcept { return t_; }
     [[nodiscard]] const double *current_state() const noexcept { return Z_.data(); }
     [[nodiscard]] std::size_t dimension() const noexcept { return dim_; }
+    [[nodiscard]] double last_step_t0() const noexcept { return last_t0_; }
+    [[nodiscard]] double last_step_t1() const noexcept { return last_t1_; }
+    [[nodiscard]] double last_step_h() const noexcept { return last_h_; }
+    [[nodiscard]] bool has_last_step() const noexcept { return has_last_step_; }
+    [[nodiscard]] const double *last_step_y0() const noexcept { return last_y0_.data(); }
+    [[nodiscard]] const double *last_step_f0() const noexcept { return last_f0_.data(); }
     [[nodiscard]] int current_order() const noexcept { return order_; }
     [[nodiscard]] const mosaic_work_counters &counters() const noexcept { return counters_; }
     [[nodiscard]] std::uint64_t order_demotions() const noexcept { return order_demotions_; }
+    [[nodiscard]] double last_jacobian_inf_norm() const noexcept { return last_jac_inf_norm_; }
+    [[nodiscard]] bool has_jacobian_inf_norm() const noexcept { return has_jac_inf_norm_; }
 
 private:
+    [[nodiscard]] mosaic_status ensure_initial_derivative() noexcept;
+    [[nodiscard]] mosaic_status step_adaptive_once(
+        double clip_target, bool *out_accepted, SessionAdvance *out_stop_advance) noexcept;
     void pascal_predict() noexcept;
     void rescale_nordsieck(double r) noexcept;
     [[nodiscard]] mosaic_status refresh_jacobian(
@@ -608,6 +719,10 @@ private:
     std::size_t upper_bw_{0};
     double t_{0.0};
     double t_final_{0.0};
+    double last_t0_{0.0};
+    double last_t1_{0.0};
+    double last_h_{0.0};
+    int last_order_{1};
     double h_cur_{0.0};
     double h_lu_{0.0};
     int order_{1};
@@ -616,16 +731,29 @@ private:
     int consecutive_failures_{0};
     bool jac_valid_{false};
     bool lu_valid_{false};
+    bool init_deriv_ready_{false};
+    bool has_last_step_{false};
     bool initialized_{false};
+    bool completed_{false};
+    bool stopped_{false};
+    mosaic_status stop_status_{MOSAIC_OK};
+    SessionEpochs epochs_{};
+    std::size_t next_schedule_idx_{1};
     std::uint64_t attempts_{0};
     std::uint64_t order_demotions_{0};
+    double last_jac_inf_norm_{0.0};
+    bool has_jac_inf_norm_{false};
     mosaic_work_counters counters_{};
 
     // Pre-allocated Nordsieck & Newton buffers (zero alloc in step loop)
+    std::vector<double> schedule_;
     std::vector<double> atol_vec_;
     std::vector<double> Z_;            // 6 * dim_ (col k at k * dim_)
     std::vector<double> Z_pred_;       // 6 * dim_
     std::vector<double> Z_saved_;      // 6 * dim_
+    std::vector<double> last_Z_;       // 6 * dim_ (snapshot of accepted step before rescale/order change)
+    std::vector<double> last_y0_;      // dim_
+    std::vector<double> last_f0_;      // dim_
     std::vector<double> delta_;        // dim_
     std::vector<double> d_step_;       // dim_
     std::vector<double> y_iter_;       // dim_

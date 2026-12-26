@@ -45,7 +45,8 @@ add_library(weaveode_core STATIC
   cpp/integrators/dopri5_session.cpp
   cpp/integrators/lawson_exp.cpp
   cpp/integrators/rodas5p_causal.cpp
-  cpp/integrators/bdf_nordsieck.cpp)
+  cpp/integrators/bdf_nordsieck.cpp
+  cpp/integrators/poly_session.cpp)
 target_include_directories(weaveode_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(weaveode_core PRIVATE ${CMAKE_DL_LIBS})
 set_target_properties(weaveode_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -102,6 +103,14 @@ if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(weaveode_rodas5p_persistent_session_test PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME rodas5p_persistent_session COMMAND weaveode_rodas5p_persistent_session_test)
+
+add_executable(weaveode_dense_events_autoswitch_test tests/cpp/test_dense_events_autoswitch.cpp)
+target_link_libraries(weaveode_dense_events_autoswitch_test PRIVATE weaveode_core)
+target_include_directories(weaveode_dense_events_autoswitch_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(weaveode_dense_events_autoswitch_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME dense_events_autoswitch COMMAND weaveode_dense_events_autoswitch_test)
 
 add_executable(weaveode_companion_loader_test tests/cpp/test_companion_loader.cpp)
 target_link_libraries(weaveode_companion_loader_test PRIVATE weaveode_core)
@@ -308,6 +317,12 @@ add_executable(mosaic_cohort_cpu_v10r EXCLUDE_FROM_ALL benchmarks/cohort_cpu_v10
 target_link_libraries(mosaic_cohort_cpu_v10r PRIVATE weaveode_core)
 if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(mosaic_cohort_cpu_v10r PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(mosaic_cohort_cpu_v10p EXCLUDE_FROM_ALL benchmarks/cohort_cpu_v10p.cpp)
+target_link_libraries(mosaic_cohort_cpu_v10p PRIVATE weaveode_core)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(mosaic_cohort_cpu_v10p PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 add_executable(mosaic_cohort_cowork_v10r EXCLUDE_FROM_ALL benchmarks/cohort_cowork_v10r.cpp)

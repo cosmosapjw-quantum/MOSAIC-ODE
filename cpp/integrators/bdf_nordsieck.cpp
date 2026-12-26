@@ -109,6 +109,9 @@ mosaic_status BdfNordsieckWorkspace::configure(
     Z_.assign(6 * dim_, 0.0);
     Z_pred_.assign(6 * dim_, 0.0);
     Z_saved_.assign(6 * dim_, 0.0);
+    last_Z_.assign(6 * dim_, 0.0);
+    last_y0_.assign(dim_, 0.0);
+    last_f0_.assign(dim_, 0.0);
     delta_.assign(dim_, 0.0);
     d_step_.assign(dim_, 0.0);
     y_iter_.assign(dim_, 0.0);
@@ -135,8 +138,12 @@ mosaic_status BdfNordsieckWorkspace::configure(
     }
 
     std::memcpy(Z_.data(), y0, dim_ * sizeof(double));
+    std::memcpy(last_y0_.data(), y0, dim_ * sizeof(double));
     t_ = t0;
     t_final_ = t_final;
+    last_t0_ = t0;
+    last_t1_ = t0;
+    last_h_ = 0.0;
     const double span = t_final_ - t_;
     double h0 = config_.adaptive.initial_step > 0.0
                     ? config_.adaptive.initial_step
@@ -144,15 +151,57 @@ mosaic_status BdfNordsieckWorkspace::configure(
     h_cur_ = std::min(std::min(h0, config_.adaptive.max_step), span);
     h_lu_ = 0.0;
     order_ = config_.min_order;
+    last_order_ = order_;
     order_lu_ = 0;
     steps_at_order_ = 0;
     consecutive_failures_ = 0;
     jac_valid_ = false;
     lu_valid_ = false;
+    init_deriv_ready_ = false;
+    has_last_step_ = false;
+    completed_ = false;
+    stopped_ = false;
+    stop_status_ = MOSAIC_OK;
+    schedule_.clear();
+    epochs_ = {};
+    next_schedule_idx_ = 1;
     attempts_ = 0;
     order_demotions_ = 0;
+    last_jac_inf_norm_ = 0.0;
+    has_jac_inf_norm_ = false;
     mosaic_work_counters_reset(&counters_);
     initialized_ = true;
+    return MOSAIC_OK;
+}
+
+mosaic_status BdfNordsieckWorkspace::configure_schedule(
+    const mosaic_system_vtable_v2 &system,
+    void *ctx,
+    mosaic_derivative_policy derivative_policy,
+    const double *y0,
+    const double *schedule,
+    std::size_t schedule_len,
+    const BdfConfig &config,
+    const double *atol_vector,
+    SessionEpochs epochs) {
+    initialized_ = false;
+    if (schedule == nullptr || schedule_len < 2) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    for (std::size_t i = 0; i < schedule_len; ++i) {
+        if (!std::isfinite(schedule[i])) return MOSAIC_INVALID_ARGUMENT;
+        if (i > 0 && !(schedule[i] > schedule[i - 1])) return MOSAIC_INVALID_ARGUMENT;
+    }
+    const mosaic_status st = configure(
+        system, ctx, derivative_policy, y0, schedule[0], schedule[schedule_len - 1],
+        config, atol_vector);
+    if (st != MOSAIC_OK) return st;
+    schedule_.assign(schedule, schedule + schedule_len);
+    epochs_ = epochs;
+    next_schedule_idx_ = 1;
+    completed_ = false;
+    stopped_ = false;
+    stop_status_ = MOSAIC_OK;
     return MOSAIC_OK;
 }
 
@@ -235,6 +284,30 @@ mosaic_status BdfNordsieckWorkspace::refresh_jacobian(
         }
     }
     if (st != MOSAIC_OK) return st;
+    double j_inf = 0.0;
+    if (config_.use_banded_lu) {
+        const std::size_t jw = lower_bw_ + upper_bw_ + 1;
+        for (std::size_t r = 0; r < dim_; ++r) {
+            const std::size_t j_lo = (r > lower_bw_) ? (r - lower_bw_) : 0;
+            const std::size_t j_hi = std::min(dim_ - 1, r + upper_bw_);
+            double row_sum = 0.0;
+            for (std::size_t c = j_lo; c <= j_hi; ++c) {
+                row_sum += std::abs(jac_band_[r * jw + (c + lower_bw_ - r)]);
+            }
+            j_inf = std::max(j_inf, row_sum);
+        }
+    } else {
+        for (std::size_t r = 0; r < dim_; ++r) {
+            double row_sum = 0.0;
+            const double *jrow = jac_dense_.data() + r * dim_;
+            for (std::size_t c = 0; c < dim_; ++c) {
+                row_sum += std::abs(jrow[c]);
+            }
+            j_inf = std::max(j_inf, row_sum);
+        }
+    }
+    last_jac_inf_norm_ = j_inf;
+    has_jac_inf_norm_ = true;
     jac_valid_ = true;
     lu_valid_ = false;
     return MOSAIC_OK;
@@ -523,6 +596,8 @@ mosaic_status BdfNordsieckWorkspace::bootstrap_fixed_order(int order, double h) 
     t_ += static_cast<double>(order) * h;
     jac_valid_ = false;
     lu_valid_ = false;
+    init_deriv_ready_ = true;
+    has_last_step_ = false;
     tx.abort_failure();  // Conserve startup RHS work without inflating accepted_steps
     return MOSAIC_OK;
 }
@@ -531,6 +606,7 @@ mosaic_status BdfNordsieckWorkspace::step_fixed_order(double h) noexcept {
     if (!initialized_ || !std::isfinite(h) || h <= 0.0) {
         return MOSAIC_INVALID_ARGUMENT;
     }
+    has_last_step_ = false;
     if (std::abs(h - h_cur_) > 1.0e-15 * std::max(1.0, h_cur_)) {
         rescale_nordsieck(h / h_cur_);
         h_cur_ = h;
@@ -568,301 +644,627 @@ mosaic_status BdfNordsieckWorkspace::step_fixed_order(double h) noexcept {
         return nst;
     }
 
+    std::memcpy(last_y0_.data(), Z_.data(), dim_ * sizeof(double));
+    const double inv_h = 1.0 / h;
+    for (std::size_t i = 0; i < dim_; ++i) {
+        last_f0_[i] = Z_[dim_ + i] * inv_h;
+    }
     for (int k = 0; k <= order_; ++k) {
         const double lk = kGearL[order_][k];
         double *zk = Z_.data() + static_cast<std::size_t>(k) * dim_;
         const double *zp = Z_pred_.data() + static_cast<std::size_t>(k) * dim_;
         for (std::size_t i = 0; i < dim_; ++i) zk[i] = zp[i] + lk * delta_[i];
     }
+    std::memcpy(last_Z_.data(), Z_.data(), static_cast<std::size_t>(order_ + 1) * dim_ * sizeof(double));
+    last_order_ = order_;
+    last_t0_ = t_;
+    last_t1_ = t_ + h;
+    last_h_ = h;
+    has_last_step_ = true;
+    init_deriv_ready_ = true;
     t_ += h;
     tx.commit_accepted();
     return MOSAIC_OK;
 }
 
-mosaic_status BdfNordsieckWorkspace::solve_to_end() noexcept {
-    if (!initialized_) return MOSAIC_INVALID_ARGUMENT;
+mosaic_status BdfNordsieckWorkspace::ensure_initial_derivative() noexcept {
+    if (init_deriv_ready_) return MOSAIC_OK;
+    AttemptWorkTransaction init_tx(&counters_);
+    const mosaic_derivative_mode mode =
+        (system_.jacobian_dense != nullptr || system_.jacobian_banded != nullptr)
+            ? MOSAIC_DERIV_MODE_EXPLICIT_J
+            : MOSAIC_DERIV_MODE_FD_J;
+    GuardedSystemInvoker invoker(&system_, ctx_, deriv_policy_, mode, &init_tx.local());
+    const mosaic_status st = invoker.eval_rhs(t_, Z_.data(), f_iter_.data());
+    if (st != MOSAIC_OK) {
+        init_tx.abort_failure();
+        return st;
+    }
+    if (!all_finite(f_iter_.data(), dim_)) {
+        init_tx.abort_failure();
+        return MOSAIC_NUMERICAL_FAILURE;
+    }
+    for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
+    init_deriv_ready_ = true;
+    init_tx.abort_failure();  // Conserve initial RHS work without counting an accepted step
+    return MOSAIC_OK;
+}
 
-    // Initialize Z_[1] = h * f(t0, y0) at start if order == 1 and accepted_steps == 0
-    if (counters_.accepted_steps == 0) {
-        AttemptWorkTransaction init_tx(&counters_);
-        const mosaic_derivative_mode mode =
-            (system_.jacobian_dense != nullptr || system_.jacobian_banded != nullptr)
-                ? MOSAIC_DERIV_MODE_EXPLICIT_J
-                : MOSAIC_DERIV_MODE_FD_J;
-        GuardedSystemInvoker invoker(&system_, ctx_, deriv_policy_, mode, &init_tx.local());
-        const mosaic_status st = invoker.eval_rhs(t_, Z_.data(), f_iter_.data());
-        if (st != MOSAIC_OK) {
-            init_tx.abort_failure();
-            return st;
-        }
-        if (!all_finite(f_iter_.data(), dim_)) {
-            init_tx.abort_failure();
-            return MOSAIC_NUMERICAL_FAILURE;
-        }
-        for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
-        init_tx.abort_failure();  // Conserve initial RHS work without counting an accepted step
+mosaic_status BdfNordsieckWorkspace::step_adaptive_once(
+    double clip_target, bool *out_accepted, SessionAdvance *out_stop_advance) noexcept {
+    *out_accepted = false;
+    has_last_step_ = false;
+    if (attempts_ >= config_.adaptive.max_attempts) {
+        stopped_ = true;
+        stop_status_ = MOSAIC_RESOURCE_EXHAUSTED;
+        *out_stop_advance = SessionAdvance::Stopped;
+        return stop_status_;
     }
 
-    while (t_ < t_final_) {
-        if (attempts_ >= config_.adaptive.max_attempts) return MOSAIC_RESOURCE_EXHAUSTED;
+    // Snapshot Nordsieck history for atomic rollback on rejection
+    std::memcpy(Z_saved_.data(), Z_.data(), 6 * dim_ * sizeof(double));
+    const double h_saved = h_cur_;
 
-        // Snapshot Nordsieck history for atomic rollback on rejection
-        std::memcpy(Z_saved_.data(), Z_.data(), 6 * dim_ * sizeof(double));
-        const double h_saved = h_cur_;
+    double h_try = h_cur_;
+    bool clipped = false;
+    const double rem = clip_target - t_;
+    if (h_try >= rem || t_ + h_try >= clip_target) {
+        h_try = rem;
+        clipped = true;
+    }
+    if (h_try < config_.adaptive.min_step || !(t_ + h_try > t_)) {
+        stopped_ = true;
+        stop_status_ = MOSAIC_NUMERICAL_FAILURE;
+        *out_stop_advance = SessionAdvance::Stopped;
+        return stop_status_;
+    }
+    if (clipped && h_try != h_cur_) {
+        rescale_nordsieck(h_try / h_cur_);
+        h_cur_ = h_try;
+    }
 
-        double h_try = h_cur_;
-        bool clipped = false;
-        if (h_try >= t_final_ - t_) {
-            h_try = t_final_ - t_;
-            clipped = true;
+    ++attempts_;
+    AttemptWorkTransaction tx(&counters_);
+    const mosaic_derivative_mode mode =
+        (system_.jacobian_dense != nullptr || system_.jacobian_banded != nullptr)
+            ? MOSAIC_DERIV_MODE_EXPLICIT_J
+            : MOSAIC_DERIV_MODE_FD_J;
+    GuardedSystemInvoker invoker(&system_, ctx_, deriv_policy_, mode, &tx.local());
+
+    pascal_predict();
+
+    // Check whether LU matrix needs refactorization or Jacobian refresh
+    bool need_lu = !lu_valid_ || order_lu_ != order_;
+    if (!need_lu && h_lu_ > 0.0) {
+        const double ratio = h_cur_ / h_lu_;
+        if (ratio < 0.7 || ratio > 1.3) need_lu = true;
+    }
+    if (!jac_valid_) {
+        const mosaic_status jst = refresh_jacobian(t_, Z_.data(), invoker);
+        if (jst != MOSAIC_OK) {
+            std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
+            h_cur_ = h_saved;
+            tx.abort_failure();
+            stopped_ = true;
+            stop_status_ = jst;
+            *out_stop_advance = SessionAdvance::Stopped;
+            return jst;
         }
-        if (h_try < config_.adaptive.min_step || !(t_ + h_try > t_)) {
-            return MOSAIC_NUMERICAL_FAILURE;
-        }
-        if (clipped && h_try != h_cur_) {
-            rescale_nordsieck(h_try / h_cur_);
-            h_cur_ = h_try;
-        }
-
-        ++attempts_;
-        AttemptWorkTransaction tx(&counters_);
-        const mosaic_derivative_mode mode =
-            (system_.jacobian_dense != nullptr || system_.jacobian_banded != nullptr)
-                ? MOSAIC_DERIV_MODE_EXPLICIT_J
-                : MOSAIC_DERIV_MODE_FD_J;
-        GuardedSystemInvoker invoker(&system_, ctx_, deriv_policy_, mode, &tx.local());
-
-        pascal_predict();
-
-        // Check whether LU matrix needs refactorization or Jacobian refresh
-        bool need_lu = !lu_valid_ || order_lu_ != order_;
-        if (!need_lu && h_lu_ > 0.0) {
-            const double ratio = h_cur_ / h_lu_;
-            if (ratio < 0.7 || ratio > 1.3) need_lu = true;
-        }
-        if (!jac_valid_) {
-            const mosaic_status jst = refresh_jacobian(t_, Z_.data(), invoker);
-            if (jst != MOSAIC_OK) {
-                std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
-                h_cur_ = h_saved;
-                tx.abort_failure();
-                return jst;
-            }
-            need_lu = true;
-        }
-        if (need_lu) {
-            const mosaic_status fst = factor_iteration_matrix(h_cur_, order_);
-            tx.local().linear_factorizations += 1;
-            if (fst != MOSAIC_OK) {
-                std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
-                h_cur_ = h_saved;
-                tx.abort_rejected();
-                h_cur_ *= 0.25;
-                rescale_nordsieck(0.25);
-                jac_valid_ = false;
-                lu_valid_ = false;
-                ++consecutive_failures_;
-                continue;
-            }
-        }
-
-        const double newton_tol = std::max(
-            1.0e-12, config_.newton_tol_factor / static_cast<double>(order_ + 1));
-        double delta_wrms = 0.0;
-        mosaic_status nst = solve_newton_corrector(
-            t_ + h_cur_, h_cur_, order_, newton_tol, invoker, &delta_wrms);
-        tx.local().newton_iterations += 1;
-        tx.local().linear_solves += 1;
-
-        if (nst != MOSAIC_OK && jac_valid_) {
-            // Retry once with fresh Jacobian at accepted base state before rejecting step
-            const mosaic_status jst = refresh_jacobian(t_, Z_.data(), invoker);
-            if (jst == MOSAIC_OK) {
-                const mosaic_status fst = factor_iteration_matrix(h_cur_, order_);
-                tx.local().linear_factorizations += 1;
-                if (fst == MOSAIC_OK) {
-                    nst = solve_newton_corrector(
-                        t_ + h_cur_, h_cur_, order_, newton_tol, invoker, &delta_wrms);
-                    tx.local().newton_iterations += 1;
-                    tx.local().linear_solves += 1;
-                }
-            }
-        }
-
-        bool nonneg_bad = false;
-        if (nst == MOSAIC_OK && config_.adaptive.enforce_nonnegativity) {
-            for (std::size_t i = 0; i < dim_; ++i) {
-                if (y_iter_[i] < -config_.adaptive.nonneg_tol) {
-                    nonneg_bad = true;
-                    break;
-                }
-            }
-        }
-
-        if (nst != MOSAIC_OK || nonneg_bad) {
-            // Atomic rollback & step shrink; demote high order on stiff oscillatory stall (R8)
+        need_lu = true;
+    }
+    if (need_lu) {
+        const mosaic_status fst = factor_iteration_matrix(h_cur_, order_);
+        tx.local().linear_factorizations += 1;
+        if (fst != MOSAIC_OK) {
             std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
             h_cur_ = h_saved;
             tx.abort_rejected();
-            ++consecutive_failures_;
-            const double shrink = 0.5;
-            if (order_ > config_.min_order && consecutive_failures_ >= 2) {
-                order_ = std::max(config_.min_order, order_ - 1);
-                ++order_demotions_;
-                steps_at_order_ = 0;
-            }
-            rescale_nordsieck(shrink);
-            h_cur_ *= shrink;
-            if (consecutive_failures_ >= 3 && config_.min_order == 1) {
-                // Clean BDF1 restart after repeated stiff-jump failures
-                if (order_ > 1) ++order_demotions_;
-                order_ = 1;
-                steps_at_order_ = 0;
-                if (invoker.eval_rhs(t_, Z_.data(), f_iter_.data()) == MOSAIC_OK &&
-                    all_finite(f_iter_.data(), dim_)) {
-                    for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
-                }
-            }
+            h_cur_ *= 0.25;
+            rescale_nordsieck(0.25);
             jac_valid_ = false;
             lu_valid_ = false;
-            continue;
+            ++consecutive_failures_;
+            return MOSAIC_OK;
+        }
+    }
+
+    const double newton_tol = std::max(
+        1.0e-12, config_.newton_tol_factor / static_cast<double>(order_ + 1));
+    double delta_wrms = 0.0;
+    mosaic_status nst = solve_newton_corrector(
+        t_ + h_cur_, h_cur_, order_, newton_tol, invoker, &delta_wrms);
+    tx.local().newton_iterations += 1;
+    tx.local().linear_solves += 1;
+
+    if (nst != MOSAIC_OK && jac_valid_) {
+        // Retry once with fresh Jacobian at accepted base state before rejecting step
+        const mosaic_status jst = refresh_jacobian(t_, Z_.data(), invoker);
+        if (jst == MOSAIC_OK) {
+            const mosaic_status fst = factor_iteration_matrix(h_cur_, order_);
+            tx.local().linear_factorizations += 1;
+            if (fst == MOSAIC_OK) {
+                nst = solve_newton_corrector(
+                    t_ + h_cur_, h_cur_, order_, newton_tol, invoker, &delta_wrms);
+                tx.local().newton_iterations += 1;
+                tx.local().linear_solves += 1;
+            }
+        }
+    }
+
+    bool nonneg_bad = false;
+    if (nst == MOSAIC_OK && config_.adaptive.enforce_nonnegativity) {
+        for (std::size_t i = 0; i < dim_; ++i) {
+            if (y_iter_[i] < -config_.adaptive.nonneg_tol) {
+                nonneg_bad = true;
+                break;
+            }
+        }
+    }
+
+    if (nst != MOSAIC_OK || nonneg_bad) {
+        // Atomic rollback & step shrink; demote high order on stiff oscillatory stall (R8)
+        std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
+        h_cur_ = h_saved;
+        tx.abort_rejected();
+        ++consecutive_failures_;
+        const double shrink = 0.5;
+        if (order_ > config_.min_order && consecutive_failures_ >= 2) {
+            order_ = std::max(config_.min_order, order_ - 1);
+            ++order_demotions_;
+            steps_at_order_ = 0;
+        }
+        rescale_nordsieck(shrink);
+        h_cur_ *= shrink;
+        if (consecutive_failures_ >= 3 && config_.min_order == 1) {
+            // Clean BDF1 restart after repeated stiff-jump failures
+            if (order_ > 1) ++order_demotions_;
+            order_ = 1;
+            steps_at_order_ = 0;
+            if (invoker.eval_rhs(t_, Z_.data(), f_iter_.data()) == MOSAIC_OK &&
+                all_finite(f_iter_.data(), dim_)) {
+                for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
+            }
+        }
+        jac_valid_ = false;
+        lu_valid_ = false;
+        return MOSAIC_OK;
+    }
+
+    const double err_norm = kBdfErrConst[order_] * delta_wrms;
+    if (std::isfinite(err_norm) && err_norm <= 1.0) {
+        // Accept step: Z = Z_pred + delta * l^(q)
+        std::memcpy(last_y0_.data(), Z_saved_.data(), dim_ * sizeof(double));
+        const double inv_h_saved = 1.0 / h_saved;
+        for (std::size_t i = 0; i < dim_; ++i) {
+            last_f0_[i] = Z_saved_[dim_ + i] * inv_h_saved;
+        }
+        for (int k = 0; k <= order_; ++k) {
+            const double lk = kGearL[order_][k];
+            double *zk = Z_.data() + static_cast<std::size_t>(k) * dim_;
+            const double *zp = Z_pred_.data() + static_cast<std::size_t>(k) * dim_;
+            for (std::size_t i = 0; i < dim_; ++i) zk[i] = zp[i] + lk * delta_[i];
+        }
+        // Snapshot committed Nordsieck polynomial BEFORE order change or step-size rescale.
+        std::memcpy(
+            last_Z_.data(), Z_.data(), static_cast<std::size_t>(order_ + 1) * dim_ * sizeof(double));
+        last_order_ = order_;
+        last_t0_ = t_;
+        last_t1_ = clipped ? clip_target : (t_ + h_cur_);
+        last_h_ = last_t1_ - last_t0_;
+        has_last_step_ = true;
+
+        tx.commit_accepted();
+        t_ = last_t1_;
+        ++steps_at_order_;
+        consecutive_failures_ = 0;
+        *out_accepted = true;
+
+        if (clipped) {
+            // Restore unclipped step proposal on sliver landing when step was short.
+            if (h_try < 0.5 * h_saved && h_saved > 0.0) {
+                const double restore_r = h_saved / h_cur_;
+                rescale_nordsieck(restore_r);
+                h_cur_ = h_saved;
+                lu_valid_ = false;
+            }
+            return MOSAIC_OK;
         }
 
-        const double err_norm = kBdfErrConst[order_] * delta_wrms;
-        if (std::isfinite(err_norm) && err_norm <= 1.0) {
-            // Accept step: Z = Z_pred + delta * l^(q)
-            for (int k = 0; k <= order_; ++k) {
-                const double lk = kGearL[order_][k];
-                double *zk = Z_.data() + static_cast<std::size_t>(k) * dim_;
-                const double *zp = Z_pred_.data() + static_cast<std::size_t>(k) * dim_;
-                for (std::size_t i = 0; i < dim_; ++i) zk[i] = zp[i] + lk * delta_[i];
-            }
-            tx.commit_accepted();
-            t_ = clipped ? t_final_ : (t_ + h_cur_);
-            ++steps_at_order_;
-            consecutive_failures_ = 0;
-
-            if (clipped) break;
-
-            // Quasi-constant step-size rule (Shampine & Reichelt / CVODE): hold (h, order, LU)
-            // constant for (order + 1) accepted steps so backward differences (delta - prev_delta)
-            // are exact constant-h differences and LU factorizations are amortized.
-            if (steps_at_order_ < order_ + 1) {
-                std::memcpy(prev_delta_.data(), delta_.data(), dim_ * sizeof(double));
-                continue;
-            }
-
-            // Evaluate step-size factor for current order q, plus q-1 / q+1 order adjustment
-            const double q_exp = 1.0 / static_cast<double>(order_ + 1);
-            double factor_same = (err_norm == 0.0)
-                                     ? 2.0
-                                     : (config_.adaptive.safety * std::pow(err_norm, -q_exp));
-            int new_order = order_;
-            double best_factor = factor_same;
-
-            {
-                constexpr double kFact[6] = {1.0, 1.0, 2.0, 6.0, 24.0, 120.0};
-                // Candidate order down (q - 1): nabla^q y ~ q! * Z_q
-                if (order_ > config_.min_order) {
-                    const double *zq = Z_.data() + static_cast<std::size_t>(order_) * dim_;
-                    const double err_down =
-                        kBdfErrConst[order_ - 1] * kFact[order_] *
-                        compute_wrms(zq, Z_.data(), y_iter_.data());
-                    const double f_down =
-                        (err_down == 0.0)
-                            ? 2.0
-                            : (config_.adaptive.safety *
-                               std::pow(err_down, -1.0 / static_cast<double>(order_)));
-                    if (f_down > 1.1 * best_factor) {
-                        best_factor = f_down;
-                        new_order = order_ - 1;
-                    }
-                }
-                // Candidate order up (q + 1) using constant-step backward difference (delta - prev_delta)
-                if (order_ < config_.max_order) {
-                    for (std::size_t i = 0; i < dim_; ++i) {
-                        rhs_buf_[i] = delta_[i] - prev_delta_[i];
-                    }
-                    const double err_up =
-                        kBdfErrConst[order_ + 1] *
-                        compute_wrms(rhs_buf_.data(), Z_.data(), y_iter_.data());
-                    const double f_up =
-                        (err_up == 0.0)
-                            ? 2.0
-                            : (config_.adaptive.safety *
-                               std::pow(err_up, -1.0 / static_cast<double>(order_ + 2)));
-                    if (f_up > 1.15 * best_factor) {
-                        best_factor = f_up;
-                        new_order = order_ + 1;
-                    }
-                }
-            }
+        // Quasi-constant step-size rule (Shampine & Reichelt / CVODE): hold (h, order, LU)
+        // constant for (order + 1) accepted steps so backward differences (delta - prev_delta)
+        // are exact constant-h differences and LU factorizations are amortized.
+        if (steps_at_order_ < order_ + 1) {
             std::memcpy(prev_delta_.data(), delta_.data(), dim_ * sizeof(double));
+            return MOSAIC_OK;
+        }
 
-            if (new_order != order_) {
-                if (new_order > order_) {
-                    // Populate new column Z_[order_+1] = delta * l_{order} / (order_+1)
-                    double *z_new = Z_.data() + static_cast<std::size_t>(new_order) * dim_;
-                    const double coeff = kGearL[order_][order_] / static_cast<double>(new_order);
-                    for (std::size_t i = 0; i < dim_; ++i) z_new[i] = coeff * delta_[i];
-                } else {
-                    ++order_demotions_;
+        // Evaluate step-size factor for current order q, plus q-1 / q+1 order adjustment
+        const double q_exp = 1.0 / static_cast<double>(order_ + 1);
+        double factor_same = (err_norm == 0.0)
+                                 ? 2.0
+                                 : (config_.adaptive.safety * std::pow(err_norm, -q_exp));
+        int new_order = order_;
+        double best_factor = factor_same;
+
+        {
+            constexpr double kFact[6] = {1.0, 1.0, 2.0, 6.0, 24.0, 120.0};
+            if (order_ > config_.min_order) {
+                const double *zq = Z_.data() + static_cast<std::size_t>(order_) * dim_;
+                const double err_down =
+                    kBdfErrConst[order_ - 1] * kFact[order_] *
+                    compute_wrms(zq, Z_.data(), y_iter_.data());
+                const double f_down =
+                    (err_down == 0.0)
+                        ? 2.0
+                        : (config_.adaptive.safety *
+                           std::pow(err_down, -1.0 / static_cast<double>(order_)));
+                if (f_down > 1.1 * best_factor) {
+                    best_factor = f_down;
+                    new_order = order_ - 1;
                 }
-                order_ = new_order;
-                lu_valid_ = false;
             }
+            if (order_ < config_.max_order) {
+                for (std::size_t i = 0; i < dim_; ++i) {
+                    rhs_buf_[i] = delta_[i] - prev_delta_[i];
+                }
+                const double err_up =
+                    kBdfErrConst[order_ + 1] *
+                    compute_wrms(rhs_buf_.data(), Z_.data(), y_iter_.data());
+                const double f_up =
+                    (err_up == 0.0)
+                        ? 2.0
+                        : (config_.adaptive.safety *
+                           std::pow(err_up, -1.0 / static_cast<double>(order_ + 2)));
+                if (f_up > 1.15 * best_factor) {
+                    best_factor = f_up;
+                    new_order = order_ + 1;
+                }
+            }
+        }
+        std::memcpy(prev_delta_.data(), delta_.data(), dim_ * sizeof(double));
 
-            // Enforce zero-stability step ratio cap (BDF2 <= 1 + sqrt(2), high orders conservative)
-            const double max_ratio =
-                (order_ == 1)
-                    ? config_.adaptive.max_factor
-                    : ((order_ == 2) ? std::min(config_.adaptive.max_factor,
-                                                0.95 * BDF2_ZERO_STABILITY_RATIO_MAX)
-                                     : std::min(config_.adaptive.max_factor, 2.0));
-            double r = std::clamp(best_factor, config_.adaptive.min_factor, max_ratio);
-            if (r > 1.0 && r < 1.15) {
-                r = 1.0;  // Avoid unnecessary LU refactorization on tiny step increases
-            }
-            if (h_cur_ * r > config_.adaptive.max_step) {
-                r = config_.adaptive.max_step / h_cur_;
-            }
-            if (r != 1.0) {
-                rescale_nordsieck(r);
-                h_cur_ *= r;
-                lu_valid_ = false;
-            }
-            steps_at_order_ = 0;
-        } else {
-            // Error rejection: atomic rollback to Z_saved_
-            std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
-            h_cur_ = h_saved;
-            tx.abort_rejected();
-            ++consecutive_failures_;
-            const double q_exp = 1.0 / static_cast<double>(order_ + 1);
-            const double shrink = std::isfinite(err_norm)
-                                      ? std::clamp(config_.adaptive.safety * std::pow(err_norm, -q_exp),
-                                                   config_.adaptive.min_factor,
-                                                   config_.adaptive.reject_max_factor)
-                                      : 0.5;
-            if (order_ > config_.min_order && consecutive_failures_ >= 2) {
-                order_ = std::max(config_.min_order, order_ - 1);
+        if (new_order != order_) {
+            if (new_order > order_) {
+                double *z_new = Z_.data() + static_cast<std::size_t>(new_order) * dim_;
+                const double coeff = kGearL[order_][order_] / static_cast<double>(new_order);
+                for (std::size_t i = 0; i < dim_; ++i) z_new[i] = coeff * delta_[i];
+            } else {
                 ++order_demotions_;
-                steps_at_order_ = 0;
             }
-            rescale_nordsieck(shrink);
-            h_cur_ *= shrink;
+            order_ = new_order;
+            lu_valid_ = false;
+        }
+
+        const double max_ratio =
+            (order_ == 1)
+                ? config_.adaptive.max_factor
+                : ((order_ == 2) ? std::min(config_.adaptive.max_factor,
+                                            0.95 * BDF2_ZERO_STABILITY_RATIO_MAX)
+                                 : std::min(config_.adaptive.max_factor, 2.0));
+        double r = std::clamp(best_factor, config_.adaptive.min_factor, max_ratio);
+        if (r > 1.0 && r < 1.15) {
+            r = 1.0;
+        }
+        if (h_cur_ * r > config_.adaptive.max_step) {
+            r = config_.adaptive.max_step / h_cur_;
+        }
+        if (r != 1.0) {
+            rescale_nordsieck(r);
+            h_cur_ *= r;
+            lu_valid_ = false;
+        }
+        steps_at_order_ = 0;
+    } else {
+        std::memcpy(Z_.data(), Z_saved_.data(), 6 * dim_ * sizeof(double));
+        h_cur_ = h_saved;
+        tx.abort_rejected();
+        ++consecutive_failures_;
+        const double q_exp = 1.0 / static_cast<double>(order_ + 1);
+        const double shrink = std::isfinite(err_norm)
+                                  ? std::clamp(config_.adaptive.safety * std::pow(err_norm, -q_exp),
+                                               config_.adaptive.min_factor,
+                                               config_.adaptive.reject_max_factor)
+                                  : 0.5;
+        if (order_ > config_.min_order && consecutive_failures_ >= 2) {
+            order_ = std::max(config_.min_order, order_ - 1);
+            ++order_demotions_;
             steps_at_order_ = 0;
-            if (consecutive_failures_ >= 3 && config_.min_order == 1) {
-                if (order_ > 1) ++order_demotions_;
-                order_ = 1;
-                if (invoker.eval_rhs(t_, Z_.data(), f_iter_.data()) == MOSAIC_OK &&
-                    all_finite(f_iter_.data(), dim_)) {
-                    for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
-                }
+        }
+        rescale_nordsieck(shrink);
+        h_cur_ *= shrink;
+        steps_at_order_ = 0;
+        if (consecutive_failures_ >= 3 && config_.min_order == 1) {
+            if (order_ > 1) ++order_demotions_;
+            order_ = 1;
+            if (invoker.eval_rhs(t_, Z_.data(), f_iter_.data()) == MOSAIC_OK &&
+                all_finite(f_iter_.data(), dim_)) {
+                for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
             }
         }
     }
     return MOSAIC_OK;
+}
+
+mosaic_status BdfNordsieckWorkspace::solve_to_end() noexcept {
+    if (!initialized_) return MOSAIC_INVALID_ARGUMENT;
+    const mosaic_status ist = ensure_initial_derivative();
+    if (ist != MOSAIC_OK) return ist;
+
+    while (t_ < t_final_) {
+        bool accepted = false;
+        SessionAdvance stop_adv = SessionAdvance::Stopped;
+        const mosaic_status st = step_adaptive_once(t_final_, &accepted, &stop_adv);
+        if (st != MOSAIC_OK) return st;
+    }
+    completed_ = true;
+    return MOSAIC_OK;
+}
+
+mosaic_status BdfNordsieckWorkspace::advance_one_step(
+    std::uint64_t attempt_quota,
+    SessionEpochs epochs,
+    SessionAdvance *out_advance,
+    double max_target) noexcept {
+    if (!initialized_ || out_advance == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (!(epochs == epochs_)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (completed_) {
+        *out_advance = SessionAdvance::Complete;
+        return MOSAIC_OK;
+    }
+    if (stopped_) {
+        *out_advance = SessionAdvance::Stopped;
+        return stop_status_;
+    }
+    double clip_target = t_final_;
+    if (std::isfinite(max_target)) {
+        if (max_target < t_) return MOSAIC_INVALID_ARGUMENT;
+        if (max_target == t_) {
+            *out_advance = (t_ >= t_final_) ? SessionAdvance::Complete : SessionAdvance::Checkpoint;
+            return MOSAIC_OK;
+        }
+        clip_target = std::min(clip_target, max_target);
+    }
+    const mosaic_status ist = ensure_initial_derivative();
+    if (ist != MOSAIC_OK) {
+        stopped_ = true;
+        stop_status_ = ist;
+        *out_advance = SessionAdvance::Stopped;
+        return ist;
+    }
+
+    std::uint64_t quota_used = 0;
+    while (t_ < clip_target) {
+        if (quota_used >= attempt_quota) {
+            *out_advance = SessionAdvance::Yield;
+            return MOSAIC_OK;
+        }
+        ++quota_used;
+        bool accepted = false;
+        SessionAdvance stop_adv = SessionAdvance::Stopped;
+        const mosaic_status st = step_adaptive_once(clip_target, &accepted, &stop_adv);
+        if (st != MOSAIC_OK) {
+            *out_advance = stop_adv;
+            return st;
+        }
+        if (accepted) {
+            while (next_schedule_idx_ < schedule_.size() && schedule_[next_schedule_idx_] <= t_) {
+                ++next_schedule_idx_;
+            }
+            if (t_ >= t_final_) {
+                completed_ = true;
+                *out_advance = SessionAdvance::Complete;
+            } else {
+                *out_advance = SessionAdvance::Checkpoint;
+            }
+            return MOSAIC_OK;
+        }
+    }
+    if (t_ >= t_final_) {
+        completed_ = true;
+        *out_advance = SessionAdvance::Complete;
+    } else {
+        *out_advance = SessionAdvance::Checkpoint;
+    }
+    return MOSAIC_OK;
+}
+
+mosaic_status BdfNordsieckWorkspace::advance_to(
+    double target_time,
+    std::uint64_t attempt_quota,
+    SessionEpochs epochs,
+    SessionAdvance *out_advance) noexcept {
+    if (!initialized_ || out_advance == nullptr || schedule_.size() < 2) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (!(epochs == epochs_)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (completed_) {
+        *out_advance = SessionAdvance::Complete;
+        return MOSAIC_OK;
+    }
+    if (stopped_) {
+        *out_advance = SessionAdvance::Stopped;
+        return stop_status_;
+    }
+    if (!std::isfinite(target_time)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (target_time == t_) {
+        *out_advance = (t_ >= t_final_) ? SessionAdvance::Complete : SessionAdvance::Checkpoint;
+        return MOSAIC_OK;
+    }
+
+    if (config_.adaptive.unclipped_dense_schedule) {
+        if (target_time < t_) {
+            if (has_last_step_ && target_time >= last_t0_) {
+                *out_advance = (t_ >= t_final_) ? SessionAdvance::Complete : SessionAdvance::Checkpoint;
+                return MOSAIC_OK;
+            }
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        bool valid_target = false;
+        for (std::size_t idx = 1; idx < schedule_.size(); ++idx) {
+            if (schedule_[idx] == target_time) {
+                valid_target = true;
+                break;
+            }
+        }
+        if (!valid_target) return MOSAIC_INVALID_ARGUMENT;
+        const mosaic_status ist = ensure_initial_derivative();
+        if (ist != MOSAIC_OK) {
+            stopped_ = true;
+            stop_status_ = ist;
+            *out_advance = SessionAdvance::Stopped;
+            return ist;
+        }
+        std::uint64_t quota_used = 0;
+        while (t_ < target_time) {
+            if (quota_used >= attempt_quota) {
+                *out_advance = SessionAdvance::Yield;
+                return MOSAIC_OK;
+            }
+            ++quota_used;
+            bool accepted = false;
+            SessionAdvance stop_adv = SessionAdvance::Stopped;
+            const mosaic_status st = step_adaptive_once(t_final_, &accepted, &stop_adv);
+            if (st != MOSAIC_OK) {
+                *out_advance = stop_adv;
+                return st;
+            }
+            if (accepted) {
+                while (next_schedule_idx_ < schedule_.size() && schedule_[next_schedule_idx_] <= t_) {
+                    ++next_schedule_idx_;
+                }
+            }
+        }
+        if (t_ >= t_final_) {
+            completed_ = true;
+            *out_advance = SessionAdvance::Complete;
+        } else {
+            *out_advance = SessionAdvance::Checkpoint;
+        }
+        return MOSAIC_OK;
+    }
+
+    bool valid_target = false;
+    for (std::size_t idx = next_schedule_idx_; idx < schedule_.size(); ++idx) {
+        if (schedule_[idx] == target_time) {
+            valid_target = true;
+            break;
+        }
+    }
+    if (!valid_target) return MOSAIC_INVALID_ARGUMENT;
+
+    const mosaic_status ist = ensure_initial_derivative();
+    if (ist != MOSAIC_OK) {
+        stopped_ = true;
+        stop_status_ = ist;
+        *out_advance = SessionAdvance::Stopped;
+        return ist;
+    }
+
+    std::uint64_t quota_used = 0;
+    while (t_ < target_time) {
+        if (quota_used >= attempt_quota) {
+            *out_advance = SessionAdvance::Yield;
+            return MOSAIC_OK;
+        }
+        ++quota_used;
+        const double next_obs = schedule_[next_schedule_idx_];
+        bool accepted = false;
+        SessionAdvance stop_adv = SessionAdvance::Stopped;
+        const mosaic_status st = step_adaptive_once(next_obs, &accepted, &stop_adv);
+        if (st != MOSAIC_OK) {
+            *out_advance = stop_adv;
+            return st;
+        }
+        if (accepted && t_ >= next_obs) {
+            ++next_schedule_idx_;
+        }
+    }
+    if (t_ >= t_final_) {
+        completed_ = true;
+        *out_advance = SessionAdvance::Complete;
+    } else {
+        *out_advance = SessionAdvance::Checkpoint;
+    }
+    return MOSAIC_OK;
+}
+
+mosaic_status BdfNordsieckWorkspace::evaluate_dense(double theta, double *y_out) const noexcept {
+    if (!initialized_ || !has_last_step_ || y_out == nullptr ||
+        !std::isfinite(theta) || theta < 0.0 || theta > 1.0) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (theta == 1.0) {
+        std::memcpy(y_out, last_Z_.data(), dim_ * sizeof(double));
+        return MOSAIC_OK;
+    }
+    const double s = theta - 1.0;
+    for (std::size_t i = 0; i < dim_; ++i) {
+        double val = last_Z_[static_cast<std::size_t>(last_order_) * dim_ + i];
+        for (int k = last_order_ - 1; k >= 0; --k) {
+            val = val * s + last_Z_[static_cast<std::size_t>(k) * dim_ + i];
+        }
+        y_out[i] = val;
+    }
+    return MOSAIC_OK;
+}
+
+mosaic_status BdfNordsieckWorkspace::next_output_via_dense(
+    double t_query, double *y_out) const noexcept {
+    if (!initialized_ || !has_last_step_ || y_out == nullptr || !std::isfinite(t_query)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (t_query < last_t0_ || t_query > last_t1_) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (t_query == last_t0_) {
+        return evaluate_dense(0.0, y_out);
+    }
+    if (t_query == last_t1_ || !(last_h_ > 0.0)) {
+        return evaluate_dense(1.0, y_out);
+    }
+    const double theta = std::clamp((t_query - last_t0_) / last_h_, 0.0, 1.0);
+    return evaluate_dense(theta, y_out);
+}
+
+mosaic_status BdfNordsieckWorkspace::truncate_to_event(
+    double t_event, const double *y_event) noexcept {
+    if (!initialized_ || y_event == nullptr || !std::isfinite(t_event) ||
+        !all_finite(y_event, dim_)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    t_ = t_event;
+    std::memcpy(Z_.data(), y_event, dim_ * sizeof(double));
+    has_last_step_ = false;
+    jac_valid_ = false;
+    lu_valid_ = false;
+    init_deriv_ready_ = false;
+    completed_ = false;
+    stopped_ = true;
+    stop_status_ = MOSAIC_OK;
+    return MOSAIC_OK;
+}
+
+SessionCheckpointView BdfNordsieckWorkspace::checkpoint() const noexcept {
+    SessionCheckpointView view{};
+    view.t = t_;
+    view.y = Z_.data();
+    view.dimension = dim_;
+    view.proposed_h = h_cur_;
+    view.attempts = attempts_;
+    view.accepted_steps = counters_.accepted_steps;
+    view.rejected_steps = counters_.rejected_steps;
+    view.fsal_reuses = 0;
+    view.stop_status = stop_status_;
+    view.counters = &counters_;
+    return view;
 }
 
 }  // namespace mosaic_ode

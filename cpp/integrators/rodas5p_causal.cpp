@@ -474,6 +474,9 @@ mosaic_status Rodas5pWorkspace::configure(
 
     t_ = t0;
     t_final_ = t_final;
+    last_t0_ = t0;
+    last_t1_ = t0;
+    last_h_ = 0.0;
     const double span = t_final_ - t_;
     double h0 = config_.initial_step > 0.0 ? config_.initial_step : std::min(1.0e-3, 0.05 * span);
     proposed_h_ = std::min(std::min(h0, config_.max_step), span);
@@ -485,6 +488,8 @@ mosaic_status Rodas5pWorkspace::configure(
     attempts_ = 0;
     last_backward_error_ = 0.0;
     last_causal_leakage_ = 0.0;
+    last_jac_inf_norm_ = 0.0;
+    has_jac_inf_norm_ = false;
     mosaic_work_counters_reset(&counters_);
     schedule_.clear();
     epochs_ = {};
@@ -1258,6 +1263,10 @@ mosaic_status Rodas5pWorkspace::run_stage_attempt(
             const double g = tableau_.gamma_rows[i] * h;
             for (std::size_t k = 0; k < dim_; ++k) stage_rhs_[k] += g * ft_[k];
         }
+        if (i == 0 && (active_backend_ == Rodas5pBackend::Dense ||
+                       active_backend_ == Rodas5pBackend::Banded)) {
+            std::memcpy(fd_f_buf_.data(), stage_rhs_.data(), dim_ * sizeof(double));
+        }
         st = solve_backend(t, h, stage_rhs_.data(), invoker);
         if (st == MOSAIC_UNSUPPORTED_CAPABILITY &&
             active_backend_ == Rodas5pBackend::SeparableFft &&
@@ -1269,6 +1278,62 @@ mosaic_status Rodas5pWorkspace::run_stage_attempt(
             return run_stage_attempt(t, h, invoker, out_wrms);
         }
         if (st != MOSAIC_OK) return st;
+        if (i == 0 && (active_backend_ == Rodas5pBackend::Dense ||
+                       active_backend_ == Rodas5pBackend::Banded)) {
+            const double inv_h_gamma = 1.0 / (h * tableau_.gamma);
+            double w_inf = 0.0;
+            double j_inf = 0.0;
+            double res_inf = 0.0;
+            double u_inf = 0.0;
+            double b_inf = 0.0;
+            if (active_backend_ == Rodas5pBackend::Dense) {
+                for (std::size_t r = 0; r < dim_; ++r) {
+                    double row_sum = 0.0;
+                    double j_row_sum = 0.0;
+                    double wu = 0.0;
+                    const double *jrow = jac_dense_.data() + r * dim_;
+                    for (std::size_t c = 0; c < dim_; ++c) {
+                        j_row_sum += std::abs(jrow[c]);
+                        const double wrc = (r == c ? inv_h_gamma : 0.0) - jrow[c];
+                        row_sum += std::abs(wrc);
+                        wu += wrc * stage_rhs_[c];
+                    }
+                    w_inf = std::max(w_inf, row_sum);
+                    j_inf = std::max(j_inf, j_row_sum);
+                    res_inf = std::max(res_inf, std::abs(wu - fd_f_buf_[r]));
+                    u_inf = std::max(u_inf, std::abs(stage_rhs_[r]));
+                    b_inf = std::max(b_inf, std::abs(fd_f_buf_[r]));
+                }
+            } else {
+                const std::size_t l = lower_bw_;
+                const std::size_t u = upper_bw_;
+                const std::size_t jw = l + u + 1;
+                for (std::size_t r = 0; r < dim_; ++r) {
+                    const std::size_t j_lo = (r > l) ? (r - l) : 0;
+                    const std::size_t j_hi = std::min(dim_ - 1, r + u);
+                    const double *jrow = jac_band_.data() + r * jw;
+                    double row_sum = 0.0;
+                    double j_row_sum = 0.0;
+                    double wu = 0.0;
+                    for (std::size_t c = j_lo; c <= j_hi; ++c) {
+                        const double jval = jrow[c + l - r];
+                        j_row_sum += std::abs(jval);
+                        const double wrc = (r == c ? inv_h_gamma : 0.0) - jval;
+                        row_sum += std::abs(wrc);
+                        wu += wrc * stage_rhs_[c];
+                    }
+                    w_inf = std::max(w_inf, row_sum);
+                    j_inf = std::max(j_inf, j_row_sum);
+                    res_inf = std::max(res_inf, std::abs(wu - fd_f_buf_[r]));
+                    u_inf = std::max(u_inf, std::abs(stage_rhs_[r]));
+                    b_inf = std::max(b_inf, std::abs(fd_f_buf_[r]));
+                }
+            }
+            const double denom = w_inf * u_inf + b_inf;
+            last_backward_error_ = (denom > 0.0) ? (res_inf / denom) : 0.0;
+            last_jac_inf_norm_ = j_inf;
+            has_jac_inf_norm_ = true;
+        }
         std::memcpy(u_stages_.data() + i * dim_, stage_rhs_.data(), dim_ * sizeof(double));
     }
 
@@ -1336,6 +1401,9 @@ mosaic_status Rodas5pWorkspace::step_fixed(double h) noexcept {
     }
     std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
     std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+    last_t0_ = t_;
+    last_t1_ = t_ + h;
+    last_h_ = h;
     has_last_step_ = true;
     t_ += h;
     base_deriv_valid_ = false;
@@ -1351,6 +1419,14 @@ mosaic_status Rodas5pWorkspace::evaluate_dense(double theta, double *y_out) cons
     if (active_backend_ == Rodas5pBackend::CausalMf) {
         return MOSAIC_UNSUPPORTED_CAPABILITY;
     }
+    if (theta == 0.0) {
+        std::memcpy(y_out, y_step_base_.data(), dim_ * sizeof(double));
+        return MOSAIC_OK;
+    }
+    if (theta == 1.0) {
+        std::memcpy(y_out, y_.data(), dim_ * sizeof(double));
+        return MOSAIC_OK;
+    }
     const double th1m = theta * (1.0 - theta);
     for (std::size_t k = 0; k < dim_; ++k) {
         const double y0k = y_step_base_[k];
@@ -1363,6 +1439,197 @@ mosaic_status Rodas5pWorkspace::evaluate_dense(double theta, double *y_out) cons
             r2 += tableau_.dense_H[16 + j] * uj;
         }
         y_out[k] = y0k + theta * (y1k - y0k) + th1m * (r0 + theta * (r1 + theta * r2));
+    }
+    return MOSAIC_OK;
+}
+
+mosaic_status Rodas5pWorkspace::next_output_via_dense(
+    double t_query, double *y_out) const noexcept {
+    if (!initialized_ || !has_last_step_ || y_out == nullptr || !std::isfinite(t_query)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (t_query < last_t0_ || t_query > last_t1_) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (t_query == last_t0_) {
+        return evaluate_dense(0.0, y_out);
+    }
+    if (t_query == last_t1_ || !(last_h_ > 0.0)) {
+        return evaluate_dense(1.0, y_out);
+    }
+    const double theta = std::clamp((t_query - last_t0_) / last_h_, 0.0, 1.0);
+    return evaluate_dense(theta, y_out);
+}
+
+mosaic_status Rodas5pWorkspace::truncate_to_event(
+    double t_event, const double *y_event) noexcept {
+    if (!initialized_ || y_event == nullptr || !std::isfinite(t_event) ||
+        !all_finite(y_event, dim_)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    t_ = t_event;
+    std::memcpy(y_.data(), y_event, dim_ * sizeof(double));
+    base_deriv_valid_ = false;
+    has_last_step_ = false;
+    completed_ = false;
+    stopped_ = true;
+    stop_status_ = MOSAIC_OK;
+    return MOSAIC_OK;
+}
+
+mosaic_status Rodas5pWorkspace::advance_one_step(
+    std::uint64_t attempt_quota,
+    SessionEpochs epochs,
+    SessionAdvance *out_advance,
+    double max_target) noexcept {
+    if (!initialized_ || out_advance == nullptr) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (!(epochs == epochs_)) {
+        return MOSAIC_INVALID_ARGUMENT;
+    }
+    if (completed_) {
+        *out_advance = SessionAdvance::Complete;
+        return MOSAIC_OK;
+    }
+    if (stopped_) {
+        *out_advance = SessionAdvance::Stopped;
+        return stop_status_;
+    }
+    double clip_target = t_final_;
+    if (std::isfinite(max_target)) {
+        if (max_target < t_) return MOSAIC_INVALID_ARGUMENT;
+        if (max_target == t_) {
+            *out_advance = (t_ >= t_final_) ? SessionAdvance::Complete : SessionAdvance::Checkpoint;
+            return MOSAIC_OK;
+        }
+        clip_target = std::min(clip_target, max_target);
+    }
+
+    std::uint64_t quota_used = 0;
+    while (t_ < clip_target) {
+        if (quota_used >= attempt_quota) {
+            *out_advance = SessionAdvance::Yield;
+            return MOSAIC_OK;
+        }
+        if (attempts_ >= config_.max_attempts) {
+            stopped_ = true;
+            stop_status_ = MOSAIC_RESOURCE_EXHAUSTED;
+            *out_advance = SessionAdvance::Stopped;
+            return stop_status_;
+        }
+        double h = proposed_h_;
+        bool clipped = false;
+        const double rem = clip_target - t_;
+        if (h >= rem || t_ + h >= clip_target) {
+            h = rem;
+            clipped = true;
+        }
+        if (h < config_.min_step || !(t_ + h > t_)) {
+            stopped_ = true;
+            stop_status_ = MOSAIC_NUMERICAL_FAILURE;
+            *out_advance = SessionAdvance::Stopped;
+            return stop_status_;
+        }
+        ++attempts_;
+        ++quota_used;
+        AttemptWorkTransaction tx(&counters_);
+        const mosaic_derivative_mode mode =
+            (active_backend_ == Rodas5pBackend::CausalMf)
+                ? MOSAIC_DERIV_MODE_MATRIX_FREE_JV
+                : ((system_.jacobian_dense != nullptr || system_.jacobian_banded != nullptr ||
+                    sparse_fill_ != nullptr)
+                       ? MOSAIC_DERIV_MODE_EXPLICIT_J
+                       : MOSAIC_DERIV_MODE_FD_J);
+        GuardedSystemInvoker invoker(&system_, ctx_, deriv_policy_, mode, &tx.local());
+        double err_norm = 0.0;
+        const mosaic_status st = run_stage_attempt(t_, h, invoker, &err_norm);
+        if (active_backend_ != Rodas5pBackend::SeparableFft) {
+            tx.local().linear_factorizations += 1;
+        }
+        tx.local().linear_solves += 8;
+        if (st == MOSAIC_PERMISSION_DENIED || st == MOSAIC_UNSUPPORTED_CAPABILITY ||
+            st == MOSAIC_CALLBACK_FAILURE || st == MOSAIC_INVALID_ARGUMENT) {
+            tx.abort_failure();
+            stopped_ = true;
+            stop_status_ = st;
+            *out_advance = SessionAdvance::Stopped;
+            return stop_status_;
+        }
+        if (st != MOSAIC_OK || !std::isfinite(err_norm)) {
+            tx.abort_rejected();
+            proposed_h_ = h * config_.reject_max_factor;
+            prev_rejected_ = true;
+            continue;
+        }
+        if (err_norm <= 1.0) {
+            tx.commit_accepted();
+            const double t_new = clipped ? clip_target : (t_ + h);
+            std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
+            std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+            last_t0_ = t_;
+            last_t1_ = t_new;
+            last_h_ = t_new - t_;
+            has_last_step_ = true;
+            base_deriv_valid_ = false;
+
+            double factor = config_.max_factor;
+            if (err_norm > 0.0) {
+                const double f_i = std::clamp(
+                    config_.safety * std::pow(err_norm, -0.2),
+                    config_.min_factor,
+                    config_.max_factor);
+                factor = f_i;
+                if (config_.controller == StepControllerKind::PredictiveCapped &&
+                    has_acc_history_ && !clipped) {
+                    const double err_prev = std::max(1.0e-2, err_acc_);
+                    const double f_p = std::clamp(
+                        config_.safety * (h / h_acc_) *
+                            std::pow(err_prev / (err_norm * err_norm), 0.2),
+                        config_.min_factor,
+                        config_.max_factor);
+                    factor = std::min(f_i, f_p);
+                }
+            }
+            if (prev_rejected_) factor = std::min(factor, 1.0);
+            if (!clipped) {
+                proposed_h_ = std::min(config_.max_step, h * factor);
+                h_acc_ = h;
+                err_acc_ = err_norm;
+                has_acc_history_ = true;
+                prev_rejected_ = false;
+                t_ += h;
+            } else {
+                if (h >= 0.5 * proposed_h_) {
+                    proposed_h_ = std::min(config_.max_step, std::max(proposed_h_, h * factor));
+                    prev_rejected_ = false;
+                }
+                t_ = clip_target;
+            }
+            while (next_schedule_idx_ < schedule_.size() && schedule_[next_schedule_idx_] <= t_) {
+                ++next_schedule_idx_;
+            }
+            if (t_ >= t_final_) {
+                completed_ = true;
+                *out_advance = SessionAdvance::Complete;
+            } else {
+                *out_advance = SessionAdvance::Checkpoint;
+            }
+            return MOSAIC_OK;
+        }
+        tx.abort_rejected();
+        const double factor = std::clamp(
+            config_.safety * std::pow(err_norm, -0.2),
+            config_.min_factor,
+            config_.reject_max_factor);
+        proposed_h_ = h * factor;
+        prev_rejected_ = true;
+    }
+    if (t_ >= t_final_) {
+        completed_ = true;
+        *out_advance = SessionAdvance::Complete;
+    } else {
+        *out_advance = SessionAdvance::Checkpoint;
     }
     return MOSAIC_OK;
 }
@@ -1394,10 +1661,26 @@ mosaic_status Rodas5pWorkspace::advance_to(
         return MOSAIC_OK;
     }
     bool valid_target = false;
-    for (std::size_t idx = next_schedule_idx_; idx < schedule_.size(); ++idx) {
-        if (schedule_[idx] == target_time) {
-            valid_target = true;
-            break;
+    if (config_.unclipped_dense_schedule) {
+        if (target_time < t_) {
+            if (has_last_step_ && target_time >= last_t0_) {
+                *out_advance = (t_ >= t_final_) ? SessionAdvance::Complete : SessionAdvance::Checkpoint;
+                return MOSAIC_OK;
+            }
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        for (std::size_t idx = 1; idx < schedule_.size(); ++idx) {
+            if (schedule_[idx] == target_time) {
+                valid_target = true;
+                break;
+            }
+        }
+    } else {
+        for (std::size_t idx = next_schedule_idx_; idx < schedule_.size(); ++idx) {
+            if (schedule_[idx] == target_time) {
+                valid_target = true;
+                break;
+            }
         }
     }
     if (!valid_target) {
@@ -1416,7 +1699,8 @@ mosaic_status Rodas5pWorkspace::advance_to(
             *out_advance = SessionAdvance::Stopped;
             return stop_status_;
         }
-        const double next_obs = schedule_[next_schedule_idx_];
+        const double next_obs =
+            config_.unclipped_dense_schedule ? t_final_ : schedule_[next_schedule_idx_];
         double h = proposed_h_;
         bool clipped = false;
         const double rem = next_obs - t_;
@@ -1465,8 +1749,12 @@ mosaic_status Rodas5pWorkspace::advance_to(
         }
         if (err_norm <= 1.0) {
             tx.commit_accepted();
+            const double t_new = clipped ? next_obs : (t_ + h);
             std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
             std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+            last_t0_ = t_;
+            last_t1_ = t_new;
+            last_h_ = t_new - t_;
             has_last_step_ = true;
             base_deriv_valid_ = false;
 
@@ -1503,7 +1791,15 @@ mosaic_status Rodas5pWorkspace::advance_to(
                     prev_rejected_ = false;
                 }
                 t_ = next_obs;
-                ++next_schedule_idx_;
+                if (!config_.unclipped_dense_schedule) {
+                    ++next_schedule_idx_;
+                }
+            }
+            if (config_.unclipped_dense_schedule) {
+                while (next_schedule_idx_ < schedule_.size() &&
+                       schedule_[next_schedule_idx_] <= t_) {
+                    ++next_schedule_idx_;
+                }
             }
         } else {
             tx.abort_rejected();
@@ -1582,8 +1878,12 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
         }
         if (err_norm <= 1.0) {
             tx.commit_accepted();
+            const double t_new = clipped ? t_final_ : (t_ + h);
             std::memcpy(y_step_base_.data(), y_.data(), dim_ * sizeof(double));
             std::memcpy(y_.data(), y_new_.data(), dim_ * sizeof(double));
+            last_t0_ = t_;
+            last_t1_ = t_new;
+            last_h_ = t_new - t_;
             has_last_step_ = true;
             base_deriv_valid_ = false;
 
