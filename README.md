@@ -2,6 +2,15 @@
 
 MOSAIC-ODE is a **GPU-assisted, topology-aware, online-adaptive integrated ODE solver** in pre-product bootstrap form.
 
+**Production review · HOLD.** The later [v1.0p closeout](research/mosaic_v10p_prodgrade/N06/RELEASE_REPORT_KO.md)
+recorded a scoped release candidate. The [independent review](research/mosaic_v10q_qualification/RELEASE_REVIEW_KO.md)
+found that the frozen cost model admits no cold GPU cell and the historical step-audit coverage is unknown.
+See the [ten-node qualification plan](docs/ssot/mosaic-v1.0q-qualification-20261226/DEVELOPMENT_PLAN_KO.md),
+[machine pointer](SSOT_QUALIFICATION.json) and [local handoff](docs/ssot/mosaic-v1.0q-qualification-20261226/HANDOFF_KO.md).
+Run `python3 -B -m benchmarks.review_cold_policy` for a read-only replay.
+The public `solve_ivp` returns `false_acceptances=None` without an independent audit.
+Set `MOSAIC_REQUIRE_CUDA=1` when device coverage is mandatory.
+
 The [12-node v1.0 evaluation](SSOT.md) closed with a **HOLD** decision. [N03–N10](research/mosaic_v10/N12/SUPPORT_MATRIX.json) cover bounded CUDA and CPU experiments. [N11](research/mosaic_v10/N11/QUALIFICATION_REPORT_KO.md) recorded 12 CPU trajectories and no eligible cold pairs. The [N12 package](research/mosaic_v10/N12/RELEASE_REPORT_KO.md) remains a local 0.2.0a0 research build.
 
 Production qualification requires a [cold single-IVP comparison](docs/ssot/mosaic-v1.0-prod-20261214/VALIDATION_PROTOCOL.md#cold-single-ivp) against a CPU-only baseline on Brusselator, Gray–Scott and Allen–Cahn. Initialization and JIT are included. No release speedup has been established.

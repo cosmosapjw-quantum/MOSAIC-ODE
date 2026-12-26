@@ -1,0 +1,51 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "dag_status": "PLANNED",
+  "ready_nodes": [
+    "M10Q-N01"
+  ],
+  "next_node": "M10Q-N01",
+  "available_ports": {},
+  "nodes": {
+    "M10Q-N01": {
+      "execution_state": "ready",
+      "outcome": null
+    },
+    "M10Q-N02": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N03": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N04": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N05": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N06": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N07": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N08": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N09": {
+      "execution_state": "planned",
+      "outcome": null
+    },
+    "M10Q-N10": {
+      "execution_state": "planned",
+      "outcome": null
+    }
+  }
+}

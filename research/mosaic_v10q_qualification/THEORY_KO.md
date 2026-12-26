@@ -33,7 +33,7 @@ Brusselator는 차원 512/2048, [0,10], 양 끝 (1,3) 고정, Gray–Scott은 20
 [0,100], 영 Neumann, Allen–Cahn은 4096, [0,10], 주기 경계다.
 [독립 RHS와 초기장](../../benchmarks/reaction_reference.py)의 Radau 기준과 BDF 간
 차이 $d$는 참해 오차 상계로 증명된 값이 아니다. $E_2=\|Y-R\|_F/\|R\|_F$,
-$E_w=\max_i\sqrt{\mathrm{mean}_j[(Y_{ij}-R_{ij})/s_j]^2}$에서 제곱은 각 성분의
+$E_w=\max_i\sqrt{n^{-1}\sum_j[(Y_{ij}-R_{ij})/s_j]^2}$에서 제곱은 각 성분의
 평균 전에 취하며 $s_j=\max(1,\max_i|R_{ij}|)$다. 벤치마크의 상태와 시간은 무차원이다.
 이 오차는 스텝 내부의 가변 척도 LTE와 다르다. 두 지표 각각 $a=\min(E_A,E_B)$,
 $b=\max(E_A,E_B)$에 대해 $0\le d\le\tau/100$, $a>d$, $b+d\le\tau$,

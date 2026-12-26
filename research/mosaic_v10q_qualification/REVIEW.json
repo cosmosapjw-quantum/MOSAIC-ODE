@@ -1,0 +1,255 @@
+{
+  "historical_decision": "SCOPED_RC",
+  "new_review": {
+    "decision": "HOLD",
+    "blockers": [
+      "cold_timing_ineligible",
+      "no_admissible_gpu_cell",
+      "incomplete_or_inconsistent_evidence"
+    ],
+    "cold_official_valid": 0,
+    "cost_admissible_cells": 0,
+    "unaudited_arms": 720,
+    "evidence_failure_rows": 360,
+    "first_failures": [
+      [
+        "cold",
+        0,
+        "A incomplete audit or false acceptance"
+      ],
+      [
+        "cold",
+        1,
+        "A incomplete audit or false acceptance"
+      ],
+      [
+        "cold",
+        2,
+        "A incomplete audit or false acceptance"
+      ],
+      [
+        "cold",
+        3,
+        "A incomplete audit or false acceptance"
+      ],
+      [
+        "cold",
+        4,
+        "A incomplete audit or false acceptance"
+      ]
+    ]
+  },
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "diagnostics": {
+    "cold": {
+      "diagnostic_only": true,
+      "sha256": "a90be071d5394085e78ff0021bd4232192d0818be21704ea1b5fd62986b1d3f4",
+      "hosts": [
+        "shared_host"
+      ],
+      "accepted_steps_both_arms": 47010,
+      "valid": 180,
+      "speed": 0.976426677654577,
+      "ci95": [
+        0.9358541443725039,
+        1.0175727263216336
+      ],
+      "families": {
+        "brusselator": 0.9617914719471833,
+        "gray_scott": 0.9809450304998218,
+        "allen_cahn": 1.001733115642429
+      },
+      "gpu_pairs": 0
+    },
+    "warm": {
+      "diagnostic_only": true,
+      "sha256": "933cdc21f87d4fe5d756ffd15b4effc91440f11486bb89ccf7042df75bf49102",
+      "hosts": [
+        "shared_host"
+      ],
+      "accepted_steps_both_arms": 47010,
+      "valid": 180,
+      "speed": 1.090239020390363,
+      "ci95": [
+        1.080428709555555,
+        1.1012865486240857
+      ],
+      "families": {
+        "brusselator": 0.5282120269306189,
+        "gray_scott": 1.3183133742478483,
+        "allen_cahn": 3.84106501000988
+      },
+      "gpu_pairs": 180
+    }
+  },
+  "cost_estimates": [
+    {
+      "cell": [
+        "brusselator",
+        512,
+        0.0001
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 28974130.0,
+      "gpu_ns": 33151741.34724068,
+      "budget_ns": -9972437.347240679,
+      "margin_ns": -231275547.3472407,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -23.091616599999995
+    },
+    {
+      "cell": [
+        "brusselator",
+        512,
+        1e-06
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 29203000.0,
+      "gpu_ns": 33413610.78187575,
+      "budget_ns": -10051210.781875748,
+      "margin_ns": -231354320.78187576,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -29.815409
+    },
+    {
+      "cell": [
+        "brusselator",
+        512,
+        1e-08
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 89387138.0,
+      "gpu_ns": 102275349.7256383,
+      "budget_ns": -30765639.325638294,
+      "margin_ns": -252068749.32563826,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -82.57367579999999
+    },
+    {
+      "cell": [
+        "brusselator",
+        2048,
+        0.0001
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 119820478.0,
+      "gpu_ns": 137096696.078838,
+      "budget_ns": -41240313.678837985,
+      "margin_ns": -262543423.67883798,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -16.5465386
+    },
+    {
+      "cell": [
+        "brusselator",
+        2048,
+        1e-06
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 105846292.0,
+      "gpu_ns": 121107653.4463161,
+      "budget_ns": -36430619.846316084,
+      "margin_ns": -257733729.8463161,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -21.066246199999984
+    },
+    {
+      "cell": [
+        "brusselator",
+        2048,
+        1e-08
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 243838496.0,
+      "gpu_ns": 278996151.04550785,
+      "budget_ns": -83925354.24550784,
+      "margin_ns": -305228464.24550784,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -61.52877340000001
+    },
+    {
+      "cell": [
+        "gray_scott",
+        2048,
+        0.0001
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 4793324.0,
+      "gpu_ns": 4793324.0,
+      "budget_ns": -958664.7999999998,
+      "margin_ns": -222261774.8,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": -0.09133059999999991
+    },
+    {
+      "cell": [
+        "gray_scott",
+        2048,
+        1e-06
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 8490220.0,
+      "gpu_ns": 8490220.0,
+      "budget_ns": -1698044.0,
+      "margin_ns": -223001154.0,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": 0.10340980000000033
+    },
+    {
+      "cell": [
+        "gray_scott",
+        2048,
+        1e-08
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 11667972.0,
+      "gpu_ns": 11667972.0,
+      "budget_ns": -2333594.4000000004,
+      "margin_ns": -223636704.4,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": 0.10798579999999995
+    },
+    {
+      "cell": [
+        "allen_cahn",
+        4096,
+        0.0001
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 26139240.0,
+      "gpu_ns": 26139240.0,
+      "budget_ns": -5227848.0,
+      "margin_ns": -226530958.0,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": 12.5666532
+    },
+    {
+      "cell": [
+        "allen_cahn",
+        4096,
+        1e-06
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 15514512.0,
+      "gpu_ns": 15514512.0,
+      "budget_ns": -3102902.3999999985,
+      "margin_ns": -224406012.4,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": 12.772289000000002
+    },
+    {
+      "cell": [
+        "allen_cahn",
+        4096,
+        1e-08
+      ],
+      "init_ns": 221303110.0,
+      "cpu_ns": 56551904.0,
+      "gpu_ns": 56551904.0,
+      "budget_ns": -11310380.799999997,
+      "margin_ns": -232613490.8,
+      "admissible": false,
+      "diagnostic_warm_margin_ms": 13.798001400000002
+    }
+  ]
+}

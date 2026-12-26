@@ -1,0 +1,154 @@
+{
+  "schema_version": 2,
+  "claim_id": "MOSAIC-3bcf3df-historical-cold-replay",
+  "repository": {
+    "commit": "bfc8010cac1166cd7ea0cdd20ff10e7f63f3ac5c",
+    "local_commit": "f48e7a8ca207b041cb6f9d68574e47e901798d1d",
+    "tree": "387a038cf9323f3efe2f8a079615aea8b82ea4d0",
+    "dirty": true,
+    "notes": "Untracked review output. All input files from the specified identical source trees."
+  },
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "benchmarks.review_cold_policy"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "Python",
+        "version": "3.12.16"
+      },
+      {
+        "name": "NumPy",
+        "version": "2.3.5"
+      },
+      {
+        "name": "SciPy",
+        "version": "1.17.0"
+      }
+    ],
+    "hardware": "x86_64 Linux CPU"
+  },
+  "mathematics": {
+    "assertion_tested": "Enumerate frozen preconfirm margins and recompute both fixed diagnostic timings and eligibility",
+    "coefficient_domain": "binary64",
+    "conventions": "Time A/B, estimated cost ns, dimensionless matched errors, linear percentiles",
+    "inputs": [
+      "benchmarks/review_cold_policy.py",
+      "benchmarks/run_v10p_qualification.py",
+      "benchmarks/qualification.py",
+      "benchmarks/reaction_reference.py",
+      "benchmarks/calibrate_v10r_policy.py",
+      "benchmarks/result_store.py",
+      "research/mosaic_v10p_prodgrade/N01/CALIBRATION_POLICY_V2.json",
+      "research/mosaic_v10p_prodgrade/N04/FROZEN_PRODGRADE_POLICY.json",
+      "research/mosaic_v10p_prodgrade/N06/cold_pairs.jsonl",
+      "research/mosaic_v10p_prodgrade/N06/warm_pairs.jsonl",
+      "research/mosaic_v10p_prodgrade/N06/QUALIFICATION.json"
+    ],
+    "bounds": {
+      "cells": 12,
+      "blocks": 15,
+      "draws": 10000,
+      "phases": 2
+    },
+    "non_claims": [
+      "No new GPU timings or device acceptance audit",
+      "No generalization beyond frozen policy and cells"
+    ]
+  },
+  "randomness": {
+    "used": true,
+    "generator": "NumPy PCG64",
+    "seed": 20261214
+  },
+  "run": {
+    "started_at": "2026-12-26T12:45:30.056009+00:00",
+    "runtime_seconds": 0.9653007080050884,
+    "exit_status": 0,
+    "status": "completed",
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": null
+    }
+  },
+  "input_artifacts": [
+    {
+      "path": "benchmarks/review_cold_policy.py",
+      "sha256": "aab5db053607c6ba0e542417f00844142ed6311cd0a74819dac4a68fd7e1e250",
+      "sha256_after": "aab5db053607c6ba0e542417f00844142ed6311cd0a74819dac4a68fd7e1e250"
+    },
+    {
+      "path": "benchmarks/run_v10p_qualification.py",
+      "sha256": "fe417273edddec3acd6a06ffc47b2d49df46b6d9b7f26e366b5261e3de7fbf72",
+      "sha256_after": "fe417273edddec3acd6a06ffc47b2d49df46b6d9b7f26e366b5261e3de7fbf72"
+    },
+    {
+      "path": "benchmarks/qualification.py",
+      "sha256": "acf60e8425fda187f18943cb3dd97d716395148d56e2f5107702d63a08574863",
+      "sha256_after": "acf60e8425fda187f18943cb3dd97d716395148d56e2f5107702d63a08574863"
+    },
+    {
+      "path": "benchmarks/reaction_reference.py",
+      "sha256": "f5f31458b9e7f3ddcb9c5e75cd086fe5e4e03fc56b87279dbae989e66ed08948",
+      "sha256_after": "f5f31458b9e7f3ddcb9c5e75cd086fe5e4e03fc56b87279dbae989e66ed08948"
+    },
+    {
+      "path": "benchmarks/calibrate_v10r_policy.py",
+      "sha256": "515d524b2cf2c7c450cdca5275ed557f2f2b1c13c610d8dfae36169bc7651b25",
+      "sha256_after": "515d524b2cf2c7c450cdca5275ed557f2f2b1c13c610d8dfae36169bc7651b25"
+    },
+    {
+      "path": "benchmarks/result_store.py",
+      "sha256": "e05d2cbb73dee73a7851b98e861364ac11ce38d7ff18b8984f702af571729339",
+      "sha256_after": "e05d2cbb73dee73a7851b98e861364ac11ce38d7ff18b8984f702af571729339"
+    },
+    {
+      "path": "research/mosaic_v10p_prodgrade/N01/CALIBRATION_POLICY_V2.json",
+      "sha256": "cbeefd13bf0b93e852c2d879e5789514ada1a7eb7fcfee7d76c4d87fbea6514e",
+      "sha256_after": "cbeefd13bf0b93e852c2d879e5789514ada1a7eb7fcfee7d76c4d87fbea6514e"
+    },
+    {
+      "path": "research/mosaic_v10p_prodgrade/N04/FROZEN_PRODGRADE_POLICY.json",
+      "sha256": "b3bfb9cfdd39a63d77bc26718d856ec135b878bdc6864ac9357586f6625c0514",
+      "sha256_after": "b3bfb9cfdd39a63d77bc26718d856ec135b878bdc6864ac9357586f6625c0514"
+    },
+    {
+      "path": "research/mosaic_v10p_prodgrade/N06/cold_pairs.jsonl",
+      "sha256": "a90be071d5394085e78ff0021bd4232192d0818be21704ea1b5fd62986b1d3f4",
+      "sha256_after": "a90be071d5394085e78ff0021bd4232192d0818be21704ea1b5fd62986b1d3f4"
+    },
+    {
+      "path": "research/mosaic_v10p_prodgrade/N06/warm_pairs.jsonl",
+      "sha256": "933cdc21f87d4fe5d756ffd15b4effc91440f11486bb89ccf7042df75bf49102",
+      "sha256_after": "933cdc21f87d4fe5d756ffd15b4effc91440f11486bb89ccf7042df75bf49102"
+    },
+    {
+      "path": "research/mosaic_v10p_prodgrade/N06/QUALIFICATION.json",
+      "sha256": "02ef392c2b377252d27bf7d043b46f240758f708b35b8c178d8c84594e0e706e",
+      "sha256_after": "02ef392c2b377252d27bf7d043b46f240758f708b35b8c178d8c84594e0e706e"
+    }
+  ],
+  "declared_results": [
+    "research/mosaic_v10q_qualification/REVIEW.json"
+  ],
+  "outputs": [
+    {
+      "path": "research/mosaic_v10q_qualification/REVIEW.json",
+      "sha256": "a97a98addde8bff974e89190ca5086eb9960a4268007617086f0a3316bb07dd8",
+      "kind": "result"
+    }
+  ],
+  "checks": [
+    "original policy digest and raw pairs",
+    "exact 720 missing audit records"
+  ],
+  "result": "HOLD: no admissible cell, shared host, unmeasured step audits.",
+  "residual_risks": [
+    "Step-level residual and LTE logs unavailable for retrospective replay."
+  ]
+}

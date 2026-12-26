@@ -1,0 +1,12 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "canonical_directory": "docs/ssot/mosaic-v1.0q-qualification-20261226",
+  "graph": "docs/ssot/mosaic-v1.0q-qualification-20261226/DAG.json",
+  "plan": "docs/ssot/mosaic-v1.0q-qualification-20261226/DEVELOPMENT_PLAN_KO.md",
+  "lock": "docs/ssot/mosaic-v1.0q-qualification-20261226/SHA256SUMS",
+  "execution_state": "research/mosaic_v10q_qualification/EXECUTION_STATE.json",
+  "review": "research/mosaic_v10q_qualification/RELEASE_REVIEW_KO.md",
+  "handoff": "docs/ssot/mosaic-v1.0q-qualification-20261226/HANDOFF_KO.md",
+  "base_review": "HOLD",
+  "automatic_next_versions": 0
+}
