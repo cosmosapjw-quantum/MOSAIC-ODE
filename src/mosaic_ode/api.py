@@ -677,20 +677,23 @@ def _solve_jfnk_python(
                             msg = "A termination event occurred."
 
                 if dense_output:
+                    # The event and samples use this full-step cubic. A new
+                    # Hermite fit to the terminal state changes earlier values.
                     seg_t0.append(t_cur)
-                    seg_t1.append(t_stop)
+                    seg_t1.append(t_next)
                     seg_y0.append(y_cur.copy())
                     seg_f0.append(f_cur.copy())
-                    seg_y1.append(y_stop.copy())
-                    seg_f1.append(f_stop.copy())
+                    seg_y1.append(y_it.copy())
+                    seg_f1.append(f_chk.copy())
 
                 if t_eval is not None:
-                    while eval_idx < t_eval.size and float(t_eval[eval_idx]) <= t_stop + 1e-15 * max(1.0, t_end):
+                    # The next representable time above t_stop belongs to the
+                    # next step. Advance the cursor only for emitted samples.
+                    while eval_idx < t_eval.size and float(t_eval[eval_idx]) <= t_stop:
                         tq = float(t_eval[eval_idx])
-                        if tq <= t_stop:
-                            s = max(0.0, min(1.0, (tq - t_cur) / h))
-                            ts_out.append(tq)
-                            ys_out.append(_hermite(s, h, y_cur, f_cur, y_it, f_chk))
+                        s = max(0.0, min(1.0, (tq - t_cur) / h))
+                        ts_out.append(tq)
+                        ys_out.append(_hermite(s, h, y_cur, f_cur, y_it, f_chk))
                         eval_idx += 1
                 else:
                     ts_out.append(t_stop)
@@ -726,6 +729,8 @@ def _solve_jfnk_python(
             hermite_f1=np.asarray(seg_f1, dtype=np.float64),
             completed=True,
         )
+        if terminal_hit:
+            sol.t_max = t_cur  # Restrict the domain without refitting the cubic.
     te_out = None
     ye_out = None
     if event_specs:
@@ -796,8 +801,13 @@ def solve_ivp(
     nvrtc_lib_path: str | None = None,
     cache_dir: str | None = None,
 ) -> OdeResult:
-    """Solve an initial value problem ``dy/dt = f(t, y)`` with SciPy-compatible API."""
+    """Solve an initial value problem ``dy/dt = f(t, y)`` with SciPy-compatible API.
+
+    JFNK and built-in closed-loop solves reject ``enforce_nonnegativity=True``.
+    """
     norm_method = _normalize_method(method)
+    if norm_method == "JFNK" and enforce_nonnegativity:
+        raise ValueError("enforce_nonnegativity is unsupported for JFNK")
     norm_gpu = _normalize_gpu(gpu)
     t0, t_end = _normalize_t_span(t_span)
     t_eval_arr = _normalize_t_eval(t_eval, t0, t_end)
@@ -857,6 +867,8 @@ def solve_ivp(
         atol_s = float(np.min(atol)) if np.asarray(atol).ndim > 0 else float(atol)
         cm = str(coupling_mode).strip().lower()
         if cm in ("closed_loop", "closed_loop_solver_coupled"):
+            if enforce_nonnegativity:
+                raise ValueError("enforce_nonnegativity is unsupported for built-in closed-loop solves")
             cm_native = "closed_loop_solver_coupled"
         elif cm in ("shadow", "shadow_sidecar_verified"):
             cm_native = "shadow_sidecar_verified"

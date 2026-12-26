@@ -105,6 +105,129 @@ def preconfirm_estimates_ns(policy: dict, case_id: int, tau: float) -> tuple[flo
     return cold_init_ns, cpu_est_ns, gpu_est_ns
 
 
+def cost_margin_ns(cpu, gpu, init):
+    """Necessary budget remaining before any other cold costs, in ns."""
+    if not all(numeric(x) and x >= 0 for x in (cpu, gpu, init)) or cpu <= 0:
+        raise ValueError("invalid cost")
+    # Same floating-point comparison as WorkModelColdGate, including ties.
+    return 0.8 * cpu - (gpu + init)
+
+
+def admission_table(policy):
+    """Counterfactuals from calibration only. A positive margin grants no capability."""
+    gate = policy["arm_b_policy"]["device_resident_cold_gate"]
+    if gate["speed_margin_factor"] != 0.8:
+        raise ValueError("inconsistent C++ gate")
+    rows = []
+    for model, n, tau in CELLS:
+        cid = CASES.index((model, n))
+        init, cpu, gpu = preconfirm_estimates_ns(policy, cid, tau)
+        remaining = cost_margin_ns(cpu, gpu, init)
+        rows.append(dict(cell=[model, n, tau], init_ns=init, cpu_ns=cpu, gpu_ns=gpu,
+                         budget_ns=cost_margin_ns(cpu, gpu, 0), margin_ns=remaining,
+                         admissible=remaining >= 0))
+    return rows
+
+
+def _audited(arm):
+    """Check coverage metadata. Checking the replay itself is a separate obligation."""
+    if not isinstance(arm, dict) or not isinstance(arm.get("counters"), dict):
+        return False
+    accepted = arm["counters"].get("accepted_steps")
+    count = arm.get("audited_accept_count")
+    bad = arm.get("false_acceptances")
+    return (arm.get("audit_kind") == "independent_fp64_replay"
+            and type(accepted) is int and type(count) is int and count == accepted > 0
+            and type(bad) is int and 0 <= bad <= count)
+
+
+def audited_total(rows):
+    """null means coverage was absent or incomplete. Never impute zero."""
+    total = 0
+    for row in rows:
+        for key in "AB":
+            if not _audited(row.get(key)):
+                return None
+            total += row[key]["false_acceptances"]
+    return total if rows else None
+
+
+def evidence_failures(cold, warm, policy):
+    """Check the arm records independently of cost eligibility and host speed."""
+    failures = []
+    for phase, rows in (("cold", cold), ("warm", warm)):
+        seen = set()
+        if len(rows) != 15 * len(CELLS):
+            failures.append([phase, -1, "wrong pair count"])
+        for pos, row in enumerate(rows):
+            try:
+                cell = tuple(row["cell"])
+                i = row["block"]
+                if (cell not in CELLS or type(i) is not int or not 0 <= i < 15
+                        or (cell, i) in seen or row["phase"] != phase + "_single_ivp"
+                        or row["order"] != ("AB" if i % 2 == 0 else "BA")):
+                    raise ValueError("cell, phase, order or duplicate")
+                seen.add((cell, i))
+                cid = CASES.index(cell[:2])
+                spec = policy["arm_a_routes"][f"{cid}:{cell[2]:.0e}"]
+                if (row["policy_sha256"] != policy["policy_sha256"]
+                        or any(row[k] != spec[k] for k in ("route", "rtol", "atol"))):
+                    raise ValueError("policy or route mismatch")
+                if phase == "warm" and (row["warmups"] != 3 or row["workspace_pointer_stable"] is not True):
+                    raise ValueError("warmup or workspace")
+                if not all(matching(cell[2], row["A"][k], row["B"][k], row["disagreement"][k])
+                           for k in ("l2", "wrms")):
+                    raise ValueError("unmatched")
+                for key in "AB":
+                    arm = row[key]
+                    if (arm["complete"] is not True or arm["outputs"] != 101
+                            or arm["route"] != spec["route"] or not numeric(arm["seconds"])
+                            or not 0 < arm["seconds"] <= ARM_TIMEOUT_S):
+                        raise ValueError(f"{key} invalid trajectory")
+                    if phase == "warm" and (arm["success"] is not True or arm["status"] != 0):
+                        raise ValueError(f"{key} warm failure")
+                    gpu = arm["gpu"]
+                    launches = arm["launch_count"]
+                    counted = arm["counters"]["cuda_kernel_launches"]
+                    if (type(gpu) is not bool or (key == "A" and gpu)
+                            or (phase == "warm" and key == "B" and not gpu)
+                            or type(launches) is not int or type(counted) is not int
+                            or launches != counted or launches < 0 or (launches > 0) != gpu
+                            or (gpu and arm["companion_loaded"] is not True)):
+                        raise ValueError(f"{key} inconsistent GPU execution")
+                    if not _audited(arm) or arm["false_acceptances"] != 0:
+                        raise ValueError(f"{key} incomplete audit or false acceptance")
+            except (KeyError, IndexError, TypeError, ValueError, OverflowError) as error:
+                failures.append([phase, pos, str(error)])
+    return failures
+
+
+def qualify(cold, warm, policy):
+    """Reassess the closed v1.0p campaign. Never issue a release from timing rows."""
+    if canonical_policy_sha256(policy) != EXPECTED_N04_POLICY_SHA or policy["policy_sha256"] != EXPECTED_N04_POLICY_SHA:
+        raise ValueError("not the frozen policy")
+    eligible = {tuple(row["cell"]) for row in admission_table(policy) if row["admissible"]}
+    failed = evidence_failures(cold, warm, policy)
+    missing = sum(not _audited(r.get(k)) for rows in (cold, warm)
+                  for r in rows if isinstance(r, dict) for k in "AB")
+    official = assess(cold)
+    blockers = []
+    if not official["passed"]:
+        blockers.append("cold_timing_ineligible")
+    if not eligible:
+        blockers.append("no_admissible_gpu_cell")
+    if any(isinstance(r, dict) and isinstance(r.get("B"), dict) and r["B"].get("gpu") is True
+           and r.get("cell") not in [list(c) for c in eligible] for r in cold):
+        blockers.append("cold_gpu_contradicts_policy")
+    if failed:
+        blockers.append("incomplete_or_inconsistent_evidence")
+    # Even complete counts require review of the independent step ledger and build.
+    return dict(decision="HOLD" if blockers else "SCOPED_RC", blockers=blockers,
+                cold_official_valid=official["valid"], cost_admissible_cells=len(eligible),
+                unaudited_arms=missing, evidence_failure_rows=len(failed),
+                first_failures=failed[:5])
+
+
 def paired_bootstrap_summary(
     rows: list[dict],
     *,
@@ -126,6 +249,8 @@ def paired_bootstrap_summary(
             if not allow_shared and row["host"] != "dedicated_host":
                 raise ValueError("non-dedicated host")
             a, b = row["A"], row["B"]
+            if a["gpu"] is not False or type(b["gpu"]) is not bool:
+                raise ValueError("invalid GPU flag")
             for arm in (a, b):
                 if not numeric(arm["seconds"]) or not 0 < arm["seconds"] <= ARM_TIMEOUT_S or arm["outputs"] != 101:
                     raise ValueError("time or trajectory")
@@ -136,7 +261,7 @@ def paired_bootstrap_summary(
             pairs[cell, i] = (
                 math.log(a["seconds"]) - math.log(b["seconds"]),
                 a["seconds"] - b["seconds"],
-                bool(b["gpu"]),
+                b["gpu"],
             )
         except Exception as exc:
             failures.append([pos, str(exc)])
@@ -280,12 +405,12 @@ def run_cold_arm(
         "seconds": float(meta["seconds"]),
         "process_wall_seconds": proc_wall_s,
         "outputs": int(meta["outputs"]),
-        "complete": bool(meta["success"]),
+        "complete": meta["success"],
         "empty_cache": True,
         "initialization_included": True,
         "synchronized": True,
-        "gpu": bool(meta["gpu"]),
-        "companion_loaded": bool(meta["companion_loaded"]),
+        "gpu": meta["gpu"],
+        "companion_loaded": meta["companion_loaded"],
         "gate_decision": meta["gate_decision"],
         "enabled_flags": meta["enabled_flags"],
         "route": meta["route"],
@@ -301,7 +426,9 @@ def run_cold_arm(
         "cpu_fallback_steps": int(meta["cpu_fallback_steps"]),
         "cpu_fallback_rejected_steps": int(meta["cpu_fallback_rejected_steps"]),
         "gpu_error_fallbacks": int(meta["gpu_error_fallbacks"]),
-        "false_acceptances": int(meta["false_acceptances"]),
+        "false_acceptances": meta.get("false_acceptances"),
+        "audit_kind": meta.get("audit_kind"),
+        "audited_accept_count": meta.get("audited_accept_count"),
         "max_backward_error": float(meta["max_backward_error"]),
         "cuda_sync_ns": int(meta["cuda_sync_ns"]),
         "counters": meta["counters"],
@@ -494,8 +621,8 @@ def run_warm_campaign(
                     raise ValueError(f"warm initial state mismatch cell={cell} block={blk}")
                 a_l2, a_wrms = errors(arr_a, radau)
                 b_l2, b_wrms = errors(arr_b, radau)
-                rec["A"].update({"complete": bool(rec["A"]["success"]), "l2": float(a_l2), "wrms": float(a_wrms)})
-                rec["B"].update({"complete": bool(rec["B"]["success"]), "l2": float(b_l2), "wrms": float(b_wrms)})
+                rec["A"].update({"complete": rec["A"]["success"], "l2": float(a_l2), "wrms": float(a_wrms)})
+                rec["B"].update({"complete": rec["B"]["success"], "l2": float(b_l2), "wrms": float(b_wrms)})
                 row = {
                     "cell": [model, n, tau],
                     "block": int(rec["block"]),
@@ -510,7 +637,7 @@ def run_warm_campaign(
                     "warmups": warmups,
                     "init_companion_load_ns": int(rec["init_companion_load_ns"]),
                     "init_workspace_create_ns": int(rec["init_workspace_create_ns"]),
-                    "workspace_pointer_stable": bool(rec["workspace_pointer_stable"]),
+                    "workspace_pointer_stable": rec["workspace_pointer_stable"],
                     "disagreement": dis,
                     "A": rec["A"],
                     "B": rec["B"],
@@ -729,10 +856,12 @@ def main() -> None:
     parser.add_argument(
         "--finalize-only",
         action="store_true",
-        help="Recompute QUALIFICATION.json verbatim from existing raw evidence files without re-running arms.",
+        help="Reassess a separate evidence directory without re-running arms.",
     )
     args = parser.parse_args()
 
+    if args.out_dir.resolve() == DEFAULT_OUT_DIR.resolve():
+        parser.error("N06 is closed. Use --out-dir with a separate directory or run benchmarks.review_cold_policy")
     t_start = time.perf_counter()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     policy = verify_frozen_policy(args.policy, args.n01_policy)
@@ -780,9 +909,7 @@ def main() -> None:
     cold_diag["abstentions_cpu_only"] = sum(1 for r in cold_rows if r["B"].get("gate_decision") == "CpuOnly")
     cold_diag["fallbacks_total"] = sum(int(r["B"].get("counters", {}).get("fallbacks", 0)) for r in cold_rows)
     cold_diag["gpu_error_fallbacks_total"] = sum(int(r["B"].get("gpu_error_fallbacks", 0)) for r in cold_rows)
-    cold_diag["false_acceptances_total"] = sum(
-        int(r["A"].get("false_acceptances", 0)) + int(r["B"].get("false_acceptances", 0)) for r in cold_rows
-    )
+    cold_diag["false_acceptances_total"] = audited_total(cold_rows)
     cold_diag["all_error_matched_180"] = (
         cold_diag["valid"] == 180 and not cold_diag["failures"] and not cold_diag["missing"]
     )
@@ -792,9 +919,7 @@ def main() -> None:
     )
     warm_all["fallbacks_total"] = sum(int(r["B"].get("counters", {}).get("fallbacks", 0)) for r in warm_rows)
     warm_all["gpu_error_fallbacks_total"] = sum(int(r["B"].get("gpu_error_fallbacks", 0)) for r in warm_rows)
-    warm_all["false_acceptances_total"] = sum(
-        int(r["A"].get("false_acceptances", 0)) + int(r["B"].get("false_acceptances", 0)) for r in warm_rows
-    )
+    warm_all["false_acceptances_total"] = audited_total(warm_rows)
     warm_all["h2d_1_d2h_1_launch_1_count"] = sum(
         1 for r in warm_rows
         if r["B"].get("h2d_count") == 1 and r["B"].get("d2h_count") == 1 and r["B"].get("launch_count") == 1
@@ -809,9 +934,7 @@ def main() -> None:
         fs = paired_bootstrap_summary(
             frows, expected_cells=fcells, required_phase="warm_single_ivp", allow_shared=True
         )
-        fs["false_acceptances_total"] = sum(
-            int(r["A"].get("false_acceptances", 0)) + int(r["B"].get("false_acceptances", 0)) for r in frows
-        )
+        fs["false_acceptances_total"] = audited_total(frows)
         fs["gpu_error_fallbacks_total"] = sum(int(r["B"].get("gpu_error_fallbacks", 0)) for r in frows)
         fs["h2d_1_d2h_1_launch_1_count"] = sum(
             1 for r in frows
@@ -842,26 +965,12 @@ def main() -> None:
         ],
     }
 
-    if (
-        cold_official["passed"] is True
-        and warm_all["valid"] == 180
-        and warm_all["gpu_pairs"] == 180
-        and warm_all["false_acceptances_total"] == 0
-    ):
-        provisional_decision = "PRODUCTION_RELEASE"
-    elif (
-        cold_diag["all_error_matched_180"]
-        and cold_diag["false_acceptances_total"] == 0
-        and warm_all["valid"] == 180
-        and warm_all["gpu_pairs"] == 180
-        and warm_all["false_acceptances_total"] == 0
-    ):
-        provisional_decision = "SCOPED_RC"
-    else:
-        provisional_decision = "HOLD"
+    evidence = qualify(cold_rows, warm_rows, policy)
+    provisional_decision = evidence["decision"]
 
     qualification = {
-        "schema_version": 2,
+        "schema_version": 3,
+        "evidence_review": evidence,
         "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
         "node_id": "M10P-N06",
         "git_commit_base": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

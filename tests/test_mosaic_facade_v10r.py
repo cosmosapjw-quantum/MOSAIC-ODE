@@ -13,7 +13,6 @@ import mosaic_ode
 from benchmarks.qualification import errors
 
 ROOT = Path(__file__).resolve().parents[1]
-REF_DIR = ROOT / "build-verify/references"
 CUDA_LIB = ROOT / "build-cuda-verify/libmosaic_cuda_fast.so"
 
 
@@ -41,7 +40,7 @@ def test_solve_ivp_mosaic_rejects_invalid_flags(bad_flags: str):
         mosaic_ode.solve_ivp_mosaic(case_id=0, flags=bad_flags)
 
 
-def test_solve_ivp_mosaic_brusselator_cpu_and_gpu():
+def test_solve_ivp_mosaic_brusselator_cpu_and_gpu(radau_reference):
     res_b = mosaic_ode.solve_ivp_mosaic(case_id=0, flags="B", rtol=1e-4, atol=1e-6, tau=1e-4)
     assert res_b["success"] is True
     assert res_b["gpu_used"] is False
@@ -49,7 +48,7 @@ def test_solve_ivp_mosaic_brusselator_cpu_and_gpu():
     assert res_b["gil_released"] is True
     assert res_b["false_acceptances"] == 0
     assert res_b["y"].shape == (101, 512)
-    radau = np.load(REF_DIR / "0-Radau.npy", allow_pickle=False)
+    radau = radau_reference(0)
     l2, wrms = errors(res_b["y"], radau)
     assert l2 <= 1e-4 and wrms <= 1e-4
 
@@ -106,12 +105,12 @@ def test_solve_ivp_mosaic_permission_and_arg_validation():
         mosaic_ode.solve_ivp_mosaic(case_id=99, flags="B")
 
 
-def test_solve_ivp_mosaic_gray_scott_and_allen_cahn_builtins():
+def test_solve_ivp_mosaic_gray_scott_and_allen_cahn_builtins(radau_reference):
     gs = mosaic_ode.solve_ivp_mosaic(case_id=2, flags="B", rtol=1e-4, atol=1e-6, tau=1e-4)
     assert gs["success"] is True
     assert gs["y"].shape == (101, 2048)
     assert gs["false_acceptances"] == 0
-    gs_ref = np.load(REF_DIR / "2-Radau.npy", allow_pickle=False)
+    gs_ref = radau_reference(2)
     l2_gs, wrms_gs = errors(gs["y"], gs_ref)
     assert l2_gs <= 1e-4 and wrms_gs <= 1e-4
 
@@ -119,7 +118,7 @@ def test_solve_ivp_mosaic_gray_scott_and_allen_cahn_builtins():
     assert ac["success"] is True
     assert ac["y"].shape == (101, 4096)
     assert ac["false_acceptances"] == 0
-    ac_ref = np.load(REF_DIR / "3-Radau.npy", allow_pickle=False)
+    ac_ref = radau_reference(3)
     l2_ac, wrms_ac = errors(ac["y"], ac_ref)
     assert l2_ac <= 1e-4 and wrms_ac <= 1e-4
 

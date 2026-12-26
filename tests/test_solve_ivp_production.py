@@ -20,7 +20,6 @@ import mosaic_ode
 ROOT = Path(__file__).resolve().parents[1]
 CUDA_LIB = ROOT / "build-cuda-verify/libmosaic_cuda_fast.so"
 NVRTC_LIB = ROOT / "build-cuda-verify/libmosaic_nvrtc_fast.so"
-REF_DIR = ROOT / "build-verify/references"
 
 
 def _decay_rhs(t: float, y: np.ndarray) -> np.ndarray:
@@ -396,7 +395,7 @@ def test_callback_exception_propagates_cleanly_without_dangling_error():
         mosaic_ode.solve_ivp(_decay_rhs, (0.0, 2.0), [1.0], method="DOPRI5", events=boom_event)
 
 
-def test_module_flags_and_closed_loop_builtin():
+def test_module_flags_and_closed_loop_builtin(radau_reference):
     with pytest.raises(ValueError):
         mosaic_ode.solve_ivp(None, (0.0, 10.0), None, case_id=0, module_flags="W")  # missing B
 
@@ -416,7 +415,7 @@ def test_module_flags_and_closed_loop_builtin():
     assert res_cl.y.shape == (512, 101)
     assert res_cl.coupling_mode == "closed_loop_solver_coupled"
     assert res_cl.false_acceptances == 0
-    radau = np.load(REF_DIR / "0-Radau.npy", allow_pickle=False)
+    radau = radau_reference(0)
     rel_l2 = float(np.linalg.norm(res_cl.y.T - radau) / np.linalg.norm(radau))
     assert rel_l2 <= 1e-4
 

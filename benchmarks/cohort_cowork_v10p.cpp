@@ -293,7 +293,7 @@ struct ArmTelemetry {
     std::uint64_t cpu_fallback_steps{0};
     std::uint64_t cpu_fallback_rejected_steps{0};
     std::uint64_t gpu_error_fallbacks{0};
-    std::uint64_t false_acceptances{0};
+    // This timing driver has no independent replay of accepted steps.
     double max_backward_error{0.0};
     int32_t fallback_triggered{0};
     int32_t fallback_reason{0};
@@ -335,7 +335,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"cpu_fallback_steps\":%llu,"
         "\"cpu_fallback_rejected_steps\":%llu,"
         "\"gpu_error_fallbacks\":%llu,"
-        "\"false_acceptances\":%llu,"
+        "\"false_acceptances\":null,\"audited_accept_count\":0,\"audit_kind\":\"not_run\","
         "\"max_backward_error\":%.3e,"
         "\"cuda_sync_ns\":%llu,"
         "\"error\":\"%s\","
@@ -383,7 +383,6 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         static_cast<unsigned long long>(r.cpu_fallback_steps),
         static_cast<unsigned long long>(r.cpu_fallback_rejected_steps),
         static_cast<unsigned long long>(r.gpu_error_fallbacks),
-        static_cast<unsigned long long>(r.false_acceptances),
         r.max_backward_error,
         static_cast<unsigned long long>(c.cuda_sync_ns),
         json_escape(r.error).c_str(),
@@ -1399,6 +1398,9 @@ int main(int argc, char **argv) {
     mosaic_system_vtable_v2 sys{};
     build_system_v2(case_id, n, bctx, side_mut, sys);
 
+    // Cold A and B start after common input preparation, before trajectory
+    // storage, session construction and (for B) routing/accelerator setup.
+    const auto cold_start = SteadyClock::now();
     std::vector<double> traj(kOutputs * n, 0.0);
     ArmTelemetry tel;
     tel.route = route;
@@ -1423,7 +1425,7 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        const auto t0 = SteadyClock::now();
+        const auto t0 = is_cold ? cold_start : SteadyClock::now();
         tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                     bctx, side_mut, sys, rodas_ws, exp_ws,
                                     traj.data(), tel.counters, tel.max_backward_error, tel.error);
@@ -1431,7 +1433,7 @@ int main(int argc, char **argv) {
         tel.status = tel.success ? 0 : 3;
     } else if (is_cold) {
         // Arm B cold: clock starts BEFORE WorkModelColdGate, CompanionLoader, and CUDA init.
-        const auto t0 = SteadyClock::now();
+        const auto t0 = cold_start;
         mosaic_solver_options_v2 opts{};
         mosaic_default_solver_options_v2(&opts);
         opts.regime = is_bruss ? MOSAIC_REGIME_STIFF : MOSAIC_REGIME_NONSTIFF;
@@ -1439,8 +1441,11 @@ int main(int argc, char **argv) {
         opts.allow_gpu_cowork = 1u;
         opts.replay_safe_callbacks = 1u;
         mosaic_capabilities_result_v2 caps{};
-        (void)mosaic_query_capabilities_v2(&sys, &opts, &caps);
-        caps.gpu_cowork_eligible = 1u;
+        const auto queried = mosaic_query_capabilities_v2(&sys, &opts, &caps);
+        if (queried != MOSAIC_OK) {
+            caps.status = queried;
+            caps.gpu_cowork_eligible = 0u;
+        }
 
         const double cpu_lo = (cpu_est_ns > 0.0) ? cpu_est_ns : (is_bruss ? 1.0e7 : 5.0e6);
         const double gpu_hi = (gpu_est_ns > 0.0) ? gpu_est_ns : cpu_lo;
