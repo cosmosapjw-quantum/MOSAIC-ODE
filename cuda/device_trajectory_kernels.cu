@@ -459,6 +459,7 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
 
     const bool fixed_mode = (p.flags & MOSAIC_TRAJ_FLAG_FIXED_STEP) != 0u;
     const bool inject_fault = (p.flags & MOSAIC_TRAJ_FLAG_INJECT_PCR_FAILURE) != 0u;
+    const bool clip_outputs = (p.flags & MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS) != 0u;
 
     while (true) {
         if (s_ctrl.stop_flag != 0 || s_ctrl.next_out_idx >= p.n_outputs ||
@@ -466,10 +467,11 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
             break;
         }
         const double t_cur = s_ctrl.t_cur;
-        const double rem = t_final - t_cur;
+        const double t_target = clip_outputs ? t_sched[s_ctrl.next_out_idx] : t_final;
+        const double rem = t_target - t_cur;
         double h = fixed_mode ? p.initial_step : s_ctrl.h_prop;
         int clipped = 0;
-        if (h >= rem || t_cur + h >= t_final) {
+        if (h >= rem || t_cur + h >= t_target) {
             h = rem;
             clipped = 1;
         }
@@ -860,7 +862,7 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
 
         const double wrms = s_wrms;
         const bool accepted = fixed_mode || (isfinite(wrms) && wrms <= 1.0);
-        const double t_new = (clipped != 0) ? t_final : (t_cur + h);
+        const double t_new = (clipped != 0) ? t_target : (t_cur + h);
         const double h_eff = t_new - t_cur;
 
         if (accepted) {
@@ -928,7 +930,7 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
                             s_ctrl.h_prop = fmin(p.max_step, fmax(s_ctrl.h_prop, h * factor));
                             s_ctrl.prev_rejected = 0;
                         }
-                        s_ctrl.t_cur = t_final;
+                        s_ctrl.t_cur = t_target;
                     }
                 }
             }
@@ -1067,6 +1069,8 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
     }
     grid_barrier<kCoop>();
 
+    const bool clip_outputs = (p.flags & MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS) != 0u;
+
     int ctrl_idx = 0;
     Mat2 *L_arr[2] = {L0, L1};
     Mat2 *D_arr[2] = {D0, D1};
@@ -1081,10 +1085,11 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
         }
         const int nxt_ctrl = ctrl_idx ^ 1;
         const double t_cur = c.t_cur;
-        const double rem = t_final - t_cur;
+        const double t_target = clip_outputs ? t_sched[c.next_out_idx] : t_final;
+        const double rem = t_target - t_cur;
         double h = fixed_mode ? p.initial_step : c.h_prop;
         int clipped = 0;
-        if (h >= rem || t_cur + h >= t_final) {
+        if (h >= rem || t_cur + h >= t_target) {
             h = rem;
             clipped = 1;
         }
@@ -1540,7 +1545,7 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
 
         const double wrms = *reinterpret_cast<volatile double *>(&scalars[2]);
         const bool accepted = fixed_mode || (isfinite(wrms) && wrms <= 1.0);
-        const double t_new = (clipped != 0) ? t_final : (t_cur + h);
+        const double t_new = (clipped != 0) ? t_target : (t_cur + h);
         const double h_eff = t_new - t_cur;
 
         std::size_t out_j = c.next_out_idx;
@@ -1607,7 +1612,7 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
                             nc.h_prop = fmin(p.max_step, fmax(c.h_prop, h * factor));
                             nc.prev_rejected = 0;
                         }
-                        nc.t_cur = t_final;
+                        nc.t_cur = t_target;
                     }
                 }
             } else {

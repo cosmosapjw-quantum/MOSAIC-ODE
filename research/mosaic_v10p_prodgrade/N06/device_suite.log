@@ -1,0 +1,1817 @@
+# M10P-N06 Full compute-sanitizer Device Suite
+utc_start=2026-12-26T08:19:04Z
+git_head=bef67ebc0155b655a9a7dead69d2cce338b91fc1
+cuda_toolkit=Build cuda_13.5.r13.5/compiler.39514324_0
+note_cuda135_conditional_graph=CUDA 13.5 compute-sanitizer synccheck does not instrument device-side conditional graph launches inside vector_graph_epoch (documented honestly).
+=== Binary & Library SHA-256 ===
+114a0b8c6f5752b8bec00e539ab2070d79f0bb848a20b23a74239f7eac19800d  build-cuda-verify/libmosaic_cuda_fast.so
+62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e  build-cuda-verify/libmosaic_nvrtc_fast.so
+6e2d3da1dab81c3e78d4048434ddc8c5564b60cdb8f69ad964549d3ec646fbcc  build-cuda-verify/weaveode_full_dim_pde_kernels
+a7dec68ed926ad0de1cf549c1c12e9a2438959411f3432bc1231100f62f28a25  build-cuda-verify/weaveode_vector_modules
+0f7339cf75eeeb67c7fc593a0166137836b0ded863cb4f27fed3a73d7772a69c  build-cuda-verify/weaveode_device_trajectory_kernels
+01c844652226d0b7b9fab21c82548a2fe1235183131700d56602e4df5c66dd75  build-cuda-verify/weaveode_nvrtc_fast_ode
+cba32f28093d56468a3468227f6c2977964c17868d3c051f397f719b0797e0a0  build-cuda-verify/weaveode_closed_loop_jfnk
+b878610af49f2c5dd23f092c0e61877de2cd1f1d8c406ead1ac376d6d1b5c032  build-cuda-verify/mosaic_native_factorial_driver
+088dc0216ed69ccf19dcb5819e6bdf49b836777a83b40c088bde102c76c076b3  build-verify/mosaic_cohort_cowork_v10p
+=== compute-sanitizer --tool memcheck [weaveode_full_dim_pde_kernels] start=2026-12-26T08:19:05Z ===
+========= COMPUTE-SANITIZER
+[init] create_sync_ns=490455623 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=758808
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=2203009
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=2685368
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=2812547
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=5925981
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=5421801
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=8771810
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=51248725 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=12487.71 cpu_banded_step_us=561.22
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=13424.08 cpu_banded_step_us=1122.49
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=15836818)
+========= ERROR SUMMARY: 0 errors
+--- memcheck [weaveode_full_dim_pde_kernels] RC=0 (expected=0) end=2026-12-26T08:19:07Z ---
+=== compute-sanitizer --tool racecheck [weaveode_full_dim_pde_kernels] start=2026-12-26T08:19:07Z ===
+========= COMPUTE-SANITIZER
+[init] create_sync_ns=406839763 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=22526467
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=223310122
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=224841387
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=477460561
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=641963859
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=708947446
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=1008415388
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=6433839726 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=627114.90 cpu_banded_step_us=509.09
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=685741.18 cpu_banded_step_us=752.38
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=1268098)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [weaveode_full_dim_pde_kernels] RC=0 (expected=0) end=2026-12-26T08:21:05Z ---
+=== compute-sanitizer --tool synccheck [weaveode_full_dim_pde_kernels] start=2026-12-26T08:21:05Z ===
+========= COMPUTE-SANITIZER
+[init] create_sync_ns=228465460 arena_fp=0x1000ea00600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=297030
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=1662070
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=1978626
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=1016795
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=1238504
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=1342309
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=1824326
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=12540492 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=3280.02 cpu_banded_step_us=392.53
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=3546.36 cpu_banded_step_us=825.49
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=1233132)
+========= ERROR SUMMARY: 0 errors
+--- synccheck [weaveode_full_dim_pde_kernels] RC=0 (expected=0) end=2026-12-26T08:21:07Z ---
+=== compute-sanitizer --tool initcheck [weaveode_full_dim_pde_kernels] start=2026-12-26T08:21:07Z ===
+========= COMPUTE-SANITIZER
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x55f6] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x55f6] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x55f6] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x55f6] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x57b7] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5895] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_wrms_host(unsigned long, double const*, double const*, double const*, double, double const*, double, double&, mosaic_work_counters&) [0xf409] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5a17] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x5c6a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6060] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6060] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x622a] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+========= Host API memory access error at host access to 0x1000e7e1600 of size 40 bytes
+=========     Uninitialized access to 0x1000e7e1620 on access by cudaMemcpy source
+=========     Saved host backtrace up to driver entry point at error
+=========         Host Frame: cuMemcpyDtoHAsync_v2 [0x441809] in libcuda.so.1
+=========         Host Frame:  [0x4e0f0] in libcudart.so.13
+=========         Host Frame:  [0x18857] in libcudart.so.13
+=========         Host Frame: cudaMemcpyAsync [0x82186] in libcudart.so.13
+=========         Host Frame: mosaic_ode::gpu::PdeDeviceWorkspace::rodas5p_brusselator_pcr_step_host(unsigned long, double const*, double, double, double const*, double, mosaic_ode::gpu::BrusselatorParams const&, double*, mosaic_ode::gpu::PdeStepStats&, mosaic_work_counters&) [0xed58] in libmosaic_cuda_fast.so
+=========         Host Frame: (anonymous namespace)::fast_cuda_pde_rodas5p_step_host(void*, unsigned long, double const*, double, double, double const*, double, mosaic_brusselator_params const*, double*, mosaic_pde_step_stats*, mosaic_work_counters*) [0x27c24] in libmosaic_cuda_fast.so
+=========         Host Frame: main [0x6a39] in weaveode_full_dim_pde_kernels
+========= 
+[init] create_sync_ns=234682610 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active
+[rhs_parity] n=2 max_ulp=0 launches=1
+[rhs_parity] n=258 max_ulp=0 launches=1
+[rhs_parity] n=512 max_ulp=0 launches=1
+[rhs_parity] n=514 max_ulp=0 launches=1
+[rhs_parity] n=2048 max_ulp=0 launches=1
+[rhs_parity] n=4096 max_ulp=0 launches=1
+[wrms_parity] n=512 gpu=1380.5493903349566 cpu=1380.5493903349563 ulp=1
+[wrms_parity] n=514 gpu=1377.8608787467833 cpu=1377.8608787467833 ulp=0
+[wrms_parity] n=2048 gpu=1281.8618403472515 cpu=1281.8618403472515 ulp=0
+[wrms_parity] n=4096 gpu=1275.393073840014 cpu=1275.3930738400138 ulp=1
+[wrms_extreme] hi_ulp=0 lo_ulp=0 zero_scale_inf=1
+[rodas5p_pcr] n=2 gpu_bwd=5.779e-17 cpu_bwd=0.000e+00 max_diff=0.000e+00 max_ulp=0 wrms=2.361936e-15 wrms_diff=1.690e-25 wrms_rel=7.157e-11 launches=28 sync_ns=302359
+[rodas5p_pcr] n=258 gpu_bwd=1.940e-16 cpu_bwd=9.702e-17 max_diff=8.882e-16 max_ulp=28 wrms=9.987782e-04 wrms_diff=5.447e-11 wrms_rel=5.454e-08 launches=28 sync_ns=316136
+[rodas5p_pcr] n=512 gpu_bwd=2.844e-16 cpu_bwd=1.422e-16 max_diff=8.882e-16 max_ulp=45 wrms=8.163518e-03 wrms_diff=2.483e-11 wrms_rel=3.041e-09 launches=28 sync_ns=301959
+[rodas5p_pcr] n=514 gpu_bwd=3.309e-16 cpu_bwd=1.418e-16 max_diff=1.332e-15 max_ulp=37 wrms=8.218127e-03 wrms_diff=3.590e-12 wrms_rel=4.369e-10 launches=108 sync_ns=1086227
+[rodas5p_pcr] n=2048 gpu_bwd=7.618e-16 cpu_bwd=1.344e-16 max_diff=8.882e-16 max_ulp=32 wrms=1.508820e-02 wrms_diff=9.474e-13 wrms_rel=6.279e-11 launches=117 sync_ns=1079664
+[rodas5p_pcr] n=4096 gpu_bwd=1.466e-15 cpu_bwd=1.193e-16 max_diff=1.332e-15 max_ulp=20 wrms=1.530335e-02 wrms_diff=5.213e-12 wrms_rel=3.407e-10 launches=126 sync_ns=1189591
+[rodas5p_pcr] n=16384 gpu_bwd=1.640e-14 cpu_bwd=1.336e-16 max_diff=3.997e-15 max_ulp=123 wrms=1.536655e-02 wrms_diff=7.418e-12 wrms_rel=4.827e-10 launches=144 sync_ns=1528328
+[rodas5p_atol_vec] n=512 bwd=2.844e-16 wrms_diff=2.482e-11 wrms_rel=3.039e-09
+[rodas5p_atol_vec] n=514 bwd=3.309e-16 wrms_diff=3.589e-12 wrms_rel=4.366e-10
+[traj_10_and_100warm] n=2048 max_diff=2.665e-15 sync_ns=12300237 h2d=163840 d2h=164240 launches=1170 fp_stable=1
+[fallback_guard] exact_sing_st=2 exact_fb=1 near_sing_st=0 near_fb=1 fallbacks=2
+[fallback_guard_global] n=514 exact_st=2 near_st=2
+[fallback_guard_global] n=2048 exact_st=2 near_st=0
+[window] brusselator1d W=1 n=512 h=0.01 iters=3 gpu_res=9.946e-15 cpu_res=9.946e-15 seq_diff=5.551e-17
+[window] brusselator1d W=2 n=512 h=0.01 iters=3 gpu_res=1.060e-14 cpu_res=1.060e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=512 h=0.01 iters=3 gpu_res=1.096e-14 cpu_res=1.096e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=514 h=0.01 iters=3 gpu_res=1.019e-14 cpu_res=1.019e-14 seq_diff=1.110e-16
+[window] brusselator1d W=2 n=514 h=0.01 iters=3 gpu_res=1.063e-14 cpu_res=1.063e-14 seq_diff=4.441e-16
+[window] brusselator1d W=4 n=514 h=0.01 iters=3 gpu_res=1.080e-14 cpu_res=1.080e-14 seq_diff=4.441e-16
+[window] brusselator1d W=1 n=2048 h=0.01 iters=3 gpu_res=1.656e-13 cpu_res=1.656e-13 seq_diff=1.776e-15
+[window] brusselator1d W=2 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=1.776e-15
+[window] brusselator1d W=4 n=2048 h=0.01 iters=3 gpu_res=1.786e-13 cpu_res=1.786e-13 seq_diff=3.775e-15
+[window] gray_scott2d_17 W=1 n=578 h=0.5 iters=3 gpu_res=5.202e-12 cpu_res=5.202e-12 seq_diff=4.991e-12
+[window] gray_scott2d_17 W=2 n=578 h=0.5 iters=4 gpu_res=5.551e-15 cpu_res=5.551e-15 seq_diff=4.607e-15
+[window] gray_scott2d_17 W=4 n=578 h=0.5 iters=4 gpu_res=1.034e-13 cpu_res=1.034e-13 seq_diff=1.243e-13
+[window] gray_scott2d W=1 n=2048 h=0.5 iters=4 gpu_res=8.318e-13 cpu_res=8.318e-13 seq_diff=7.535e-13
+[window] gray_scott2d W=2 n=2048 h=0.5 iters=4 gpu_res=5.544e-12 cpu_res=5.544e-12 seq_diff=5.690e-12
+[window] gray_scott2d W=4 n=2048 h=0.5 iters=5 gpu_res=1.805e-13 cpu_res=1.805e-13 seq_diff=2.101e-13
+[window] allen_cahn2d_17_odd W=1 n=289 h=0.05 iters=6 gpu_res=2.917e-12 cpu_res=2.917e-12 seq_diff=2.955e-12
+[window] allen_cahn2d_17_odd W=2 n=289 h=0.05 iters=7 gpu_res=7.053e-13 cpu_res=7.053e-13 seq_diff=5.813e-13
+[window] allen_cahn2d_17_odd W=4 n=289 h=0.05 iters=7 gpu_res=9.519e-12 cpu_res=9.519e-12 seq_diff=1.206e-11
+[window] allen_cahn2d_18 W=1 n=324 h=0.05 iters=4 gpu_res=7.545e-14 cpu_res=7.545e-14 seq_diff=0.000e+00
+[window] allen_cahn2d_18 W=2 n=324 h=0.05 iters=4 gpu_res=5.250e-13 cpu_res=5.250e-13 seq_diff=4.490e-13
+[window] allen_cahn2d_18 W=4 n=324 h=0.05 iters=4 gpu_res=6.215e-12 cpu_res=6.215e-12 seq_diff=8.478e-12
+[window] allen_cahn2d_33_odd W=1 n=1089 h=0.05 iters=9 gpu_res=7.790e-12 cpu_res=7.790e-12 seq_diff=7.611e-12
+[window] allen_cahn2d_33_odd W=2 n=1089 h=0.05 iters=10 gpu_res=8.528e-12 cpu_res=8.528e-12 seq_diff=9.260e-12
+[window] allen_cahn2d_33_odd W=4 n=1089 h=0.05 iters=12 gpu_res=3.538e-12 cpu_res=3.538e-12 seq_diff=4.159e-12
+[window] allen_cahn2d_64 W=1 n=4096 h=0.05 iters=10 gpu_res=3.226e-12 cpu_res=3.226e-12 seq_diff=2.450e-12
+[window] allen_cahn2d_64 W=2 n=4096 h=0.05 iters=11 gpu_res=5.419e-12 cpu_res=5.419e-12 seq_diff=4.344e-12
+[window] allen_cahn2d_64 W=4 n=4096 h=0.05 iters=13 gpu_res=4.634e-12 cpu_res=4.634e-12 seq_diff=3.983e-12
+[window] allen_cahn2d_128 W=1 n=16384 h=0.02 iters=13 gpu_res=3.631e-12 cpu_res=3.631e-12 seq_diff=2.504e-12
+[window] allen_cahn2d_128 W=2 n=16384 h=0.02 iters=15 gpu_res=2.512e-12 cpu_res=2.512e-12 seq_diff=1.794e-12
+[window] allen_cahn2d_128 W=4 n=16384 h=0.02 iters=17 gpu_res=7.823e-12 cpu_res=7.823e-12 seq_diff=6.096e-12
+[window_warm_stability] calls=60 fp_stable=1
+[diagnostic_only_throughput] n=2048 gpu_pcr_step_us=7985.27 cpu_banded_step_us=462.00
+[diagnostic_only_throughput] n=4096 gpu_pcr_step_us=8541.48 cpu_banded_step_us=895.35
+full_dim_pde_kernels tests PASSED (destroy_sync_ns=1251317)
+========= ERROR SUMMARY: 174 errors
+========= ERROR SUMMARY: 74 errors were not printed. Use --print-limit option to adjust the number of printed errors
+--- initcheck [weaveode_full_dim_pde_kernels] RC=99 (expected=0) end=2026-12-26T08:21:09Z ---
+UNEXPECTED_RC=99 for initcheck [weaveode_full_dim_pde_kernels] (expected 0)
+=== compute-sanitizer --tool memcheck [weaveode_vector_modules] start=2026-12-26T08:21:09Z ===
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=39.205 destroy_sync_ns=4473436)
+========= ERROR SUMMARY: 0 errors
+--- memcheck [weaveode_vector_modules] RC=0 (expected=0) end=2026-12-26T08:21:48Z ---
+=== compute-sanitizer --tool racecheck [weaveode_vector_modules] start=2026-12-26T08:21:48Z ===
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=35.798 destroy_sync_ns=499180)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [weaveode_vector_modules] RC=0 (expected=0) end=2026-12-26T08:22:24Z ---
+=== compute-sanitizer --tool synccheck [weaveode_vector_modules] start=2026-12-26T08:22:24Z ===
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=1.792 destroy_sync_ns=501806)
+========= ERROR SUMMARY: 0 errors
+--- synccheck [weaveode_vector_modules] RC=0 (expected=0) end=2026-12-26T08:22:26Z ---
+=== compute-sanitizer --tool initcheck [weaveode_vector_modules] start=2026-12-26T08:22:26Z ===
+========= COMPUTE-SANITIZER
+[eess] n=512 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=1024 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=2048 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[eess] n=4096 d=2,3,4 rollback_zero_leak=1 transport_invariant=1 PASS
+[homotopy_lane0] n=512 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=512 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=512 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=1024 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=1024 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=1024 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=2048 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=2048 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=2048 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_lane0] n=4096 steps=4 max_f=0.000e+00 jac=16 solves=16
+[homotopy_lane1_fold] n=4096 steps=15 dl_init=-0.7071 dl_final=0.7325 min_align=0.9873 lam_end=0.2894 max_f=1.351e-12 y_mid=0.5380
+[homotopy_lane2_f_only] n=4096 steps=4 max_f=3.746e-12 rhs=33 jac=0 jvp=0 fd=0
+[homotopy_brusselator] n=2 lane0_max_f=0.000e+00 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=0.000e+00
+[homotopy_brusselator] n=512 lane0_max_f=1.435e-12 lane1_steps=5 lane1_newt=4 lane1_B_end=3.021 lane1_max_f=2.390e-12
+[online_adapter] n=512 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=1024 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=2048 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[online_adapter] n=4096 ranks=1,2,4 improved=1 zero_false_accept=1 PASS
+[graph_epoch] n=512 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=2048 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+[graph_epoch] n=4096 attempts=16 accepted=9 mask=0xff80 host_launches=1 max_diff=0.000e+00 PASS
+vector_modules tests PASSED (wall_s=24.269 destroy_sync_ns=511463)
+========= ERROR SUMMARY: 0 errors
+--- initcheck [weaveode_vector_modules] RC=0 (expected=0) end=2026-12-26T08:22:51Z ---
+=== compute-sanitizer --tool memcheck [weaveode_device_trajectory_kernels] start=2026-12-26T08:22:51Z ===
+========= COMPUTE-SANITIZER
+[discovery] auto_loaded=1 api=0x7ffca814bcd8 pde=0x7ffca814bd50 vec=0x7ffca814bdc8 traj=0x7ffca814be70 sync_ns=263637
+[workspace] fp=0x10008800000 create_sync_ns=231234072 init_h2d=1344
+
+| Case | Method | Dim | Outputs | CPU (ms) | GPU (ms) | Speedup | H2D | D2H | Launches | Coop/Blk | Acc/Rej | MaxDiff | BwdMax |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+[fixed_rodas5p] n=512 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=3.788e-16 h2d=1 d2h=1 launches=1
+[fixed_rodas5p] n=2048 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=9.843e-16 h2d=1 d2h=1 launches=1
+[edge_rodas5p] n=2 ctrl=2 diff=0.000e+00 bwd_max=1.153e-16 acc=6 rej=0
+[edge_rodas5p] n=258 ctrl=2 diff=7.550e-15 bwd_max=5.750e-16 acc=70 rej=0
+[edge_rodas5p] n=514 ctrl=2 diff=8.438e-15 bwd_max=1.488e-15 acc=70 rej=0
+[pi_ctrl_rodas5p] n=514 ctrl=1 ref_diff=6.506e-09 bwd_max=1.387e-15 acc=96 rej=0
+| Brusselator-1D | RODAS5P-PCR | 512 | 101 | 22.347 | 525.117 | 0.04x | 1 | 1 | 1 | 0/1 | 213/1 | 4.485e-14 | 2.453e-15 |
+| Brusselator-1D | RODAS5P-PCR | 2048 | 101 | 82.516 | 1399.315 | 0.06x | 1 | 1 | 1 | 1/4 | 214/2 | 2.345e-13 | 1.900e-14 |
+[fault_inject] n=512 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=2.887e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+[fault_inject] n=2048 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=3.186e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+| Gray-Scott-2D(s=16) | DOPRI5 | 512 | 101 | 1.506 | 29.874 | 0.05x | 1 | 1 | 1 | 0/1 | 49/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=16) | TSIT5 | 512 | 101 | 1.554 | 28.474 | 0.05x | 1 | 1 | 1 | 0/1 | 45/0 | 2.331e-15 | 0 |
+| Gray-Scott-2D(s=32) | DOPRI5 | 2048 | 101 | 6.959 | 39.287 | 0.18x | 1 | 1 | 1 | 1/4 | 53/0 | 8.882e-16 | 0 |
+| Gray-Scott-2D(s=32) | TSIT5 | 2048 | 101 | 6.147 | 36.350 | 0.17x | 1 | 1 | 1 | 1/4 | 48/0 | 1.665e-15 | 0 |
+| Gray-Scott-2D(s=64) | DOPRI5 | 8192 | 101 | 26.131 | 58.142 | 0.45x | 1 | 1 | 1 | 1/16 | 69/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=64) | TSIT5 | 8192 | 101 | 24.885 | 53.142 | 0.47x | 1 | 1 | 1 | 1/16 | 61/0 | 4.108e-15 | 0 |
+| Allen-Cahn-2D(s=16) | DOPRI5 | 256 | 101 | 1.116 | 18.453 | 0.06x | 1 | 1 | 1 | 0/1 | 49/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=16) | TSIT5 | 256 | 101 | 1.036 | 17.134 | 0.06x | 1 | 1 | 1 | 0/1 | 44/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=17) | DOPRI5 | 289 | 101 | 0.372 | 6.897 | 0.05x | 1 | 1 | 1 | 1/4 | 10/0 | 3.331e-16 | 0 |
+| Allen-Cahn-2D(s=32) | DOPRI5 | 1024 | 101 | 5.781 | 31.826 | 0.18x | 1 | 1 | 1 | 1/4 | 64/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=32) | TSIT5 | 1024 | 101 | 5.124 | 28.205 | 0.18x | 1 | 1 | 1 | 1/4 | 55/0 | 1.998e-15 | 0 |
+| Allen-Cahn-2D(s=64) | DOPRI5 | 4096 | 101 | 30.889 | 52.905 | 0.58x | 1 | 1 | 1 | 1/16 | 88/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=64) | TSIT5 | 4096 | 101 | 30.384 | 46.226 | 0.66x | 1 | 1 | 1 | 1/16 | 75/0 | 5.662e-15 | 0 |
+
+[DONE] pointer_stable=1 destroy_sync_ns=3934401
+========= ERROR SUMMARY: 0 errors
+--- memcheck [weaveode_device_trajectory_kernels] RC=0 (expected=0) end=2026-12-26T08:22:58Z ---
+=== compute-sanitizer --tool racecheck [weaveode_device_trajectory_kernels] start=2026-12-26T08:22:58Z ===
+========= COMPUTE-SANITIZER
+[discovery] auto_loaded=1 api=0x7ffd3ff223f8 pde=0x7ffd3ff22470 vec=0x7ffd3ff224e8 traj=0x7ffd3ff22590 sync_ns=226817
+[workspace] fp=0x10008600000 create_sync_ns=334971864 init_h2d=1344
+
+| Case | Method | Dim | Outputs | CPU (ms) | GPU (ms) | Speedup | H2D | D2H | Launches | Coop/Blk | Acc/Rej | MaxDiff | BwdMax |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+[fixed_rodas5p] n=512 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=3.788e-16 h2d=1 d2h=1 launches=1
+[fixed_rodas5p] n=2048 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=9.843e-16 h2d=1 d2h=1 launches=1
+[edge_rodas5p] n=2 ctrl=2 diff=0.000e+00 bwd_max=1.153e-16 acc=6 rej=0
+[edge_rodas5p] n=258 ctrl=2 diff=7.550e-15 bwd_max=5.750e-16 acc=70 rej=0
+[edge_rodas5p] n=514 ctrl=2 diff=8.438e-15 bwd_max=1.488e-15 acc=70 rej=0
+[pi_ctrl_rodas5p] n=514 ctrl=1 ref_diff=6.506e-09 bwd_max=1.387e-15 acc=96 rej=0
+| Brusselator-1D | RODAS5P-PCR | 512 | 101 | 30.774 | 17001.823 | 0.00x | 1 | 1 | 1 | 0/1 | 213/1 | 4.485e-14 | 2.453e-15 |
+| Brusselator-1D | RODAS5P-PCR | 2048 | 101 | 84.061 | 32859.546 | 0.00x | 1 | 1 | 1 | 1/4 | 214/2 | 2.345e-13 | 1.900e-14 |
+[fault_inject] n=512 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=2.887e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+[fault_inject] n=2048 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=3.186e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+| Gray-Scott-2D(s=16) | DOPRI5 | 512 | 101 | 1.590 | 745.173 | 0.00x | 1 | 1 | 1 | 0/1 | 49/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=16) | TSIT5 | 512 | 101 | 1.510 | 687.555 | 0.00x | 1 | 1 | 1 | 0/1 | 45/0 | 2.331e-15 | 0 |
+| Gray-Scott-2D(s=32) | DOPRI5 | 2048 | 101 | 4.833 | 1923.897 | 0.00x | 1 | 1 | 1 | 1/4 | 53/0 | 8.882e-16 | 0 |
+| Gray-Scott-2D(s=32) | TSIT5 | 2048 | 101 | 8.773 | 1837.611 | 0.00x | 1 | 1 | 1 | 1/4 | 48/0 | 1.665e-15 | 0 |
+| Gray-Scott-2D(s=64) | DOPRI5 | 8192 | 101 | 60.592 | 3215.746 | 0.02x | 1 | 1 | 1 | 1/16 | 69/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=64) | TSIT5 | 8192 | 101 | 58.598 | 2888.182 | 0.02x | 1 | 1 | 1 | 1/16 | 61/0 | 4.108e-15 | 0 |
+| Allen-Cahn-2D(s=16) | DOPRI5 | 256 | 101 | 1.304 | 541.179 | 0.00x | 1 | 1 | 1 | 0/1 | 49/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=16) | TSIT5 | 256 | 101 | 1.059 | 471.411 | 0.00x | 1 | 1 | 1 | 0/1 | 44/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=17) | DOPRI5 | 289 | 101 | 0.387 | 278.716 | 0.00x | 1 | 1 | 1 | 1/4 | 10/0 | 3.331e-16 | 0 |
+| Allen-Cahn-2D(s=32) | DOPRI5 | 1024 | 101 | 6.588 | 1599.408 | 0.00x | 1 | 1 | 1 | 1/4 | 64/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=32) | TSIT5 | 1024 | 101 | 5.874 | 1372.242 | 0.00x | 1 | 1 | 1 | 1/4 | 55/0 | 1.998e-15 | 0 |
+| Allen-Cahn-2D(s=64) | DOPRI5 | 4096 | 101 | 32.634 | 3488.309 | 0.01x | 1 | 1 | 1 | 1/16 | 88/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=64) | TSIT5 | 4096 | 101 | 35.723 | 3089.257 | 0.01x | 1 | 1 | 1 | 1/16 | 75/0 | 5.662e-15 | 0 |
+
+[DONE] pointer_stable=1 destroy_sync_ns=4943397
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [weaveode_device_trajectory_kernels] RC=0 (expected=0) end=2026-12-26T08:25:40Z ---
+=== compute-sanitizer --tool synccheck [weaveode_device_trajectory_kernels] start=2026-12-26T08:25:40Z ===
+========= COMPUTE-SANITIZER
+[discovery] auto_loaded=1 api=0x7fff26757088 pde=0x7fff26757100 vec=0x7fff26757178 traj=0x7fff26757220 sync_ns=353999
+[workspace] fp=0x10008600000 create_sync_ns=254126753 init_h2d=1344
+
+| Case | Method | Dim | Outputs | CPU (ms) | GPU (ms) | Speedup | H2D | D2H | Launches | Coop/Blk | Acc/Rej | MaxDiff | BwdMax |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+[fixed_rodas5p] n=512 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=3.788e-16 h2d=1 d2h=1 launches=1
+[fixed_rodas5p] n=2048 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=9.843e-16 h2d=1 d2h=1 launches=1
+[edge_rodas5p] n=2 ctrl=2 diff=0.000e+00 bwd_max=1.153e-16 acc=6 rej=0
+[edge_rodas5p] n=258 ctrl=2 diff=7.550e-15 bwd_max=5.750e-16 acc=70 rej=0
+[edge_rodas5p] n=514 ctrl=2 diff=8.438e-15 bwd_max=1.488e-15 acc=70 rej=0
+[pi_ctrl_rodas5p] n=514 ctrl=1 ref_diff=6.506e-09 bwd_max=1.387e-15 acc=96 rej=0
+| Brusselator-1D | RODAS5P-PCR | 512 | 101 | 26.113 | 332.648 | 0.08x | 1 | 1 | 1 | 0/1 | 213/1 | 4.485e-14 | 2.453e-15 |
+| Brusselator-1D | RODAS5P-PCR | 2048 | 101 | 113.904 | 540.722 | 0.21x | 1 | 1 | 1 | 1/4 | 214/2 | 2.345e-13 | 1.900e-14 |
+[fault_inject] n=512 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=2.887e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+[fault_inject] n=2048 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=3.186e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+| Gray-Scott-2D(s=16) | DOPRI5 | 512 | 101 | 1.471 | 14.254 | 0.10x | 1 | 1 | 1 | 0/1 | 49/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=16) | TSIT5 | 512 | 101 | 2.383 | 13.347 | 0.18x | 1 | 1 | 1 | 0/1 | 45/0 | 2.331e-15 | 0 |
+| Gray-Scott-2D(s=32) | DOPRI5 | 2048 | 101 | 9.004 | 25.122 | 0.36x | 1 | 1 | 1 | 1/4 | 53/0 | 8.882e-16 | 0 |
+| Gray-Scott-2D(s=32) | TSIT5 | 2048 | 101 | 8.501 | 22.640 | 0.38x | 1 | 1 | 1 | 1/4 | 48/0 | 1.665e-15 | 0 |
+| Gray-Scott-2D(s=64) | DOPRI5 | 8192 | 101 | 36.799 | 46.102 | 0.80x | 1 | 1 | 1 | 1/16 | 69/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=64) | TSIT5 | 8192 | 101 | 43.395 | 42.825 | 1.01x | 1 | 1 | 1 | 1/16 | 61/0 | 4.108e-15 | 0 |
+| Allen-Cahn-2D(s=16) | DOPRI5 | 256 | 101 | 1.486 | 12.834 | 0.12x | 1 | 1 | 1 | 0/1 | 49/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=16) | TSIT5 | 256 | 101 | 1.387 | 11.656 | 0.12x | 1 | 1 | 1 | 0/1 | 44/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=17) | DOPRI5 | 289 | 101 | 0.368 | 4.606 | 0.08x | 1 | 1 | 1 | 1/4 | 10/0 | 3.331e-16 | 0 |
+| Allen-Cahn-2D(s=32) | DOPRI5 | 1024 | 101 | 6.625 | 28.174 | 0.24x | 1 | 1 | 1 | 1/4 | 64/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=32) | TSIT5 | 1024 | 101 | 8.191 | 24.278 | 0.34x | 1 | 1 | 1 | 1/4 | 55/0 | 1.998e-15 | 0 |
+| Allen-Cahn-2D(s=64) | DOPRI5 | 4096 | 101 | 50.211 | 54.197 | 0.93x | 1 | 1 | 1 | 1/16 | 88/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=64) | TSIT5 | 4096 | 101 | 43.717 | 46.085 | 0.95x | 1 | 1 | 1 | 1/16 | 75/0 | 5.662e-15 | 0 |
+
+[DONE] pointer_stable=1 destroy_sync_ns=5827296
+========= ERROR SUMMARY: 0 errors
+--- synccheck [weaveode_device_trajectory_kernels] RC=0 (expected=0) end=2026-12-26T08:25:45Z ---
+=== compute-sanitizer --tool initcheck [weaveode_device_trajectory_kernels] start=2026-12-26T08:25:45Z ===
+========= COMPUTE-SANITIZER
+[discovery] auto_loaded=1 api=0x7fff55467168 pde=0x7fff554671e0 vec=0x7fff55467258 traj=0x7fff55467300 sync_ns=309975
+[workspace] fp=0x10008800000 create_sync_ns=278880554 init_h2d=1344
+
+| Case | Method | Dim | Outputs | CPU (ms) | GPU (ms) | Speedup | H2D | D2H | Launches | Coop/Blk | Acc/Rej | MaxDiff | BwdMax |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+[fixed_rodas5p] n=512 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=3.788e-16 h2d=1 d2h=1 launches=1
+[fixed_rodas5p] n=2048 steps=20 h=1.0e-03 diff=5.329e-15 bwd_max=9.843e-16 h2d=1 d2h=1 launches=1
+[edge_rodas5p] n=2 ctrl=2 diff=0.000e+00 bwd_max=1.153e-16 acc=6 rej=0
+[edge_rodas5p] n=258 ctrl=2 diff=7.550e-15 bwd_max=5.750e-16 acc=70 rej=0
+[edge_rodas5p] n=514 ctrl=2 diff=8.438e-15 bwd_max=1.488e-15 acc=70 rej=0
+[pi_ctrl_rodas5p] n=514 ctrl=1 ref_diff=6.506e-09 bwd_max=1.387e-15 acc=96 rej=0
+| Brusselator-1D | RODAS5P-PCR | 512 | 101 | 28.892 | 427.730 | 0.07x | 1 | 1 | 1 | 0/1 | 213/1 | 4.485e-14 | 2.453e-15 |
+| Brusselator-1D | RODAS5P-PCR | 2048 | 101 | 103.291 | 1187.827 | 0.09x | 1 | 1 | 1 | 1/4 | 214/2 | 2.345e-13 | 1.900e-14 |
+[fault_inject] n=512 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=2.887e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+[fault_inject] n=2048 fallback=1 reason=4 next_out=101 cpu_acc=252 cpu_rej=6 diff=3.186e-08 fallbacks=1 h2d=1 d2h=1 launches=1
+| Gray-Scott-2D(s=16) | DOPRI5 | 512 | 101 | 2.674 | 24.557 | 0.11x | 1 | 1 | 1 | 0/1 | 49/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=16) | TSIT5 | 512 | 101 | 2.456 | 23.611 | 0.10x | 1 | 1 | 1 | 0/1 | 45/0 | 2.331e-15 | 0 |
+| Gray-Scott-2D(s=32) | DOPRI5 | 2048 | 101 | 11.051 | 32.765 | 0.34x | 1 | 1 | 1 | 1/4 | 53/0 | 8.882e-16 | 0 |
+| Gray-Scott-2D(s=32) | TSIT5 | 2048 | 101 | 10.356 | 30.846 | 0.34x | 1 | 1 | 1 | 1/4 | 48/0 | 1.665e-15 | 0 |
+| Gray-Scott-2D(s=64) | DOPRI5 | 8192 | 101 | 48.602 | 49.046 | 0.99x | 1 | 1 | 1 | 1/16 | 69/0 | 1.221e-15 | 0 |
+| Gray-Scott-2D(s=64) | TSIT5 | 8192 | 101 | 38.857 | 45.201 | 0.86x | 1 | 1 | 1 | 1/16 | 61/0 | 4.108e-15 | 0 |
+| Allen-Cahn-2D(s=16) | DOPRI5 | 256 | 101 | 1.438 | 15.322 | 0.09x | 1 | 1 | 1 | 0/1 | 49/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=16) | TSIT5 | 256 | 101 | 1.319 | 14.492 | 0.09x | 1 | 1 | 1 | 0/1 | 44/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=17) | DOPRI5 | 289 | 101 | 0.518 | 6.276 | 0.08x | 1 | 1 | 1 | 1/4 | 10/0 | 3.331e-16 | 0 |
+| Allen-Cahn-2D(s=32) | DOPRI5 | 1024 | 101 | 8.871 | 26.727 | 0.33x | 1 | 1 | 1 | 1/4 | 64/0 | 1.110e-16 | 0 |
+| Allen-Cahn-2D(s=32) | TSIT5 | 1024 | 101 | 7.790 | 23.840 | 0.33x | 1 | 1 | 1 | 1/4 | 55/0 | 1.998e-15 | 0 |
+| Allen-Cahn-2D(s=64) | DOPRI5 | 4096 | 101 | 45.917 | 44.525 | 1.03x | 1 | 1 | 1 | 1/16 | 88/0 | 6.661e-16 | 0 |
+| Allen-Cahn-2D(s=64) | TSIT5 | 4096 | 101 | 39.295 | 39.151 | 1.00x | 1 | 1 | 1 | 1/16 | 75/0 | 5.662e-15 | 0 |
+
+[DONE] pointer_stable=1 destroy_sync_ns=5276074
+========= ERROR SUMMARY: 0 errors
+--- initcheck [weaveode_device_trajectory_kernels] RC=0 (expected=0) end=2026-12-26T08:25:51Z ---
+=== compute-sanitizer --tool memcheck [weaveode_nvrtc_fast_ode] start=2026-12-26T08:25:51Z ===
+========= COMPUTE-SANITIZER
+[ast_security] rejected=86/86 (100%) cpu_dual64=PASS
+[cpu_fallback] missing_env_fail_closed=1 vdp_ref_diff=2.442e-15 acc=69
+[discovery] nvrtc_auto_loaded=1 api=0x7ffe0b5b0bc0 abi=1
+[ptx_cache] key=484e90f93680b8f969158db8880c771629babe1300a40022330641fd5bb30f94 cold_ns=37395125 hit_ns=0 repaired_hit=1
+
+| Case | Dim | RHS ULP | RHS Rel | JVP ULP | JVP Rel | Compile(ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Robertson | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.59 |
+| VanDerPol(mu=1000) | 2 | 0 | 0.000e+00 | 0 | 0.000e+00 | 0.00 |
+| Oregonator | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.52 |
+| Lorenz96(n=256) | 256 | 0 | 0.000e+00 | 0 | 0.000e+00 | 185.75 |
+  [traj] Lorenz96(n=256) DOPRI5 dim=256 out=21 acc=21/21 rej=0/0 last_h=1.8432764797262531e-02/1.8432764797619076e-02 wrms=2.1921794935123983e-02/2.1921794928800590e-02 diff=6.395e-14 h2d=1 d2h=1 launch=1
+  [traj] Lorenz96(n=256) TSIT5 dim=256 out=21 acc=19/19 rej=0/0 last_h=2.0797505553852080e-02/2.0797505556630985e-02 wrms=1.2832995637134358e-05/1.2833030228262065e-05 diff=1.634e-13 h2d=1 d2h=1 launch=1
+| RD1D-Neumann(nx=64,nc=2) | 128 | 0 | 0.000e+00 | 0 | 0.000e+00 | 23.48 |
+  [traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 dim=128 out=21 acc=33/33 rej=2/2 last_h=1.6290829370206018e-02/1.6290828288438156e-02 wrms=2.6473363240001724e-01/2.6469909097945210e-01 diff=7.436e-10 h2d=1 d2h=1 launch=1
+  [traj] RD1D-Neumann(nx=64,nc=2) TSIT5 dim=128 out=21 acc=31/31 rej=3/3 last_h=9.0827638337496568e-03/9.0820601324364657e-03 wrms=2.2078986046652044e-03/2.2125697051352446e-03 diff=8.404e-10 h2d=1 d2h=1 launch=1
+  [fixed_traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 diff=0.000e+00 acc=20/20
+| RD1D-Periodic(nx=64,nc=1) | 64 | 2 | 1.110e-16 | 4 | 5.551e-17 | 28.60 |
+| AllenCahn2D-Periodic(32x32) | 1024 | 0 | 0.000e+00 | 0 | 0.000e+00 | 28.31 |
+  [traj] AllenCahn2D-Periodic(32x32) DOPRI5 dim=1024 out=21 acc=13/13 rej=0/0 last_h=1.1757261124332727e-01/1.1757261124200666e-01 wrms=4.9246445431294298e-06/4.9246440140340906e-06 diff=5.551e-16 h2d=1 d2h=1 launch=1
+  [traj] AllenCahn2D-Periodic(32x32) TSIT5 dim=1024 out=21 acc=11/11 rej=0/0 last_h=1.2535981477630173e-01/1.2535981475296126e-01 wrms=3.4071206454401942e-01/3.4071206265148180e-01 diff=9.992e-16 h2d=1 d2h=1 launch=1
+| GrayScott2D-Neumann(16x16) | 512 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.47 |
+  [traj] GrayScott2D-Neumann(16x16) DOPRI5 dim=512 out=21 acc=10/10 rej=0/0 last_h=1.7723291736278459e+00/1.7723291736278455e+00 wrms=5.1726706839430885e-04/5.1726707091542985e-04 diff=5.551e-17 h2d=1 d2h=1 launch=1
+  [traj] GrayScott2D-Neumann(16x16) TSIT5 dim=512 out=21 acc=9/9 rej=0/0 last_h=1.6331174433716029e+00/1.6331174433716034e+00 wrms=5.0603469616525421e-01/5.0603469596073758e-01 diff=3.331e-16 h2d=1 d2h=1 launch=1
+| TranscendentalSoup | 3 | 1 | 1.826e-16 | 2 | 2.220e-16 | 25.89 |
+[fixed_vdp] diff=0.000e+00 acc=40
+[pi_vdp] diff=6.661e-16 acc=67
+[PASS] test_nvrtc_fast_ode
+========= ERROR SUMMARY: 0 errors
+--- memcheck [weaveode_nvrtc_fast_ode] RC=0 (expected=0) end=2026-12-26T08:25:53Z ---
+=== compute-sanitizer --tool racecheck [weaveode_nvrtc_fast_ode] start=2026-12-26T08:25:53Z ===
+========= COMPUTE-SANITIZER
+[ast_security] rejected=86/86 (100%) cpu_dual64=PASS
+[cpu_fallback] missing_env_fail_closed=1 vdp_ref_diff=2.442e-15 acc=69
+[discovery] nvrtc_auto_loaded=1 api=0x7ffdf3699020 abi=1
+[ptx_cache] key=484e90f93680b8f969158db8880c771629babe1300a40022330641fd5bb30f94 cold_ns=34891325 hit_ns=0 repaired_hit=1
+
+| Case | Dim | RHS ULP | RHS Rel | JVP ULP | JVP Rel | Compile(ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Robertson | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 26.72 |
+| VanDerPol(mu=1000) | 2 | 0 | 0.000e+00 | 0 | 0.000e+00 | 0.00 |
+| Oregonator | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 26.75 |
+| Lorenz96(n=256) | 256 | 0 | 0.000e+00 | 0 | 0.000e+00 | 186.69 |
+  [traj] Lorenz96(n=256) DOPRI5 dim=256 out=21 acc=21/21 rej=0/0 last_h=1.8432764797262531e-02/1.8432764797619076e-02 wrms=2.1921794935123983e-02/2.1921794928800590e-02 diff=6.395e-14 h2d=1 d2h=1 launch=1
+  [traj] Lorenz96(n=256) TSIT5 dim=256 out=21 acc=19/19 rej=0/0 last_h=2.0797505553852080e-02/2.0797505556630985e-02 wrms=1.2832995637134358e-05/1.2833030228262065e-05 diff=1.634e-13 h2d=1 d2h=1 launch=1
+| RD1D-Neumann(nx=64,nc=2) | 128 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.29 |
+  [traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 dim=128 out=21 acc=33/33 rej=2/2 last_h=1.6290829370206018e-02/1.6290828288438156e-02 wrms=2.6473363240001724e-01/2.6469909097945210e-01 diff=7.436e-10 h2d=1 d2h=1 launch=1
+  [traj] RD1D-Neumann(nx=64,nc=2) TSIT5 dim=128 out=21 acc=31/31 rej=3/3 last_h=9.0827638337496568e-03/9.0820601324364657e-03 wrms=2.2078986046652044e-03/2.2125697051352446e-03 diff=8.404e-10 h2d=1 d2h=1 launch=1
+  [fixed_traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 diff=0.000e+00 acc=20/20
+| RD1D-Periodic(nx=64,nc=1) | 64 | 2 | 1.110e-16 | 4 | 5.551e-17 | 28.04 |
+| AllenCahn2D-Periodic(32x32) | 1024 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.50 |
+  [traj] AllenCahn2D-Periodic(32x32) DOPRI5 dim=1024 out=21 acc=13/13 rej=0/0 last_h=1.1757261124332727e-01/1.1757261124200666e-01 wrms=4.9246445431294298e-06/4.9246440140340906e-06 diff=5.551e-16 h2d=1 d2h=1 launch=1
+  [traj] AllenCahn2D-Periodic(32x32) TSIT5 dim=1024 out=21 acc=11/11 rej=0/0 last_h=1.2535981477630173e-01/1.2535981475296126e-01 wrms=3.4071206454401942e-01/3.4071206265148180e-01 diff=9.992e-16 h2d=1 d2h=1 launch=1
+| GrayScott2D-Neumann(16x16) | 512 | 0 | 0.000e+00 | 0 | 0.000e+00 | 22.48 |
+  [traj] GrayScott2D-Neumann(16x16) DOPRI5 dim=512 out=21 acc=10/10 rej=0/0 last_h=1.7723291736278459e+00/1.7723291736278455e+00 wrms=5.1726706839430885e-04/5.1726707091542985e-04 diff=5.551e-17 h2d=1 d2h=1 launch=1
+  [traj] GrayScott2D-Neumann(16x16) TSIT5 dim=512 out=21 acc=9/9 rej=0/0 last_h=1.6331174433716029e+00/1.6331174433716034e+00 wrms=5.0603469616525421e-01/5.0603469596073758e-01 diff=3.331e-16 h2d=1 d2h=1 launch=1
+| TranscendentalSoup | 3 | 1 | 1.826e-16 | 2 | 2.220e-16 | 29.73 |
+[fixed_vdp] diff=0.000e+00 acc=40
+[pi_vdp] diff=6.661e-16 acc=67
+[PASS] test_nvrtc_fast_ode
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [weaveode_nvrtc_fast_ode] RC=0 (expected=0) end=2026-12-26T08:25:58Z ---
+=== compute-sanitizer --tool synccheck [weaveode_nvrtc_fast_ode] start=2026-12-26T08:25:58Z ===
+========= COMPUTE-SANITIZER
+[ast_security] rejected=86/86 (100%) cpu_dual64=PASS
+[cpu_fallback] missing_env_fail_closed=1 vdp_ref_diff=2.442e-15 acc=69
+[discovery] nvrtc_auto_loaded=1 api=0x7ffdfd7f3350 abi=1
+[ptx_cache] key=484e90f93680b8f969158db8880c771629babe1300a40022330641fd5bb30f94 cold_ns=26064444 hit_ns=0 repaired_hit=1
+
+| Case | Dim | RHS ULP | RHS Rel | JVP ULP | JVP Rel | Compile(ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Robertson | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 29.98 |
+| VanDerPol(mu=1000) | 2 | 0 | 0.000e+00 | 0 | 0.000e+00 | 0.00 |
+| Oregonator | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 30.09 |
+| Lorenz96(n=256) | 256 | 0 | 0.000e+00 | 0 | 0.000e+00 | 232.03 |
+  [traj] Lorenz96(n=256) DOPRI5 dim=256 out=21 acc=21/21 rej=0/0 last_h=1.8432764797262531e-02/1.8432764797619076e-02 wrms=2.1921794935123983e-02/2.1921794928800590e-02 diff=6.395e-14 h2d=1 d2h=1 launch=1
+  [traj] Lorenz96(n=256) TSIT5 dim=256 out=21 acc=19/19 rej=0/0 last_h=2.0797505553852080e-02/2.0797505556630985e-02 wrms=1.2832995637134358e-05/1.2833030228262065e-05 diff=1.634e-13 h2d=1 d2h=1 launch=1
+| RD1D-Neumann(nx=64,nc=2) | 128 | 0 | 0.000e+00 | 0 | 0.000e+00 | 26.97 |
+  [traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 dim=128 out=21 acc=33/33 rej=2/2 last_h=1.6290829370206018e-02/1.6290828288438156e-02 wrms=2.6473363240001724e-01/2.6469909097945210e-01 diff=7.436e-10 h2d=1 d2h=1 launch=1
+  [traj] RD1D-Neumann(nx=64,nc=2) TSIT5 dim=128 out=21 acc=31/31 rej=3/3 last_h=9.0827638337496568e-03/9.0820601324364657e-03 wrms=2.2078986046652044e-03/2.2125697051352446e-03 diff=8.404e-10 h2d=1 d2h=1 launch=1
+  [fixed_traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 diff=0.000e+00 acc=20/20
+| RD1D-Periodic(nx=64,nc=1) | 64 | 2 | 1.110e-16 | 4 | 5.551e-17 | 30.25 |
+| AllenCahn2D-Periodic(32x32) | 1024 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.44 |
+  [traj] AllenCahn2D-Periodic(32x32) DOPRI5 dim=1024 out=21 acc=13/13 rej=0/0 last_h=1.1757261124332727e-01/1.1757261124200666e-01 wrms=4.9246445431294298e-06/4.9246440140340906e-06 diff=5.551e-16 h2d=1 d2h=1 launch=1
+  [traj] AllenCahn2D-Periodic(32x32) TSIT5 dim=1024 out=21 acc=11/11 rej=0/0 last_h=1.2535981477630173e-01/1.2535981475296126e-01 wrms=3.4071206454401942e-01/3.4071206265148180e-01 diff=9.992e-16 h2d=1 d2h=1 launch=1
+| GrayScott2D-Neumann(16x16) | 512 | 0 | 0.000e+00 | 0 | 0.000e+00 | 19.34 |
+  [traj] GrayScott2D-Neumann(16x16) DOPRI5 dim=512 out=21 acc=10/10 rej=0/0 last_h=1.7723291736278459e+00/1.7723291736278455e+00 wrms=5.1726706839430885e-04/5.1726707091542985e-04 diff=5.551e-17 h2d=1 d2h=1 launch=1
+  [traj] GrayScott2D-Neumann(16x16) TSIT5 dim=512 out=21 acc=9/9 rej=0/0 last_h=1.6331174433716029e+00/1.6331174433716034e+00 wrms=5.0603469616525421e-01/5.0603469596073758e-01 diff=3.331e-16 h2d=1 d2h=1 launch=1
+| TranscendentalSoup | 3 | 1 | 1.826e-16 | 2 | 2.220e-16 | 19.99 |
+[fixed_vdp] diff=0.000e+00 acc=40
+[pi_vdp] diff=6.661e-16 acc=67
+[PASS] test_nvrtc_fast_ode
+========= ERROR SUMMARY: 0 errors
+--- synccheck [weaveode_nvrtc_fast_ode] RC=0 (expected=0) end=2026-12-26T08:25:59Z ---
+=== compute-sanitizer --tool initcheck [weaveode_nvrtc_fast_ode] start=2026-12-26T08:25:59Z ===
+========= COMPUTE-SANITIZER
+[ast_security] rejected=86/86 (100%) cpu_dual64=PASS
+[cpu_fallback] missing_env_fail_closed=1 vdp_ref_diff=2.442e-15 acc=69
+[discovery] nvrtc_auto_loaded=1 api=0x7fff38358e60 abi=1
+[ptx_cache] key=484e90f93680b8f969158db8880c771629babe1300a40022330641fd5bb30f94 cold_ns=31304249 hit_ns=0 repaired_hit=1
+
+| Case | Dim | RHS ULP | RHS Rel | JVP ULP | JVP Rel | Compile(ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Robertson | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 28.43 |
+| VanDerPol(mu=1000) | 2 | 0 | 0.000e+00 | 0 | 0.000e+00 | 0.00 |
+| Oregonator | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 29.99 |
+| Lorenz96(n=256) | 256 | 0 | 0.000e+00 | 0 | 0.000e+00 | 238.02 |
+  [traj] Lorenz96(n=256) DOPRI5 dim=256 out=21 acc=21/21 rej=0/0 last_h=1.8432764797262531e-02/1.8432764797619076e-02 wrms=2.1921794935123983e-02/2.1921794928800590e-02 diff=6.395e-14 h2d=1 d2h=1 launch=1
+  [traj] Lorenz96(n=256) TSIT5 dim=256 out=21 acc=19/19 rej=0/0 last_h=2.0797505553852080e-02/2.0797505556630985e-02 wrms=1.2832995637134358e-05/1.2833030228262065e-05 diff=1.634e-13 h2d=1 d2h=1 launch=1
+| RD1D-Neumann(nx=64,nc=2) | 128 | 0 | 0.000e+00 | 0 | 0.000e+00 | 28.88 |
+  [traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 dim=128 out=21 acc=33/33 rej=2/2 last_h=1.6290829370206018e-02/1.6290828288438156e-02 wrms=2.6473363240001724e-01/2.6469909097945210e-01 diff=7.436e-10 h2d=1 d2h=1 launch=1
+  [traj] RD1D-Neumann(nx=64,nc=2) TSIT5 dim=128 out=21 acc=31/31 rej=3/3 last_h=9.0827638337496568e-03/9.0820601324364657e-03 wrms=2.2078986046652044e-03/2.2125697051352446e-03 diff=8.404e-10 h2d=1 d2h=1 launch=1
+  [fixed_traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 diff=0.000e+00 acc=20/20
+| RD1D-Periodic(nx=64,nc=1) | 64 | 2 | 1.110e-16 | 4 | 5.551e-17 | 27.08 |
+| AllenCahn2D-Periodic(32x32) | 1024 | 0 | 0.000e+00 | 0 | 0.000e+00 | 19.12 |
+  [traj] AllenCahn2D-Periodic(32x32) DOPRI5 dim=1024 out=21 acc=13/13 rej=0/0 last_h=1.1757261124332727e-01/1.1757261124200666e-01 wrms=4.9246445431294298e-06/4.9246440140340906e-06 diff=5.551e-16 h2d=1 d2h=1 launch=1
+  [traj] AllenCahn2D-Periodic(32x32) TSIT5 dim=1024 out=21 acc=11/11 rej=0/0 last_h=1.2535981477630173e-01/1.2535981475296126e-01 wrms=3.4071206454401942e-01/3.4071206265148180e-01 diff=9.992e-16 h2d=1 d2h=1 launch=1
+| GrayScott2D-Neumann(16x16) | 512 | 0 | 0.000e+00 | 0 | 0.000e+00 | 28.43 |
+  [traj] GrayScott2D-Neumann(16x16) DOPRI5 dim=512 out=21 acc=10/10 rej=0/0 last_h=1.7723291736278459e+00/1.7723291736278455e+00 wrms=5.1726706839430885e-04/5.1726707091542985e-04 diff=5.551e-17 h2d=1 d2h=1 launch=1
+  [traj] GrayScott2D-Neumann(16x16) TSIT5 dim=512 out=21 acc=9/9 rej=0/0 last_h=1.6331174433716029e+00/1.6331174433716034e+00 wrms=5.0603469616525421e-01/5.0603469596073758e-01 diff=3.331e-16 h2d=1 d2h=1 launch=1
+| TranscendentalSoup | 3 | 1 | 1.826e-16 | 2 | 2.220e-16 | 31.43 |
+[fixed_vdp] diff=0.000e+00 acc=40
+[pi_vdp] diff=6.661e-16 acc=67
+[PASS] test_nvrtc_fast_ode
+========= ERROR SUMMARY: 0 errors
+--- initcheck [weaveode_nvrtc_fast_ode] RC=0 (expected=0) end=2026-12-26T08:26:00Z ---
+=== compute-sanitizer --tool memcheck [weaveode_closed_loop_jfnk] start=2026-12-26T08:26:00Z ===
+========= COMPUTE-SANITIZER
+[jfnk_gpu] n=512 diag_krylov=229 smw_krylov=212 diag_jvp=233 smw_jvp=219 smw_applies=162 smw_updates=5
+[jfnk_gpu_aligned] n=512 diag_k=43 smw_k=6 diag_jvp=44 smw_jvp=7 smw_app=6
+[jfnk_gpu] n=2048 diag_krylov=764 smw_krylov=895 diag_jvp=782 smw_jvp=922 smw_applies=811 smw_updates=1
+[jfnk_gpu_aligned] n=2048 diag_k=75 smw_k=1 diag_jvp=77 smw_jvp=2 smw_app=1
+[jfnk_gpu] ALL CHECKS PASSED
+========= ERROR SUMMARY: 0 errors
+--- memcheck [weaveode_closed_loop_jfnk] RC=0 (expected=0) end=2026-12-26T08:26:08Z ---
+=== compute-sanitizer --tool racecheck [weaveode_closed_loop_jfnk] start=2026-12-26T08:26:08Z ===
+========= COMPUTE-SANITIZER
+[jfnk_gpu] n=512 diag_krylov=229 smw_krylov=212 diag_jvp=233 smw_jvp=219 smw_applies=162 smw_updates=5
+[jfnk_gpu_aligned] n=512 diag_k=43 smw_k=6 diag_jvp=44 smw_jvp=7 smw_app=6
+[jfnk_gpu] n=2048 diag_krylov=764 smw_krylov=895 diag_jvp=782 smw_jvp=922 smw_applies=811 smw_updates=1
+[jfnk_gpu_aligned] n=2048 diag_k=75 smw_k=1 diag_jvp=77 smw_jvp=2 smw_app=1
+[jfnk_gpu] ALL CHECKS PASSED
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [weaveode_closed_loop_jfnk] RC=0 (expected=0) end=2026-12-26T08:27:58Z ---
+=== compute-sanitizer --tool synccheck [weaveode_closed_loop_jfnk] start=2026-12-26T08:27:58Z ===
+========= COMPUTE-SANITIZER
+[jfnk_gpu] n=512 diag_krylov=229 smw_krylov=212 diag_jvp=233 smw_jvp=219 smw_applies=162 smw_updates=5
+[jfnk_gpu_aligned] n=512 diag_k=43 smw_k=6 diag_jvp=44 smw_jvp=7 smw_app=6
+[jfnk_gpu] n=2048 diag_krylov=764 smw_krylov=895 diag_jvp=782 smw_jvp=922 smw_applies=811 smw_updates=1
+[jfnk_gpu_aligned] n=2048 diag_k=75 smw_k=1 diag_jvp=77 smw_jvp=2 smw_app=1
+[jfnk_gpu] ALL CHECKS PASSED
+========= ERROR SUMMARY: 0 errors
+--- synccheck [weaveode_closed_loop_jfnk] RC=0 (expected=0) end=2026-12-26T08:28:02Z ---
+=== compute-sanitizer --tool initcheck [weaveode_closed_loop_jfnk] start=2026-12-26T08:28:02Z ===
+========= COMPUTE-SANITIZER
+[jfnk_gpu] n=512 diag_krylov=229 smw_krylov=212 diag_jvp=233 smw_jvp=219 smw_applies=162 smw_updates=5
+[jfnk_gpu_aligned] n=512 diag_k=43 smw_k=6 diag_jvp=44 smw_jvp=7 smw_app=6
+[jfnk_gpu] n=2048 diag_krylov=764 smw_krylov=895 diag_jvp=782 smw_jvp=922 smw_applies=811 smw_updates=1
+[jfnk_gpu_aligned] n=2048 diag_k=75 smw_k=1 diag_jvp=77 smw_jvp=2 smw_app=1
+[jfnk_gpu] ALL CHECKS PASSED
+========= ERROR SUMMARY: 0 errors
+--- initcheck [weaveode_closed_loop_jfnk] RC=0 (expected=0) end=2026-12-26T08:28:08Z ---
+=== compute-sanitizer --tool memcheck [mosaic_cohort_cowork_v10p_clip_outputs] start=2026-12-26T08:28:08Z ===
+========= COMPUTE-SANITIZER
+{"block":0,"order":"AB","case_id":0,"dim":512,"warmups":0,"init_companion_load_ns":332498,"init_workspace_create_ns":244952216,"workspace_pointer_stable":true,"A":{"success":true,"status":0,"seconds":0.015971029,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":1.740e-16,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}},"B":{"success":true,"status":0,"seconds":0.289078253,"outputs":101,"gpu":true,"companion_loaded":true,"gate_decision":"FastCudaDeviceResident","enabled_flags":"BA","route":"RODAS5P_BANDED","kernel_family":"brusselator_1d_rodas5p_pcr","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":1,"d2h_count":1,"launch_count":1,"cooperative_launch":0,"grid_blocks":1,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":2.801e-15,"cuda_sync_ns":287379766,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":1,"libtorch_op_launches":0,"cuda_h2d_bytes":4904,"cuda_d2h_bytes":417920,"nvrtc_compile_ns":0,"cuda_sync_ns":287379766,"fallbacks":0,"hot_loop_heap_allocs":0}}}
+========= ERROR SUMMARY: 0 errors
+--- memcheck [mosaic_cohort_cowork_v10p_clip_outputs] RC=0 (expected=0) end=2026-12-26T08:28:09Z ---
+=== compute-sanitizer --tool racecheck [mosaic_cohort_cowork_v10p_clip_outputs] start=2026-12-26T08:28:09Z ===
+========= COMPUTE-SANITIZER
+{"block":0,"order":"AB","case_id":0,"dim":512,"warmups":0,"init_companion_load_ns":313101,"init_workspace_create_ns":403683912,"workspace_pointer_stable":true,"A":{"success":true,"status":0,"seconds":0.015264795,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":1.740e-16,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}},"B":{"success":true,"status":0,"seconds":11.766850613,"outputs":101,"gpu":true,"companion_loaded":true,"gate_decision":"FastCudaDeviceResident","enabled_flags":"BA","route":"RODAS5P_BANDED","kernel_family":"brusselator_1d_rodas5p_pcr","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":1,"d2h_count":1,"launch_count":1,"cooperative_launch":0,"grid_blocks":1,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":2.801e-15,"cuda_sync_ns":11764586839,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":1,"libtorch_op_launches":0,"cuda_h2d_bytes":4904,"cuda_d2h_bytes":417920,"nvrtc_compile_ns":0,"cuda_sync_ns":11764586839,"fallbacks":0,"hot_loop_heap_allocs":0}}}
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [mosaic_cohort_cowork_v10p_clip_outputs] RC=0 (expected=0) end=2026-12-26T08:28:21Z ---
+=== compute-sanitizer --tool synccheck [mosaic_cohort_cowork_v10p_clip_outputs] start=2026-12-26T08:28:21Z ===
+========= COMPUTE-SANITIZER
+{"block":0,"order":"AB","case_id":0,"dim":512,"warmups":0,"init_companion_load_ns":443206,"init_workspace_create_ns":246119142,"workspace_pointer_stable":true,"A":{"success":true,"status":0,"seconds":0.015930921,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":1.740e-16,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}},"B":{"success":true,"status":0,"seconds":0.184251377,"outputs":101,"gpu":true,"companion_loaded":true,"gate_decision":"FastCudaDeviceResident","enabled_flags":"BA","route":"RODAS5P_BANDED","kernel_family":"brusselator_1d_rodas5p_pcr","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":1,"d2h_count":1,"launch_count":1,"cooperative_launch":0,"grid_blocks":1,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":2.801e-15,"cuda_sync_ns":182317437,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":1,"libtorch_op_launches":0,"cuda_h2d_bytes":4904,"cuda_d2h_bytes":417920,"nvrtc_compile_ns":0,"cuda_sync_ns":182317437,"fallbacks":0,"hot_loop_heap_allocs":0}}}
+========= ERROR SUMMARY: 0 errors
+--- synccheck [mosaic_cohort_cowork_v10p_clip_outputs] RC=0 (expected=0) end=2026-12-26T08:28:22Z ---
+=== compute-sanitizer --tool memcheck [mosaic_native_factorial_driver_BAGETHMW_bounded] start=2026-12-26T08:28:22Z ===
+========= COMPUTE-SANITIZER
+{"success":false,"status":7,"error_message":"max_attempts exhausted","flags":"BAGETHMW","canonical_flags":"BAGETHMW","coupling_mode":"closed_loop_solver_coupled","model":"brusselator","route":"BDF2_JFNK_CLOSED_LOOP","dim":512,"outputs":101,"tau":0.0001,"rtol":1e-06,"atol":1e-08,"seconds":11.161505519,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":325685,"workspace_create_ns":243212334,"step_solve_ns":41413299,"window_ns":40721976,"eess_ns":36861283,"topology_ns":2664,"homotopy_ns":10790373676,"adapter_ns":0,"graph_epoch_ns":1582878,"shadow_probe_ns":1784399,"residual_verify_ns":410315,"teardown_ns":4254591},"counters":{"rhs_evals":636,"jvp_evals":76,"jacobian_evals":198,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":572,"linear_factorizations":194,"linear_solves":194,"krylov_iterations":50,"newton_iterations":220,"accepted_steps":13,"rejected_steps":2,"shadow_probes_discarded":0,"topology_evals":12,"eess_candidate_evals":99,"homotopy_step_evals":22,"cuda_kernel_launches":1459,"libtorch_op_launches":0,"cuda_h2d_bytes":784592,"cuda_d2h_bytes":806292,"nvrtc_compile_ns":0,"cuda_sync_ns":11066269910,"online_update_accepted":23,"online_update_rolled_back":3,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":15,"window_converged":15,"window_verified":15,"eess_calls":11,"eess_stencil_calls":0,"eess_commits":9,"eess_rollbacks":2,"topo_calls":11,"topo_total_candidates":99,"topo_pruned_candidates":77,"homotopy_calls":22,"homotopy_converged":22,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":23,"adapter_rollbacks":3,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":1,"graph_epoch_used":1,"graph_epoch_host_launches":1,"graph_epoch_proxy_accepted":5,"graph_epoch_proxy_rejected":11,"graph_epoch_proxy_residual_evals":16,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":4,"probe_completed":4,"probe_discarded":0,"last_probe_regime":1,"last_probe_nonnormality":2687.899763431108,"residual_verifications":85,"aux_proposals_rejected":44,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":70,"window_warmstarts_used":15,"adapter_precond_applies":40,"adapter_smw_fallbacks":0,"eess_rescues_attempted":11,"eess_seeds_accepted":0,"topo_pruned_seeds":77,"homotopy_step_calls":11,"homotopy_seeds_accepted":11,"probe_routing_decisions":3,"jfnk_gpu_solves":26,"jfnk_cpu_solves":0,"jfnk_gpu_fallbacks":0,"bdf1_steps":1,"bdf2_steps":12,"rescue_newton_iterations":11,"rescue_krylov_iterations":11}}
+========= Target application returned an error
+========= ERROR SUMMARY: 0 errors
+--- memcheck [mosaic_native_factorial_driver_BAGETHMW_bounded] RC=3 (expected=3) end=2026-12-26T08:28:33Z ---
+=== compute-sanitizer --tool racecheck [mosaic_native_factorial_driver_BAGETHMW_bounded] start=2026-12-26T08:28:33Z ===
+========= COMPUTE-SANITIZER
+{"success":false,"status":7,"error_message":"max_attempts exhausted","flags":"BAGETHMW","canonical_flags":"BAGETHMW","coupling_mode":"closed_loop_solver_coupled","model":"brusselator","route":"BDF2_JFNK_CLOSED_LOOP","dim":512,"outputs":101,"tau":0.0001,"rtol":1e-06,"atol":1e-08,"seconds":11.794730947,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":250884,"workspace_create_ns":321428766,"step_solve_ns":1826902588,"window_ns":1873703434,"eess_ns":602668429,"topology_ns":3295,"homotopy_ns":7071611195,"adapter_ns":0,"graph_epoch_ns":91205946,"shadow_probe_ns":4598969,"residual_verify_ns":387902,"teardown_ns":1572518},"counters":{"rhs_evals":636,"jvp_evals":76,"jacobian_evals":198,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":572,"linear_factorizations":194,"linear_solves":194,"krylov_iterations":50,"newton_iterations":220,"accepted_steps":13,"rejected_steps":2,"shadow_probes_discarded":0,"topology_evals":12,"eess_candidate_evals":99,"homotopy_step_evals":22,"cuda_kernel_launches":1459,"libtorch_op_launches":0,"cuda_h2d_bytes":784592,"cuda_d2h_bytes":806292,"nvrtc_compile_ns":0,"cuda_sync_ns":8987835472,"online_update_accepted":23,"online_update_rolled_back":3,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":15,"window_converged":15,"window_verified":15,"eess_calls":11,"eess_stencil_calls":0,"eess_commits":9,"eess_rollbacks":2,"topo_calls":11,"topo_total_candidates":99,"topo_pruned_candidates":77,"homotopy_calls":22,"homotopy_converged":22,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":23,"adapter_rollbacks":3,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":1,"graph_epoch_used":1,"graph_epoch_host_launches":1,"graph_epoch_proxy_accepted":5,"graph_epoch_proxy_rejected":11,"graph_epoch_proxy_residual_evals":16,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":4,"probe_completed":4,"probe_discarded":0,"last_probe_regime":1,"last_probe_nonnormality":2687.899763431108,"residual_verifications":85,"aux_proposals_rejected":44,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":70,"window_warmstarts_used":15,"adapter_precond_applies":40,"adapter_smw_fallbacks":0,"eess_rescues_attempted":11,"eess_seeds_accepted":0,"topo_pruned_seeds":77,"homotopy_step_calls":11,"homotopy_seeds_accepted":11,"probe_routing_decisions":3,"jfnk_gpu_solves":26,"jfnk_cpu_solves":0,"jfnk_gpu_fallbacks":0,"bdf1_steps":1,"bdf2_steps":12,"rescue_newton_iterations":11,"rescue_krylov_iterations":11}}
+========= Target application returned an error
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+--- racecheck [mosaic_native_factorial_driver_BAGETHMW_bounded] RC=3 (expected=3) end=2026-12-26T08:28:45Z ---
+=== compute-sanitizer --tool synccheck [mosaic_native_factorial_driver_BAGETHMW_bounded] start=2026-12-26T08:28:45Z ===
+========= COMPUTE-SANITIZER
+{"success":false,"status":7,"error_message":"max_attempts exhausted","flags":"BAGETHMW","canonical_flags":"BAGETHMW","coupling_mode":"closed_loop_solver_coupled","model":"brusselator","route":"BDF2_JFNK_CLOSED_LOOP","dim":512,"outputs":101,"tau":0.0001,"rtol":1e-06,"atol":1e-08,"seconds":0.670276463,"gpu_used":true,"companion_loaded":true,"false_acceptances":0,"fallbacks":0,"component_ns":{"companion_load_ns":366942,"workspace_create_ns":217161081,"step_solve_ns":47832501,"window_ns":24528427,"eess_ns":14002618,"topology_ns":2593,"homotopy_ns":361517073,"adapter_ns":0,"graph_epoch_ns":1092112,"shadow_probe_ns":1674201,"residual_verify_ns":283696,"teardown_ns":1267312},"counters":{"rhs_evals":636,"jvp_evals":76,"jacobian_evals":198,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":572,"linear_factorizations":194,"linear_solves":194,"krylov_iterations":50,"newton_iterations":220,"accepted_steps":13,"rejected_steps":2,"shadow_probes_discarded":0,"topology_evals":12,"eess_candidate_evals":99,"homotopy_step_evals":22,"cuda_kernel_launches":1459,"libtorch_op_launches":0,"cuda_h2d_bytes":784592,"cuda_d2h_bytes":806292,"nvrtc_compile_ns":0,"cuda_sync_ns":581733410,"online_update_accepted":23,"online_update_rolled_back":3,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":15,"window_converged":15,"window_verified":15,"eess_calls":11,"eess_stencil_calls":0,"eess_commits":9,"eess_rollbacks":2,"topo_calls":11,"topo_total_candidates":99,"topo_pruned_candidates":77,"homotopy_calls":22,"homotopy_converged":22,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":23,"adapter_rollbacks":3,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":1,"graph_epoch_used":1,"graph_epoch_host_launches":1,"graph_epoch_proxy_accepted":5,"graph_epoch_proxy_rejected":11,"graph_epoch_proxy_residual_evals":16,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":4,"probe_completed":4,"probe_discarded":0,"last_probe_regime":1,"last_probe_nonnormality":2687.899763431108,"residual_verifications":85,"aux_proposals_rejected":44,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":70,"window_warmstarts_used":15,"adapter_precond_applies":40,"adapter_smw_fallbacks":0,"eess_rescues_attempted":11,"eess_seeds_accepted":0,"topo_pruned_seeds":77,"homotopy_step_calls":11,"homotopy_seeds_accepted":11,"probe_routing_decisions":3,"jfnk_gpu_solves":26,"jfnk_cpu_solves":0,"jfnk_gpu_fallbacks":0,"bdf1_steps":1,"bdf2_steps":12,"rescue_newton_iterations":11,"rescue_krylov_iterations":11}}
+========= Target application returned an error
+========= ERROR SUMMARY: 0 errors
+--- synccheck [mosaic_native_factorial_driver_BAGETHMW_bounded] RC=3 (expected=3) end=2026-12-26T08:28:46Z ---
+utc_end=2026-12-26T08:28:46Z
+OVERALL_RC=1

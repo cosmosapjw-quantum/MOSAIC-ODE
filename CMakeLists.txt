@@ -395,6 +395,13 @@ if(WEAVEODE_ENABLE_WARNINGS)
   target_compile_options(mosaic_cohort_cowork_v10r PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+add_executable(mosaic_cohort_cowork_v10p EXCLUDE_FROM_ALL benchmarks/cohort_cowork_v10p.cpp)
+target_link_libraries(mosaic_cohort_cowork_v10p PRIVATE weaveode_core ${CMAKE_DL_LIBS})
+target_include_directories(mosaic_cohort_cowork_v10p PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if(WEAVEODE_ENABLE_WARNINGS)
+  target_compile_options(mosaic_cohort_cowork_v10p PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
 add_executable(mosaic_native_factorial_driver benchmarks/native_factorial_driver.cpp)
 target_link_libraries(mosaic_native_factorial_driver PRIVATE weaveode_core ${CMAKE_DL_LIBS})
 target_include_directories(mosaic_native_factorial_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

@@ -28,10 +28,15 @@ native = Extension(
 # The isolated packaging script stages the optional C++ runtime in the
 # temporary wheel source tree. A regular CPU build has no CUDA build dependency.
 gpu = os.environ.get("MOSAIC_PACKAGE_GPU") == "1"
+GPU_COMPANION_LIBS = (
+    "libmosaic_gpu.so",
+    "libmosaic_cuda_fast.so",
+    "libmosaic_nvrtc_fast.so",
+)
 if gpu:
     missing_gpu_libs = [
         lib
-        for lib in ("libmosaic_gpu.so", "libmosaic_cuda_fast.so")
+        for lib in GPU_COMPANION_LIBS
         if not (ROOT / "src/mosaic_ode" / lib).is_file()
     ]
     if missing_gpu_libs:
@@ -41,7 +46,7 @@ if gpu:
         )
 
 setup(
-    package_data={"mosaic_ode": ["libmosaic_gpu.so", "libmosaic_cuda_fast.so"]} if gpu else {},
+    package_data={"mosaic_ode": list(GPU_COMPANION_LIBS)} if gpu else {},
     name="mosaic-ode",
     version="0.2.0a0",
     description="GPU-assisted topology-aware online-adaptive integrated ODE solver pre-product",

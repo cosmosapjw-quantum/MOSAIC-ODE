@@ -1,0 +1,47 @@
+# M10P-N06 ASan/UBSan CTest Suite (post MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS)
+utc_start=2026-12-26T08:18:15Z
+git_head=bef67ebc0155b655a9a7dead69d2cce338b91fc1
+=== Binary SHA-256 ===
+392c93351dd4fbaa7b98ab873baf728249cca082c04f00a19c8e768e181cd075  build-verify/asan/weaveode_candidate_bundle_smoke
+0effeb1ea415798c5e9c8645f187c70ea9dfcb91cfa7daf12ffd64d302f40897  build-verify/asan/weaveode_capabilities_units_test
+497c978dd480934ed9e6db10e974cc75750e8783c9f92a91d7e18eb8e08dd168  build-verify/asan/weaveode_c_api_smoke
+c939a99e6ad0968173503485fbd8d1163c62af508d24369ceccd6fd8b4ee181a  build-verify/asan/weaveode_c_api_v2_smoke
+2a08e65080affb304eafaa88c389a778814b77867a86fdf9f95e65ca92015a8d  build-verify/asan/weaveode_companion_loader_test
+b4f6a0bb96e2b9eb9c72d865068b34b1eec56de5989e1e963cbf80f2a908c14f  build-verify/asan/weaveode_dense_events_autoswitch_test
+1ce8e9d4b26359ed0b18f661bfb998eab3fe287971bb15408431545c97cb0cb7  build-verify/asan/weaveode_nvrtc_fast_ode
+c163f43ff49e3a8c553a031052ef61271310dcd90cfd0c5ae2d11da7355d764d  build-verify/asan/weaveode_poly_cpu_backbone_test
+bc82b39d8c925026e24ff7c9a8d367bc67df2e81342b30fc347f36327c655541  build-verify/asan/weaveode_rodas5p_persistent_session_test
+5295780bcf783f307e0f5fbc19ae277eb72881388bfe43401926dd24924217d0  build-verify/asan/mosaic_native_factorial_driver
+db970e2df016b66e051089ac3ebf56709fc5bae3ef4ae6d7bcff9b891c921fa1  build-verify/asan/mosaic_cohort_cowork_v10p
+=== CTest ===
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+Test project /home/cosmosapjw/MOSAIC-ODE/build-verify/asan
+      Start  1: c_api_smoke
+ 1/10 Test  #1: c_api_smoke ......................   Passed    0.01 sec
+      Start  2: candidate_bundle_smoke
+ 2/10 Test  #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+      Start  3: c_api_v2_smoke
+ 3/10 Test  #3: c_api_v2_smoke ...................   Passed    0.01 sec
+      Start  4: capabilities_and_units
+ 4/10 Test  #4: capabilities_and_units ...........   Passed    0.01 sec
+      Start  5: poly_cpu_backbone
+ 5/10 Test  #5: poly_cpu_backbone ................   Passed    0.20 sec
+      Start  6: rodas5p_persistent_session
+ 6/10 Test  #6: rodas5p_persistent_session .......   Passed    0.17 sec
+      Start  7: dense_events_autoswitch
+ 7/10 Test  #7: dense_events_autoswitch ..........   Passed    0.32 sec
+      Start  8: companion_loader
+ 8/10 Test  #8: companion_loader .................   Passed    0.02 sec
+      Start  9: nvrtc_fast_ode
+ 9/10 Test  #9: nvrtc_fast_ode ...................   Passed    0.04 sec
+      Start 10: native_factorial_driver_base
+10/10 Test #10: native_factorial_driver_base .....   Passed    0.23 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   1.05 sec
+CTEST_RC=0
+=== ASan Cohort Harness Smoke (Arm A & cold B) ===
+{"success":true,"status":0,"seconds":0.231673024,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":1.740e-16,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+{"success":true,"status":0,"seconds":0.151448796,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"DOPRI5_DENSE","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":0,"max_backward_error":0.000e+00,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":91,"jvp_evals":0,"jacobian_evals":0,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":0,"linear_solves":0,"accepted_steps":14,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+utc_end=2026-12-26T08:18:17Z

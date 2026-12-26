@@ -1,0 +1,132 @@
+{
+  "node_id": "M10P-N06",
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "rows": [
+    {
+      "evidence": {
+        "research/mosaic_v10p_prodgrade/N01/C9_REVIEW.md": "182bbc0368674862cbca1a916b1d5d78016c4dfe00a506ff698e13d1a341b536",
+        "research/mosaic_v10p_prodgrade/N01/CALIBRATION_POLICY_V2.json": "cbeefd13bf0b93e852c2d879e5789514ada1a7eb7fcfee7d76c4d87fbea6514e",
+        "research/mosaic_v10p_prodgrade/N01/NODE_CLOSEOUT.json": "b943fc1ee5a7348ff5488a50e3d588956d29d2732bc1f338922e6107f5452855"
+      },
+      "limitations": [
+        "Disjoint half-grid calibration timing labeled diagnostic_only",
+        "Minor residual notes N1, N2, N3, F8 recorded in M10P-N01 C9 review"
+      ],
+      "node": "M10P-N01",
+      "outcome": "achieved",
+      "ports": [
+        "continuous_dense_events_autoswitch",
+        "frozen_halfgrid_strict_calibration_v2"
+      ],
+      "summary": "Zero-alloc DOPRI5/TSIT5 quartic dense output, BDF1-5 Nordsieck dense output, RODAS5P Dense/Banded backward error, Brent-Dekker events, PolyAutoSession, and 12/12 strict matching()<=1.25 calibration v2."
+    },
+    {
+      "evidence": {
+        "research/mosaic_v10p_prodgrade/N02/C9_REVIEW.md": "afb4c2a7e7d86db5d152372ba72cbf5169532337a4888d4823e7da4ad23f8c32",
+        "research/mosaic_v10p_prodgrade/N02/NODE_CLOSEOUT.json": "5bda1451e5c66a0ebad6d7708ee9971223e9291aa2d60e9af66620323c6a7fb5",
+        "research/mosaic_v10p_prodgrade/N02/compute_sanitizer.log": "7f731c439f229c80caf3aed120aa711561fb4c4a8f489ccaa80a23311519ae24",
+        "research/mosaic_v10p_prodgrade/N02/parity.log": "e5f77606a89d1080ab6db622afce58796bc1d080feaf08e4295af3d14497223b"
+      },
+      "limitations": [
+        "M10P-N06 added opt-in MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS (4u) for clipped RODAS5P checkpoint matching; default flags=0 unchanged",
+        "Cold single-IVP workspace init dominates small problems; caller-sized (dim, 101) workspaces required"
+      ],
+      "node": "M10P-N02",
+      "outcome": "achieved",
+      "ports": [
+        "device_resident_rodas5p_trajectory_cuda",
+        "device_resident_2d_erk54_trajectory_cuda"
+      ],
+      "summary": "1-H2D/1-D2H persistent/cooperative FP64 (--fmad=false) device-resident adaptive Brusselator 1D RODAS5P PCR (n<=16384) and 2D halo Gray-Scott/Allen-Cahn DOPRI5/TSIT5 (dim<=65536) kernels with real-LTE CPU fallback."
+    },
+    {
+      "evidence": {
+        "research/mosaic_v10p_prodgrade/N03/C9_REVIEW.md": "7d0624a71b97ac519cb09296c3209fd2826754af222ba5dfaa319218eda7ec7f",
+        "research/mosaic_v10p_prodgrade/N03/NODE_CLOSEOUT.json": "6a7ee24b12221b2ef27efa85101cc6e98ddab08d3bb9580c5e64b7b52af369da",
+        "research/mosaic_v10p_prodgrade/N03/compute_sanitizer.log": "a30b947316da0991078954dc43b0d32d9a5fdaf1e7d57d23b7681f13173e701c"
+      },
+      "limitations": [
+        "Only typed AST math/stencil DSL expressions accepted (no raw CUDA C interpolation)"
+      ],
+      "node": "M10P-N03",
+      "outcome": "achieved",
+      "ports": [
+        "safe_ast_nvrtc_ode_compiler",
+        "zero_gil_custom_rhs_gpu_trajectory"
+      ],
+      "summary": "Zero-string AST allowlist rejecting 86/86 injections, exact Dual64 JVP, O_NOFOLLOW atomic SHA-256 disk PTX cache, and zero-LibTorch 1-symbol libmosaic_nvrtc_fast.so with deterministic CPU AST fallback."
+    },
+    {
+      "evidence": {
+        "research/mosaic_v10p_prodgrade/N04/C9_REVIEW.md": "c30433f95f2ccef4d98703a9986c4fad49511989cadec7d14fac7d968a7d1ead",
+        "research/mosaic_v10p_prodgrade/N04/FROZEN_PRODGRADE_POLICY.json": "b3bfb9cfdd39a63d77bc26718d856ec135b878bdc6864ac9357586f6625c0514",
+        "research/mosaic_v10p_prodgrade/N04/INTERACTION_LEDGER_CLOSED_LOOP.json": "a2da23b4162b35a8d69009036614410a3ebd1a2a4a608ee9fec32390e88c3a4c",
+        "research/mosaic_v10p_prodgrade/N04/NODE_CLOSEOUT.json": "5fe1805f79120d6d639f16a7e09475285aa0606d2c74f9b0536ee81aff7ac98d"
+      },
+      "limitations": [
+        "Legacy steady-state homotopy_continue 0% acceptance (HIGH-1) and MEDIUM-2/3, LOW-1..8 disclosed in N04 C9 review",
+        "Shared-host wall-clock interaction CIs cross zero; deterministic work reductions documented alongside"
+      ],
+      "node": "M10P-N04",
+      "outcome": "achieved",
+      "ports": [
+        "closed_loop_gpu_jfnk_driver",
+        "closed_loop_l3_interaction_ledger"
+      ],
+      "summary": "Genuine closed-loop B,W,E,T,H,M,G,A BDF2/JFNK driver (80 fresh uncached OS procs, 0 false acceptances) and frozen FROZEN_PRODGRADE_POLICY.json chaining M10P-N01."
+    },
+    {
+      "evidence": {
+        "research/mosaic_v10p_prodgrade/N05/C9_REVIEW.md": "b944a67c68f2c41f6fe00c751409990ed13740f2f5d23bc693c9e689e571967c",
+        "research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json": "257981b496337ad6b3d73ddb812b1cd14c2522dff7ef8b4ac3c14090bf1c6534",
+        "research/mosaic_v10p_prodgrade/N05/NODE_CLOSEOUT.json": "e3263271565368f8834fffbd6b2ed5d680e497e073b74d33f4a83411d001382e"
+      },
+      "limitations": [
+        "Callback rhs Python functions retain GIL and propagate PyErr honestly"
+      ],
+      "node": "M10P-N05",
+      "outcome": "achieved",
+      "ports": [
+        "production_solve_ivp_facade",
+        "canonical_12problem_battery_verified"
+      ],
+      "summary": "SciPy-compatible mosaic_ode.solve_ivp facade (7 methods, dense output, events, zero os.environ mutation, GIL released on native/AST/NVRTC GPU) and 12/12 canonical verification battery."
+    }
+  ],
+  "schema_version": 2,
+  "scope": {
+    "caveats": [
+      "Cold single-IVP official gate failed due to shared_host (/proc/loadavg >= 1.0) and cold gate abstention to CPU (0 gpu_pairs); PRODUCTION_RELEASE is NOT claimed.",
+      "CUDA 13.5 compute-sanitizer synccheck does not instrument device-side conditional graph launches in vector_graph_epoch.",
+      "Legacy steady-state homotopy_continue 0% acceptance note from M10P-N04 HIGH-1 remains disclosed.",
+      "Warm/high-dim/SciPy tables are strictly separated from benchmarks.qualification.assess(cold_rows)."
+    ],
+    "dae": "research_only",
+    "identity_mass_ode": {
+      "cold_gpu_speedup_claim": false,
+      "cold_official_passed": false,
+      "host_classification": "shared_host",
+      "mainline_solvers": [
+        "RODAS5P_BANDED (CPU persistent multi-output + clipped/dense)",
+        "DOPRI5_DENSE / TSIT5_DENSE (CPU explicit FSAL quartic dense output)",
+        "BDF1-5 (CPU Nordsieck dense output)",
+        "PolyAutoSession (CPU stiffness auto-switch + Brent-Dekker events)",
+        "RODAS5P_PCR (GPU warm Brusselator 1D, n <= 16384, opt-in MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS)",
+        "ERK2D_HALO DOPRI5/TSIT5 (GPU warm Gray-Scott 2D & Allen-Cahn 2D, dim <= 65536)",
+        "NVRTC AST-validated custom ODE/1D/2D stencil (zero-LibTorch libmosaic_nvrtc_fast.so + CPU AST fallback)",
+        "Closed-loop B,W,E,T,H,M,G,A BDF2/JFNK driver (zero false acceptances)"
+      ],
+      "status": "scoped_rc",
+      "warm_gpu_crossover_note": "Warm device-resident 180/180 GPU pairs (1 H2D / 1 D2H / 1 launch, 0 false acceptances): overall 1.0902x (95% CI [1.080428709555555, 1.1012865486240857]); Allen-Cahn 2D 4096 = 3.8411x, Gray-Scott 2D 2048 = 1.3183x, Brusselator 1D 512/2048 clipped = 0.5282x. High-dim crossover (diagnostic_only, shared_host): PCR 1-step n=4096, PCR 10-step n=4096, Brusselator traj n=2048, Gray-Scott traj n=2048, Allen-Cahn traj n=1024."
+    },
+    "libtorch_cold_dt_needed_in_cpu_path": false,
+    "regular_mass": "experimental",
+    "wheel_gpu_libraries": [
+      "libmosaic_gpu.so",
+      "libmosaic_cuda_fast.so",
+      "libmosaic_nvrtc_fast.so"
+    ]
+  },
+  "upstream_calibration_policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c"
+}

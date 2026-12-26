@@ -1,0 +1,3196 @@
+{
+  "binary_path": "build-verify/mosaic_cohort_cowork_v10p",
+  "binary_sha256": "088dc0216ed69ccf19dcb5819e6bdf49b836777a83b40c088bde102c76c076b3",
+  "bootstrap": {
+    "draws": 10000,
+    "rng": "PCG64",
+    "seed": 20261214
+  },
+  "cold_error_matched_diagnostic": {
+    "abstentions_cpu_only": 180,
+    "all_error_matched_180": true,
+    "ci95": [
+      0.9358541443725039,
+      1.0175727263216336
+    ],
+    "expected_pairs": 180,
+    "failures": [],
+    "fallbacks_total": 0,
+    "false_acceptances_total": 0,
+    "families": {
+      "allen_cahn": 1.001733115642429,
+      "brusselator": 0.9617914719471833,
+      "gray_scott": 0.9809450304998218
+    },
+    "gpu_error_fallbacks_total": 0,
+    "gpu_pairs": 0,
+    "mean_saved_ms_by_cell": [
+      -1.8652104000000003,
+      -0.30289019999999883,
+      -1.5693645999999974,
+      -6.550309733333335,
+      0.12735226666666563,
+      -3.271255333333338,
+      0.5020271333333334,
+      -0.40116099999999966,
+      -1.6187379333333336,
+      -2.650435933333334,
+      4.952436333333331,
+      -2.492177399999999
+    ],
+    "missing": [],
+    "non_official_reasons": [
+      "shared_host",
+      "gpu_pairs_zero_cold_gate_abstained_to_cpu"
+    ],
+    "official": false,
+    "passed_error_matched_criteria": false,
+    "per_cell": [
+      {
+        "cell": [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        "geomean_speedup": 0.9261572577379649,
+        "mean_saved_ms": -1.8652104000000003
+      },
+      {
+        "cell": [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        "geomean_speedup": 0.9887866677301608,
+        "mean_saved_ms": -0.30289019999999883
+      },
+      {
+        "cell": [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        "geomean_speedup": 0.975171169155467,
+        "mean_saved_ms": -1.5693645999999974
+      },
+      {
+        "cell": [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        "geomean_speedup": 0.9030193778741373,
+        "mean_saved_ms": -6.550309733333335
+      },
+      {
+        "cell": [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        "geomean_speedup": 1.00114638833713,
+        "mean_saved_ms": 0.12735226666666563
+      },
+      {
+        "cell": [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        "geomean_speedup": 0.9804437613483464,
+        "mean_saved_ms": -3.271255333333338
+      },
+      {
+        "cell": [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        "geomean_speedup": 1.0492656213488654,
+        "mean_saved_ms": 0.5020271333333334
+      },
+      {
+        "cell": [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        "geomean_speedup": 0.962517120113942,
+        "mean_saved_ms": -0.40116099999999966
+      },
+      {
+        "cell": [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        "geomean_speedup": 0.9346308403698683,
+        "mean_saved_ms": -1.6187379333333336
+      },
+      {
+        "cell": [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        "geomean_speedup": 0.9305783554259073,
+        "mean_saved_ms": -2.650435933333334
+      },
+      {
+        "cell": [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        "geomean_speedup": 1.1339133054933377,
+        "mean_saved_ms": 4.952436333333331
+      },
+      {
+        "cell": [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        "geomean_speedup": 0.9526278959449215,
+        "mean_saved_ms": -2.492177399999999
+      }
+    ],
+    "speed": 0.976426677654577,
+    "valid": 180
+  },
+  "cold_official": {
+    "failures": [
+      [
+        0,
+        "order, timing boundary or host"
+      ],
+      [
+        1,
+        "order, timing boundary or host"
+      ],
+      [
+        2,
+        "order, timing boundary or host"
+      ],
+      [
+        3,
+        "order, timing boundary or host"
+      ],
+      [
+        4,
+        "order, timing boundary or host"
+      ],
+      [
+        5,
+        "order, timing boundary or host"
+      ],
+      [
+        6,
+        "order, timing boundary or host"
+      ],
+      [
+        7,
+        "order, timing boundary or host"
+      ],
+      [
+        8,
+        "order, timing boundary or host"
+      ],
+      [
+        9,
+        "order, timing boundary or host"
+      ],
+      [
+        10,
+        "order, timing boundary or host"
+      ],
+      [
+        11,
+        "order, timing boundary or host"
+      ],
+      [
+        12,
+        "order, timing boundary or host"
+      ],
+      [
+        13,
+        "order, timing boundary or host"
+      ],
+      [
+        14,
+        "order, timing boundary or host"
+      ],
+      [
+        15,
+        "order, timing boundary or host"
+      ],
+      [
+        16,
+        "order, timing boundary or host"
+      ],
+      [
+        17,
+        "order, timing boundary or host"
+      ],
+      [
+        18,
+        "order, timing boundary or host"
+      ],
+      [
+        19,
+        "order, timing boundary or host"
+      ],
+      [
+        20,
+        "order, timing boundary or host"
+      ],
+      [
+        21,
+        "order, timing boundary or host"
+      ],
+      [
+        22,
+        "order, timing boundary or host"
+      ],
+      [
+        23,
+        "order, timing boundary or host"
+      ],
+      [
+        24,
+        "order, timing boundary or host"
+      ],
+      [
+        25,
+        "order, timing boundary or host"
+      ],
+      [
+        26,
+        "order, timing boundary or host"
+      ],
+      [
+        27,
+        "order, timing boundary or host"
+      ],
+      [
+        28,
+        "order, timing boundary or host"
+      ],
+      [
+        29,
+        "order, timing boundary or host"
+      ],
+      [
+        30,
+        "order, timing boundary or host"
+      ],
+      [
+        31,
+        "order, timing boundary or host"
+      ],
+      [
+        32,
+        "order, timing boundary or host"
+      ],
+      [
+        33,
+        "order, timing boundary or host"
+      ],
+      [
+        34,
+        "order, timing boundary or host"
+      ],
+      [
+        35,
+        "order, timing boundary or host"
+      ],
+      [
+        36,
+        "order, timing boundary or host"
+      ],
+      [
+        37,
+        "order, timing boundary or host"
+      ],
+      [
+        38,
+        "order, timing boundary or host"
+      ],
+      [
+        39,
+        "order, timing boundary or host"
+      ],
+      [
+        40,
+        "order, timing boundary or host"
+      ],
+      [
+        41,
+        "order, timing boundary or host"
+      ],
+      [
+        42,
+        "order, timing boundary or host"
+      ],
+      [
+        43,
+        "order, timing boundary or host"
+      ],
+      [
+        44,
+        "order, timing boundary or host"
+      ],
+      [
+        45,
+        "order, timing boundary or host"
+      ],
+      [
+        46,
+        "order, timing boundary or host"
+      ],
+      [
+        47,
+        "order, timing boundary or host"
+      ],
+      [
+        48,
+        "order, timing boundary or host"
+      ],
+      [
+        49,
+        "order, timing boundary or host"
+      ],
+      [
+        50,
+        "order, timing boundary or host"
+      ],
+      [
+        51,
+        "order, timing boundary or host"
+      ],
+      [
+        52,
+        "order, timing boundary or host"
+      ],
+      [
+        53,
+        "order, timing boundary or host"
+      ],
+      [
+        54,
+        "order, timing boundary or host"
+      ],
+      [
+        55,
+        "order, timing boundary or host"
+      ],
+      [
+        56,
+        "order, timing boundary or host"
+      ],
+      [
+        57,
+        "order, timing boundary or host"
+      ],
+      [
+        58,
+        "order, timing boundary or host"
+      ],
+      [
+        59,
+        "order, timing boundary or host"
+      ],
+      [
+        60,
+        "order, timing boundary or host"
+      ],
+      [
+        61,
+        "order, timing boundary or host"
+      ],
+      [
+        62,
+        "order, timing boundary or host"
+      ],
+      [
+        63,
+        "order, timing boundary or host"
+      ],
+      [
+        64,
+        "order, timing boundary or host"
+      ],
+      [
+        65,
+        "order, timing boundary or host"
+      ],
+      [
+        66,
+        "order, timing boundary or host"
+      ],
+      [
+        67,
+        "order, timing boundary or host"
+      ],
+      [
+        68,
+        "order, timing boundary or host"
+      ],
+      [
+        69,
+        "order, timing boundary or host"
+      ],
+      [
+        70,
+        "order, timing boundary or host"
+      ],
+      [
+        71,
+        "order, timing boundary or host"
+      ],
+      [
+        72,
+        "order, timing boundary or host"
+      ],
+      [
+        73,
+        "order, timing boundary or host"
+      ],
+      [
+        74,
+        "order, timing boundary or host"
+      ],
+      [
+        75,
+        "order, timing boundary or host"
+      ],
+      [
+        76,
+        "order, timing boundary or host"
+      ],
+      [
+        77,
+        "order, timing boundary or host"
+      ],
+      [
+        78,
+        "order, timing boundary or host"
+      ],
+      [
+        79,
+        "order, timing boundary or host"
+      ],
+      [
+        80,
+        "order, timing boundary or host"
+      ],
+      [
+        81,
+        "order, timing boundary or host"
+      ],
+      [
+        82,
+        "order, timing boundary or host"
+      ],
+      [
+        83,
+        "order, timing boundary or host"
+      ],
+      [
+        84,
+        "order, timing boundary or host"
+      ],
+      [
+        85,
+        "order, timing boundary or host"
+      ],
+      [
+        86,
+        "order, timing boundary or host"
+      ],
+      [
+        87,
+        "order, timing boundary or host"
+      ],
+      [
+        88,
+        "order, timing boundary or host"
+      ],
+      [
+        89,
+        "order, timing boundary or host"
+      ],
+      [
+        90,
+        "order, timing boundary or host"
+      ],
+      [
+        91,
+        "order, timing boundary or host"
+      ],
+      [
+        92,
+        "order, timing boundary or host"
+      ],
+      [
+        93,
+        "order, timing boundary or host"
+      ],
+      [
+        94,
+        "order, timing boundary or host"
+      ],
+      [
+        95,
+        "order, timing boundary or host"
+      ],
+      [
+        96,
+        "order, timing boundary or host"
+      ],
+      [
+        97,
+        "order, timing boundary or host"
+      ],
+      [
+        98,
+        "order, timing boundary or host"
+      ],
+      [
+        99,
+        "order, timing boundary or host"
+      ],
+      [
+        100,
+        "order, timing boundary or host"
+      ],
+      [
+        101,
+        "order, timing boundary or host"
+      ],
+      [
+        102,
+        "order, timing boundary or host"
+      ],
+      [
+        103,
+        "order, timing boundary or host"
+      ],
+      [
+        104,
+        "order, timing boundary or host"
+      ],
+      [
+        105,
+        "order, timing boundary or host"
+      ],
+      [
+        106,
+        "order, timing boundary or host"
+      ],
+      [
+        107,
+        "order, timing boundary or host"
+      ],
+      [
+        108,
+        "order, timing boundary or host"
+      ],
+      [
+        109,
+        "order, timing boundary or host"
+      ],
+      [
+        110,
+        "order, timing boundary or host"
+      ],
+      [
+        111,
+        "order, timing boundary or host"
+      ],
+      [
+        112,
+        "order, timing boundary or host"
+      ],
+      [
+        113,
+        "order, timing boundary or host"
+      ],
+      [
+        114,
+        "order, timing boundary or host"
+      ],
+      [
+        115,
+        "order, timing boundary or host"
+      ],
+      [
+        116,
+        "order, timing boundary or host"
+      ],
+      [
+        117,
+        "order, timing boundary or host"
+      ],
+      [
+        118,
+        "order, timing boundary or host"
+      ],
+      [
+        119,
+        "order, timing boundary or host"
+      ],
+      [
+        120,
+        "order, timing boundary or host"
+      ],
+      [
+        121,
+        "order, timing boundary or host"
+      ],
+      [
+        122,
+        "order, timing boundary or host"
+      ],
+      [
+        123,
+        "order, timing boundary or host"
+      ],
+      [
+        124,
+        "order, timing boundary or host"
+      ],
+      [
+        125,
+        "order, timing boundary or host"
+      ],
+      [
+        126,
+        "order, timing boundary or host"
+      ],
+      [
+        127,
+        "order, timing boundary or host"
+      ],
+      [
+        128,
+        "order, timing boundary or host"
+      ],
+      [
+        129,
+        "order, timing boundary or host"
+      ],
+      [
+        130,
+        "order, timing boundary or host"
+      ],
+      [
+        131,
+        "order, timing boundary or host"
+      ],
+      [
+        132,
+        "order, timing boundary or host"
+      ],
+      [
+        133,
+        "order, timing boundary or host"
+      ],
+      [
+        134,
+        "order, timing boundary or host"
+      ],
+      [
+        135,
+        "order, timing boundary or host"
+      ],
+      [
+        136,
+        "order, timing boundary or host"
+      ],
+      [
+        137,
+        "order, timing boundary or host"
+      ],
+      [
+        138,
+        "order, timing boundary or host"
+      ],
+      [
+        139,
+        "order, timing boundary or host"
+      ],
+      [
+        140,
+        "order, timing boundary or host"
+      ],
+      [
+        141,
+        "order, timing boundary or host"
+      ],
+      [
+        142,
+        "order, timing boundary or host"
+      ],
+      [
+        143,
+        "order, timing boundary or host"
+      ],
+      [
+        144,
+        "order, timing boundary or host"
+      ],
+      [
+        145,
+        "order, timing boundary or host"
+      ],
+      [
+        146,
+        "order, timing boundary or host"
+      ],
+      [
+        147,
+        "order, timing boundary or host"
+      ],
+      [
+        148,
+        "order, timing boundary or host"
+      ],
+      [
+        149,
+        "order, timing boundary or host"
+      ],
+      [
+        150,
+        "order, timing boundary or host"
+      ],
+      [
+        151,
+        "order, timing boundary or host"
+      ],
+      [
+        152,
+        "order, timing boundary or host"
+      ],
+      [
+        153,
+        "order, timing boundary or host"
+      ],
+      [
+        154,
+        "order, timing boundary or host"
+      ],
+      [
+        155,
+        "order, timing boundary or host"
+      ],
+      [
+        156,
+        "order, timing boundary or host"
+      ],
+      [
+        157,
+        "order, timing boundary or host"
+      ],
+      [
+        158,
+        "order, timing boundary or host"
+      ],
+      [
+        159,
+        "order, timing boundary or host"
+      ],
+      [
+        160,
+        "order, timing boundary or host"
+      ],
+      [
+        161,
+        "order, timing boundary or host"
+      ],
+      [
+        162,
+        "order, timing boundary or host"
+      ],
+      [
+        163,
+        "order, timing boundary or host"
+      ],
+      [
+        164,
+        "order, timing boundary or host"
+      ],
+      [
+        165,
+        "order, timing boundary or host"
+      ],
+      [
+        166,
+        "order, timing boundary or host"
+      ],
+      [
+        167,
+        "order, timing boundary or host"
+      ],
+      [
+        168,
+        "order, timing boundary or host"
+      ],
+      [
+        169,
+        "order, timing boundary or host"
+      ],
+      [
+        170,
+        "order, timing boundary or host"
+      ],
+      [
+        171,
+        "order, timing boundary or host"
+      ],
+      [
+        172,
+        "order, timing boundary or host"
+      ],
+      [
+        173,
+        "order, timing boundary or host"
+      ],
+      [
+        174,
+        "order, timing boundary or host"
+      ],
+      [
+        175,
+        "order, timing boundary or host"
+      ],
+      [
+        176,
+        "order, timing boundary or host"
+      ],
+      [
+        177,
+        "order, timing boundary or host"
+      ],
+      [
+        178,
+        "order, timing boundary or host"
+      ],
+      [
+        179,
+        "order, timing boundary or host"
+      ]
+    ],
+    "missing": [
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        0
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        1
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        2
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        3
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        4
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        5
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        6
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        7
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        8
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        9
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        10
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        11
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        12
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        13
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          0.0001
+        ],
+        14
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        0
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        1
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        2
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        3
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        4
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        5
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        6
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        7
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        8
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        9
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        10
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        11
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        12
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        13
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-06
+        ],
+        14
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        0
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        1
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        2
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        3
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        4
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        5
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        6
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        7
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        8
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        9
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        10
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        11
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        12
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        13
+      ],
+      [
+        [
+          "brusselator",
+          512,
+          1e-08
+        ],
+        14
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        0
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        1
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        2
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        3
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        4
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        5
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        6
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        7
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        8
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        9
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        10
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        11
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        12
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        13
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          0.0001
+        ],
+        14
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        0
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        1
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        2
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        3
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        4
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        5
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        6
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        7
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        8
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        9
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        10
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        11
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        12
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        13
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-06
+        ],
+        14
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        0
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        1
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        2
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        3
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        4
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        5
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        6
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        7
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        8
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        9
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        10
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        11
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        12
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        13
+      ],
+      [
+        [
+          "brusselator",
+          2048,
+          1e-08
+        ],
+        14
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        0
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        1
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        2
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        3
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        4
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        5
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        6
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        7
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        8
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        9
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        10
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        11
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        12
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        13
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          0.0001
+        ],
+        14
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        0
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        1
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        2
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        3
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        4
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        5
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        6
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        7
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        8
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        9
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        10
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        11
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        12
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        13
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-06
+        ],
+        14
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        0
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        1
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        2
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        3
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        4
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        5
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        6
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        7
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        8
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        9
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        10
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        11
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        12
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        13
+      ],
+      [
+        [
+          "gray_scott",
+          2048,
+          1e-08
+        ],
+        14
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        0
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        1
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        2
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        3
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        4
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        5
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        6
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        7
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        8
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        9
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        10
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        11
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        12
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        13
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          0.0001
+        ],
+        14
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        0
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        1
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        2
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        3
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        4
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        5
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        6
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        7
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        8
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        9
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        10
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        11
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        12
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        13
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-06
+        ],
+        14
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        0
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        1
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        2
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        3
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        4
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        5
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        6
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        7
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        8
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        9
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        10
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        11
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        12
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        13
+      ],
+      [
+        [
+          "allen_cahn",
+          4096,
+          1e-08
+        ],
+        14
+      ]
+    ],
+    "passed": false,
+    "valid": 0
+  },
+  "cold_pairs_jsonl_sha256": "a90be071d5394085e78ff0021bd4232192d0818be21704ea1b5fd62986b1d3f4",
+  "cuda_lib_path": "build-cuda-verify/libmosaic_cuda_fast.so",
+  "cuda_lib_sha256": "114a0b8c6f5752b8bec00e539ab2070d79f0bb848a20b23a74239f7eac19800d",
+  "elapsed_seconds": 0.1287753349988634,
+  "external_scipy_json_sha256": "4164d502a7304a205f8b45a5ce68baa400bb44dabf49c23e6159a3cb5df970ab",
+  "external_scipy_summary": {
+    "matched_vs_arm_a_count": 3,
+    "meets_tau_count": 30,
+    "misses": [],
+    "total_entries": 30,
+    "unmatched_vs_arm_a_count": 27
+  },
+  "git_commit_base": "bef67ebc0155b655a9a7dead69d2cce338b91fc1",
+  "high_dim_crossover_json_sha256": "b8eb0270c107beb8c0d7172432db58193a63cb5748761a7dd35e3b48a6e77b08",
+  "high_dim_crossover_summary": {
+    "brusselator_1d_trajectory": [
+      {
+        "accepted_steps": 213,
+        "bwd_max": 2.45337e-15,
+        "cooperative_launch": 0,
+        "cpu_traj_median_ms": 22.9,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 64.243,
+        "grid_blocks": 1,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 4.485301e-14,
+        "n": 512,
+        "pointer_stable": true,
+        "rejected_steps": 1,
+        "speedup_traj": 0.356453
+      },
+      {
+        "accepted_steps": 214,
+        "bwd_max": 6.989908e-15,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 53.281,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 93.61,
+        "grid_blocks": 2,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 8.171241e-14,
+        "n": 1024,
+        "pointer_stable": true,
+        "rejected_steps": 2,
+        "speedup_traj": 0.569184
+      },
+      {
+        "accepted_steps": 214,
+        "bwd_max": 1.900473e-14,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 112.511,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 102.253,
+        "grid_blocks": 4,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 2.344791e-13,
+        "n": 2048,
+        "pointer_stable": true,
+        "rejected_steps": 2,
+        "speedup_traj": 1.100319
+      },
+      {
+        "accepted_steps": 214,
+        "bwd_max": 6.955111e-14,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 233.745,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 111.312,
+        "grid_blocks": 8,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.141309e-13,
+        "n": 4096,
+        "pointer_stable": true,
+        "rejected_steps": 2,
+        "speedup_traj": 2.099906
+      },
+      {
+        "accepted_steps": 214,
+        "bwd_max": 1.803309e-13,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 458.855,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 122.06,
+        "grid_blocks": 16,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.962874e-13,
+        "n": 8192,
+        "pointer_stable": true,
+        "rejected_steps": 2,
+        "speedup_traj": 3.759261
+      },
+      {
+        "accepted_steps": 214,
+        "bwd_max": 4.202483e-13,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 882.329,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 151.42,
+        "grid_blocks": 32,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 6.896705e-13,
+        "n": 16384,
+        "pointer_stable": true,
+        "rejected_steps": 2,
+        "speedup_traj": 5.827015
+      }
+    ],
+    "empirical_crossover_n_1step": 4096,
+    "empirical_crossover_n_multistep": 4096,
+    "empirical_crossover_n_traj_allen_cahn": 1024,
+    "empirical_crossover_n_traj_brusselator": 2048,
+    "empirical_crossover_n_traj_gray_scott": 2048,
+    "erk2d_halo_trajectory": [
+      {
+        "accepted_steps": 49,
+        "cooperative_launch": 0,
+        "cpu_traj_median_ms": 2.393,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 3.772,
+        "grid_blocks": 1,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.221245e-15,
+        "method": "DOPRI5",
+        "model": "gray_scott_2d",
+        "n": 512,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 16,
+        "speedup_traj": 0.634449
+      },
+      {
+        "accepted_steps": 45,
+        "cooperative_launch": 0,
+        "cpu_traj_median_ms": 2.305,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 3.565,
+        "grid_blocks": 1,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 2.331468e-15,
+        "method": "TSIT5",
+        "model": "gray_scott_2d",
+        "n": 512,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 16,
+        "speedup_traj": 0.646582
+      },
+      {
+        "accepted_steps": 64,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 6.672,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 4.192,
+        "grid_blocks": 4,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.110223e-16,
+        "method": "DOPRI5",
+        "model": "allen_cahn_2d",
+        "n": 1024,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 32,
+        "speedup_traj": 1.591512
+      },
+      {
+        "accepted_steps": 55,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 5.896,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 3.691,
+        "grid_blocks": 4,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.998401e-15,
+        "method": "TSIT5",
+        "model": "allen_cahn_2d",
+        "n": 1024,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 32,
+        "speedup_traj": 1.59734
+      },
+      {
+        "accepted_steps": 53,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 10.13,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 5.103,
+        "grid_blocks": 4,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 8.881784e-16,
+        "method": "DOPRI5",
+        "model": "gray_scott_2d",
+        "n": 2048,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 32,
+        "speedup_traj": 1.985236
+      },
+      {
+        "accepted_steps": 48,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 9.431,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 4.841,
+        "grid_blocks": 4,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.665335e-15,
+        "method": "TSIT5",
+        "model": "gray_scott_2d",
+        "n": 2048,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 32,
+        "speedup_traj": 1.947966
+      },
+      {
+        "accepted_steps": 88,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 35.15,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 6.834,
+        "grid_blocks": 16,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 6.661338e-16,
+        "method": "DOPRI5",
+        "model": "allen_cahn_2d",
+        "n": 4096,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 64,
+        "speedup_traj": 5.143059
+      },
+      {
+        "accepted_steps": 75,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 30.996,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 5.994,
+        "grid_blocks": 16,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 5.662137e-15,
+        "method": "TSIT5",
+        "model": "allen_cahn_2d",
+        "n": 4096,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 64,
+        "speedup_traj": 5.170923
+      },
+      {
+        "accepted_steps": 69,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 40.863,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 8.131,
+        "grid_blocks": 16,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 1.221245e-15,
+        "method": "DOPRI5",
+        "model": "gray_scott_2d",
+        "n": 8192,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 64,
+        "speedup_traj": 5.02547
+      },
+      {
+        "accepted_steps": 61,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 38.107,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 7.744,
+        "grid_blocks": 16,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 4.107825e-15,
+        "method": "TSIT5",
+        "model": "gray_scott_2d",
+        "n": 8192,
+        "pointer_stable": true,
+        "rejected_steps": 0,
+        "side": 64,
+        "speedup_traj": 4.921208
+      },
+      {
+        "accepted_steps": 249,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 409.333,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 41.761,
+        "grid_blocks": 64,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 5.551115e-15,
+        "method": "DOPRI5",
+        "model": "allen_cahn_2d",
+        "n": 16384,
+        "pointer_stable": true,
+        "rejected_steps": 81,
+        "side": 128,
+        "speedup_traj": 9.80181
+      },
+      {
+        "accepted_steps": 234,
+        "cooperative_launch": 1,
+        "cpu_traj_median_ms": 402.227,
+        "d2h_count": 1,
+        "fallback_triggered": 0,
+        "gpu_traj_median_ms": 40.656,
+        "grid_blocks": 64,
+        "h2d_count": 1,
+        "launch_count": 1,
+        "max_abs_diff": 6.039613e-14,
+        "method": "TSIT5",
+        "model": "allen_cahn_2d",
+        "n": 16384,
+        "pointer_stable": true,
+        "rejected_steps": 76,
+        "side": 128,
+        "speedup_traj": 9.893524
+      }
+    ],
+    "rows": [
+      {
+        "cpu_1step_median_us": 94.929,
+        "cpu_bwd": 1.421978e-16,
+        "cpu_multistep_median_us": 956.901,
+        "cuda_d2h_bytes_1step": 4136,
+        "cuda_h2d_bytes_1step": 4096,
+        "cuda_kernel_launches_1step": 28,
+        "cuda_sync_ns_multistep": 2915119,
+        "gpu_1step_median_us": 357.844,
+        "gpu_1step_sync_median_us": 285.067,
+        "gpu_bwd": 2.843957e-16,
+        "gpu_multistep_median_us": 3566.794,
+        "gpu_wrms": 0.008163517714098,
+        "multi_max_abs_diff": 3.996803e-15,
+        "n": 512,
+        "pcr_fallback_1step": 0,
+        "pcr_fallbacks_multistep": 0,
+        "pointer_stable": true,
+        "single_max_abs_diff": 8.881784e-16,
+        "speedup_1step": 0.26528,
+        "speedup_multistep": 0.26828
+      },
+      {
+        "cpu_1step_median_us": 177.835,
+        "cpu_bwd": 1.144669e-16,
+        "cpu_multistep_median_us": 1780.462,
+        "cuda_d2h_bytes_1step": 8232,
+        "cuda_h2d_bytes_1step": 8192,
+        "cuda_kernel_launches_1step": 108,
+        "cuda_sync_ns_multistep": 3077945,
+        "gpu_1step_median_us": 513.898,
+        "gpu_1step_sync_median_us": 285.158,
+        "gpu_bwd": 3.66294e-16,
+        "gpu_multistep_median_us": 5132.883,
+        "gpu_wrms": 0.01404946413228,
+        "multi_max_abs_diff": 3.996803e-15,
+        "n": 1024,
+        "pcr_fallback_1step": 0,
+        "pcr_fallbacks_multistep": 0,
+        "pointer_stable": true,
+        "single_max_abs_diff": 2.220446e-15,
+        "speedup_1step": 0.346051,
+        "speedup_multistep": 0.346874
+      },
+      {
+        "cpu_1step_median_us": 379.865,
+        "cpu_bwd": 1.344327e-16,
+        "cpu_multistep_median_us": 3641.835,
+        "cuda_d2h_bytes_1step": 16424,
+        "cuda_h2d_bytes_1step": 16384,
+        "cuda_kernel_launches_1step": 117,
+        "cuda_sync_ns_multistep": 3118130,
+        "gpu_1step_median_us": 570.224,
+        "gpu_1step_sync_median_us": 334.369,
+        "gpu_bwd": 7.617855e-16,
+        "gpu_multistep_median_us": 5660.025,
+        "gpu_wrms": 0.0150882040825,
+        "multi_max_abs_diff": 2.664535e-15,
+        "n": 2048,
+        "pcr_fallback_1step": 0,
+        "pcr_fallbacks_multistep": 0,
+        "pointer_stable": true,
+        "single_max_abs_diff": 8.881784e-16,
+        "speedup_1step": 0.666168,
+        "speedup_multistep": 0.643431
+      },
+      {
+        "cpu_1step_median_us": 787.142,
+        "cpu_bwd": 1.193072e-16,
+        "cpu_multistep_median_us": 7914.109,
+        "cuda_d2h_bytes_1step": 32808,
+        "cuda_h2d_bytes_1step": 32768,
+        "cuda_kernel_launches_1step": 126,
+        "cuda_sync_ns_multistep": 3741353,
+        "gpu_1step_median_us": 613.134,
+        "gpu_1step_sync_median_us": 336.133,
+        "gpu_bwd": 1.466063e-15,
+        "gpu_multistep_median_us": 6165.427,
+        "gpu_wrms": 0.0153033461067,
+        "multi_max_abs_diff": 3.552714e-15,
+        "n": 4096,
+        "pcr_fallback_1step": 0,
+        "pcr_fallbacks_multistep": 0,
+        "pointer_stable": true,
+        "single_max_abs_diff": 1.332268e-15,
+        "speedup_1step": 1.283801,
+        "speedup_multistep": 1.283627
+      },
+      {
+        "cpu_1step_median_us": 1704.739,
+        "cpu_bwd": 1.208331e-16,
+        "cpu_multistep_median_us": 16728.02,
+        "cuda_d2h_bytes_1step": 65576,
+        "cuda_h2d_bytes_1step": 65536,
+        "cuda_kernel_launches_1step": 135,
+        "cuda_sync_ns_multistep": 3650392,
+        "gpu_1step_median_us": 680.16,
+        "gpu_1step_sync_median_us": 363.213,
+        "gpu_bwd": 3.869756e-15,
+        "gpu_multistep_median_us": 6809.028,
+        "gpu_wrms": 0.0153543701332,
+        "multi_max_abs_diff": 2.531308e-14,
+        "n": 8192,
+        "pcr_fallback_1step": 0,
+        "pcr_fallbacks_multistep": 0,
+        "pointer_stable": true,
+        "single_max_abs_diff": 5.107026e-15,
+        "speedup_1step": 2.506379,
+        "speedup_multistep": 2.456741
+      },
+      {
+        "cpu_1step_median_us": 3730.041,
+        "cpu_bwd": 1.335712e-16,
+        "cpu_multistep_median_us": 33572.36,
+        "cuda_d2h_bytes_1step": 131112,
+        "cuda_h2d_bytes_1step": 131072,
+        "cuda_kernel_launches_1step": 144,
+        "cuda_sync_ns_multistep": 5288153,
+        "gpu_1step_median_us": 867.463,
+        "gpu_1step_sync_median_us": 429.548,
+        "gpu_bwd": 1.639538e-14,
+        "gpu_multistep_median_us": 8363.465,
+        "gpu_wrms": 0.01536655486688,
+        "multi_max_abs_diff": 3.241851e-14,
+        "n": 16384,
+        "pcr_fallback_1step": 0,
+        "pcr_fallbacks_multistep": 0,
+        "pointer_stable": true,
+        "single_max_abs_diff": 3.996803e-15,
+        "speedup_1step": 4.299942,
+        "speedup_multistep": 4.014169
+      }
+    ]
+  },
+  "host_loadavg": {
+    "classification": "shared_host",
+    "end": [
+      40.24,
+      36.02,
+      24.25
+    ],
+    "start": [
+      18.95,
+      14.84,
+      14.0
+    ]
+  },
+  "node_id": "M10P-N06",
+  "nvrtc_lib_path": "build-cuda-verify/libmosaic_nvrtc_fast.so",
+  "nvrtc_lib_sha256": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "policy_sha256": "842dbd11d2db2dc4e7a09adc546a195be741940eb405cab7b465989da147f4cf",
+  "provisional_release_decision": "SCOPED_RC",
+  "reference_sha256": {
+    "0-BDF": "ed7efddf29d6778d8a90e5c1a747bd76c9f91db378c784c1aecc2eb5a1db4094",
+    "0-Radau": "470c814d3701754ef226ddcbeaa20722f5ac858001df2ec17baa68be0a91a54b",
+    "1-BDF": "9ed26b16e2f3ef4dce08eb4af00c080686e4ae7a66053c2f486389de0df02240",
+    "1-Radau": "4730e55e6e4eec739d0a4584febc1173864048d26aba5d9da6260f57159f735b",
+    "2-BDF": "753c3b555ff48833b883f763c3d70321ee46df787f8e04da31f5fa19b961af61",
+    "2-Radau": "0a92a8e2f9f7729364580ad1391f2ee5738bcff4b59fc6192e4af9ea58d018da",
+    "3-BDF": "d654050d1bab030ae13a2f71c8ffbb9ed48564e851b61233f7b5c8e46e98e688",
+    "3-Radau": "3ac42903265c3c62a9c561070a480ba7ed6fde8a0505a5c7857ae66df0ded2b7"
+  },
+  "schema_version": 2,
+  "timestamp_utc": "2026-12-26T08:18:15.465752+00:00",
+  "upstream_calibration_policy_sha256": "84a2764eda4cad0244ba7bbdb2dd72706d9b28df88261dc27c412822973d630c",
+  "upstream_interaction_ledger_sha256": "a2da23b4162b35a8d69009036614410a3ebd1a2a4a608ee9fec32390e88c3a4c",
+  "warm_pairs_jsonl_sha256": "933cdc21f87d4fe5d756ffd15b4effc91440f11486bb89ccf7042df75bf49102",
+  "warm_summary": {
+    "all_12_cells_180_pairs": {
+      "ci95": [
+        1.080428709555555,
+        1.1012865486240857
+      ],
+      "expected_pairs": 180,
+      "failures": [],
+      "fallbacks_total": 0,
+      "false_acceptances_total": 0,
+      "families": {
+        "allen_cahn": 3.84106501000988,
+        "brusselator": 0.5282120269306189,
+        "gray_scott": 1.3183133742478483
+      },
+      "gpu_error_fallbacks_total": 0,
+      "gpu_pairs": 180,
+      "h2d_1_d2h_1_launch_1_count": 180,
+      "mean_saved_ms_by_cell": [
+        -20.96734406666667,
+        -26.996338533333333,
+        -75.10208813333333,
+        -8.037859266666668,
+        -10.0244926,
+        -34.743100000000005,
+        0.6849272000000001,
+        1.2970369999999998,
+        1.4420532666666666,
+        17.232598799999998,
+        17.610949666666667,
+        18.906242333333335
+      ],
+      "missing": [],
+      "official": false,
+      "passed_error_matched_criteria": false,
+      "per_cell": [
+        {
+          "cell": [
+            "brusselator",
+            512,
+            0.0001
+          ],
+          "geomean_speedup": 0.3375672089762867,
+          "mean_saved_ms": -20.96734406666667
+        },
+        {
+          "cell": [
+            "brusselator",
+            512,
+            1e-06
+          ],
+          "geomean_speedup": 0.33794127213439296,
+          "mean_saved_ms": -26.996338533333333
+        },
+        {
+          "cell": [
+            "brusselator",
+            512,
+            1e-08
+          ],
+          "geomean_speedup": 0.3303882676849757,
+          "mean_saved_ms": -75.10208813333333
+        },
+        {
+          "cell": [
+            "brusselator",
+            2048,
+            0.0001
+          ],
+          "geomean_speedup": 0.8394341530292729,
+          "mean_saved_ms": -8.037859266666668
+        },
+        {
+          "cell": [
+            "brusselator",
+            2048,
+            1e-06
+          ],
+          "geomean_speedup": 0.8442732394501273,
+          "mean_saved_ms": -10.0244926
+        },
+        {
+          "cell": [
+            "brusselator",
+            2048,
+            1e-08
+          ],
+          "geomean_speedup": 0.8131187016035881,
+          "mean_saved_ms": -34.743100000000005
+        },
+        {
+          "cell": [
+            "gray_scott",
+            2048,
+            0.0001
+          ],
+          "geomean_speedup": 1.3048399583642045,
+          "mean_saved_ms": 0.6849272000000001
+        },
+        {
+          "cell": [
+            "gray_scott",
+            2048,
+            1e-06
+          ],
+          "geomean_speedup": 1.3543913387429571,
+          "mean_saved_ms": 1.2970369999999998
+        },
+        {
+          "cell": [
+            "gray_scott",
+            2048,
+            1e-08
+          ],
+          "geomean_speedup": 1.296446377234675,
+          "mean_saved_ms": 1.4420532666666666
+        },
+        {
+          "cell": [
+            "allen_cahn",
+            4096,
+            0.0001
+          ],
+          "geomean_speedup": 3.8325227662638914,
+          "mean_saved_ms": 17.232598799999998
+        },
+        {
+          "cell": [
+            "allen_cahn",
+            4096,
+            1e-06
+          ],
+          "geomean_speedup": 3.767101540649639,
+          "mean_saved_ms": 17.610949666666667
+        },
+        {
+          "cell": [
+            "allen_cahn",
+            4096,
+            1e-08
+          ],
+          "geomean_speedup": 3.9252100581025364,
+          "mean_saved_ms": 18.906242333333335
+        }
+      ],
+      "pointer_stable_count": 180,
+      "speed": 1.090239020390363,
+      "valid": 180
+    },
+    "by_family": {
+      "allen_cahn": {
+        "ci95": [
+          3.8140504054412956,
+          3.8681285493655855
+        ],
+        "expected_pairs": 45,
+        "failures": [],
+        "false_acceptances_total": 0,
+        "families": {
+          "allen_cahn": 3.84106501000988
+        },
+        "gpu_error_fallbacks_total": 0,
+        "gpu_pairs": 45,
+        "h2d_1_d2h_1_launch_1_count": 45,
+        "mean_saved_ms_by_cell": [
+          17.232598799999998,
+          17.610949666666667,
+          18.906242333333335
+        ],
+        "missing": [],
+        "official": false,
+        "passed_error_matched_criteria": true,
+        "per_cell": [
+          {
+            "cell": [
+              "allen_cahn",
+              4096,
+              0.0001
+            ],
+            "geomean_speedup": 3.8325227662638914,
+            "mean_saved_ms": 17.232598799999998
+          },
+          {
+            "cell": [
+              "allen_cahn",
+              4096,
+              1e-06
+            ],
+            "geomean_speedup": 3.767101540649639,
+            "mean_saved_ms": 17.610949666666667
+          },
+          {
+            "cell": [
+              "allen_cahn",
+              4096,
+              1e-08
+            ],
+            "geomean_speedup": 3.9252100581025364,
+            "mean_saved_ms": 18.906242333333335
+          }
+        ],
+        "speed": 3.84106501000988,
+        "valid": 45
+      },
+      "brusselator": {
+        "ci95": [
+          0.5257600054715058,
+          0.5305193690038583
+        ],
+        "expected_pairs": 90,
+        "failures": [],
+        "false_acceptances_total": 0,
+        "families": {
+          "brusselator": 0.5282120269306189
+        },
+        "gpu_error_fallbacks_total": 0,
+        "gpu_pairs": 90,
+        "h2d_1_d2h_1_launch_1_count": 90,
+        "mean_saved_ms_by_cell": [
+          -20.96734406666667,
+          -26.996338533333333,
+          -75.10208813333333,
+          -8.037859266666668,
+          -10.0244926,
+          -34.743100000000005
+        ],
+        "missing": [],
+        "official": false,
+        "passed_error_matched_criteria": false,
+        "per_cell": [
+          {
+            "cell": [
+              "brusselator",
+              512,
+              0.0001
+            ],
+            "geomean_speedup": 0.3375672089762867,
+            "mean_saved_ms": -20.96734406666667
+          },
+          {
+            "cell": [
+              "brusselator",
+              512,
+              1e-06
+            ],
+            "geomean_speedup": 0.33794127213439296,
+            "mean_saved_ms": -26.996338533333333
+          },
+          {
+            "cell": [
+              "brusselator",
+              512,
+              1e-08
+            ],
+            "geomean_speedup": 0.3303882676849757,
+            "mean_saved_ms": -75.10208813333333
+          },
+          {
+            "cell": [
+              "brusselator",
+              2048,
+              0.0001
+            ],
+            "geomean_speedup": 0.8394341530292729,
+            "mean_saved_ms": -8.037859266666668
+          },
+          {
+            "cell": [
+              "brusselator",
+              2048,
+              1e-06
+            ],
+            "geomean_speedup": 0.8442732394501273,
+            "mean_saved_ms": -10.0244926
+          },
+          {
+            "cell": [
+              "brusselator",
+              2048,
+              1e-08
+            ],
+            "geomean_speedup": 0.8131187016035881,
+            "mean_saved_ms": -34.743100000000005
+          }
+        ],
+        "speed": 0.5282120269306189,
+        "valid": 90
+      },
+      "gray_scott": {
+        "ci95": [
+          1.2743098518137508,
+          1.3710711883692208
+        ],
+        "expected_pairs": 45,
+        "failures": [],
+        "false_acceptances_total": 0,
+        "families": {
+          "gray_scott": 1.3183133742478483
+        },
+        "gpu_error_fallbacks_total": 0,
+        "gpu_pairs": 45,
+        "h2d_1_d2h_1_launch_1_count": 45,
+        "mean_saved_ms_by_cell": [
+          0.6849272000000001,
+          1.2970369999999998,
+          1.4420532666666666
+        ],
+        "missing": [],
+        "official": false,
+        "passed_error_matched_criteria": true,
+        "per_cell": [
+          {
+            "cell": [
+              "gray_scott",
+              2048,
+              0.0001
+            ],
+            "geomean_speedup": 1.3048399583642045,
+            "mean_saved_ms": 0.6849272000000001
+          },
+          {
+            "cell": [
+              "gray_scott",
+              2048,
+              1e-06
+            ],
+            "geomean_speedup": 1.3543913387429571,
+            "mean_saved_ms": 1.2970369999999998
+          },
+          {
+            "cell": [
+              "gray_scott",
+              2048,
+              1e-08
+            ],
+            "geomean_speedup": 1.296446377234675,
+            "mean_saved_ms": 1.4420532666666666
+          }
+        ],
+        "speed": 1.3183133742478483,
+        "valid": 45
+      }
+    }
+  }
+}
