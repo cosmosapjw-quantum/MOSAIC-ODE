@@ -16,7 +16,7 @@
   "prodgrade_plan": "docs/ssot/mosaic-v1.0p-prodgrade-20261226/PRODGRADE_PLAN_KO.md",
   "manifest": "docs/ssot/mosaic-v1.0p-prodgrade-20261226/PLAN_MANIFEST.json",
   "execution_state": "research/mosaic_v10p_prodgrade/EXECUTION_STATE.json",
-  "last_completed_node": "M10P-N04",
-  "next_node": "M10P-N05",
+  "last_completed_node": "M10P-N05",
+  "next_node": "M10P-N06",
   "automatic_next_versions": 0
 }

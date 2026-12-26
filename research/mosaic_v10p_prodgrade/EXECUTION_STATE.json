@@ -4,15 +4,16 @@
   "plan_version": "1.0.0",
   "dag_status": "IN_PROGRESS",
   "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
-  "next_node": "M10P-N05",
+  "next_node": "M10P-N06",
   "ready_nodes": [
-    "M10P-N05"
+    "M10P-N06"
   ],
   "completed_nodes": [
     "M10P-N01",
     "M10P-N02",
     "M10P-N03",
-    "M10P-N04"
+    "M10P-N04",
+    "M10P-N05"
   ],
   "available_ports": {
     "continuous_dense_events_autoswitch": "research/mosaic_v10p_prodgrade/N01/NODE_CLOSEOUT.json",
@@ -22,7 +23,9 @@
     "safe_ast_nvrtc_ode_compiler": "research/mosaic_v10p_prodgrade/N03/NODE_CLOSEOUT.json",
     "zero_gil_custom_rhs_gpu_trajectory": "research/mosaic_v10p_prodgrade/N03/NODE_CLOSEOUT.json",
     "closed_loop_gpu_jfnk_driver": "research/mosaic_v10p_prodgrade/N04/NODE_CLOSEOUT.json",
-    "closed_loop_l3_interaction_ledger": "research/mosaic_v10p_prodgrade/N04/INTERACTION_LEDGER_CLOSED_LOOP.json"
+    "closed_loop_l3_interaction_ledger": "research/mosaic_v10p_prodgrade/N04/INTERACTION_LEDGER_CLOSED_LOOP.json",
+    "production_solve_ivp_facade": "research/mosaic_v10p_prodgrade/N05/NODE_CLOSEOUT.json",
+    "canonical_12problem_battery_verified": "research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json"
   },
   "nodes": {
     "M10P-N01": {
@@ -50,13 +53,13 @@
       "closeout": "research/mosaic_v10p_prodgrade/N04/NODE_CLOSEOUT.json"
     },
     "M10P-N05": {
-      "execution_state": "ready",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "achieved",
       "record_directory": "research/mosaic_v10p_prodgrade/N05",
-      "closeout": null
+      "closeout": "research/mosaic_v10p_prodgrade/N05/NODE_CLOSEOUT.json"
     },
     "M10P-N06": {
-      "execution_state": "planned",
+      "execution_state": "ready",
       "outcome": null,
       "record_directory": "research/mosaic_v10p_prodgrade/N06",
       "closeout": null

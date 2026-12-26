@@ -1,0 +1,42 @@
+{
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "node_id": "M10P-N05",
+  "base_commit": "709a1eb263f170944b98124e9d9b3ec18a97d84a",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "c9_verdict": "APPROVED",
+  "c9_reviewer": "46626bd2-1121-4a97-8e24-70a80b2b4854",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "canonical_battery_sha256": "257981b496337ad6b3d73ddb812b1cd14c2522dff7ef8b4ac3c14090bf1c6534",
+  "produced_ports": [
+    {
+      "port": "production_solve_ivp_facade",
+      "status": "Verified",
+      "header": "src/mosaic_ode/api.py",
+      "consumers": [
+        "M10P-N06"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N05/REPORT_KO.md"
+    },
+    {
+      "port": "canonical_12problem_battery_verified",
+      "status": "Verified",
+      "header": "research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json",
+      "consumers": [
+        "M10P-N06"
+      ],
+      "evidence": "research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json"
+    }
+  ],
+  "acceptance_summary": {
+    "M10P-N05-A1": "PASS zero os.environ mutation in src/, 7 methods + t_eval/dense_output/events/jac/jac_banded/jvp/derivative_policy/gpu/rhs_expr/module_flags/params/stencil/is_autonomous; honest None unmeasured provenance",
+    "M10P-N05-A2": "PASS GIL released on pure native (53 ticks), CPU AST (10 ticks), NVRTC GPU (164 ticks); callback GIL held & PyErr propagated; unsafe rhs_expr rejected fail-closed",
+    "M10P-N05-A3": "PASS 12/12 canonical battery (Robertson drift 4.22e-15 min 0.0, Riccati t=0.9000000000380495, VdP switches=5/5, chirped_auto_allow_fd switches=0, fold/pitchfork deriv=0, PDE NVRTC parity <=1.07e-14)",
+    "M10P-N05-A4": "PASS CPU-only setup.py wheel links poly_session.cpp & rhs_ast.cpp with 0 libtorch/CUDA; build-verify 10/10, build-cuda-verify 24/24, pytest 107 passed; C9 Round-1 HIGH-1..3/MEDIUM-4..8/LOW all APPROVED"
+  },
+  "artifacts_sha256": {
+    "C9_REVIEW.md": "b944a67c68f2c41f6fe00c751409990ed13740f2f5d23bc693c9e689e571967c",
+    "CANONICAL_BATTERY.json": "257981b496337ad6b3d73ddb812b1cd14c2522dff7ef8b4ac3c14090bf1c6534",
+    "REPORT_KO.md": "f438966bd59c856ebed4c914e10e19e7b605f4668f7d5e1593ec6b0e12514db6"
+  }
+}
