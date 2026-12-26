@@ -1,0 +1,22 @@
+flowchart TD
+  N01["M10P-N01 Dense/Events/Auto & Cal v2"]
+  N02["M10P-N02 Device-Resident CUDA Traj"]
+  N03["M10P-N03 AST-Validated NVRTC ODE"]
+  N04["M10P-N04 Closed-Loop JFNK & L3 v2"]
+  N05["M10P-N05 solve_ivp API & 12-Battery"]
+  N06["M10P-N06 Final Qual, Wheel & C9 Gate"]
+  N01 --> N02
+  N02 --> N03
+  N01 --> N04
+  N02 --> N04
+  N03 --> N05
+  N04 --> N05
+  N01 --> N06
+  N02 --> N06
+  N04 --> N06
+  N05 --> N06
+  N01 -.-> N06
+  N02 -.-> N06
+  N03 -.-> N06
+  N04 -.-> N06
+  N05 -.-> N06

@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "plan_version": "1.0.0",
+  "dag_status": "IN_PROGRESS",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "next_node": "M10P-N01",
+  "ready_nodes": [
+    "M10P-N01"
+  ],
+  "completed_nodes": [],
+  "available_ports": {},
+  "nodes": {
+    "M10P-N01": {
+      "execution_state": "ready",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10p_prodgrade/N01",
+      "closeout": null
+    },
+    "M10P-N02": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10p_prodgrade/N02",
+      "closeout": null
+    },
+    "M10P-N03": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10p_prodgrade/N03",
+      "closeout": null
+    },
+    "M10P-N04": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10p_prodgrade/N04",
+      "closeout": null
+    },
+    "M10P-N05": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10p_prodgrade/N05",
+      "closeout": null
+    },
+    "M10P-N06": {
+      "execution_state": "planned",
+      "outcome": null,
+      "record_directory": "research/mosaic_v10p_prodgrade/N06",
+      "closeout": null
+    }
+  },
+  "release_decision": "SCOPED_RC"
+}

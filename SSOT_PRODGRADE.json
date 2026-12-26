@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "plan_version": "1.0.0",
+  "status": "IN_PROGRESS",
+  "parent_frozen_plans": [
+    "MOSAIC-V10-PROD-20261214",
+    "MOSAIC-V10R-PROMOTE-20261225"
+  ],
+  "parent_closeout_commit": "1fd33a4",
+  "llm_execution_policy": "gemini_only_no_local_llm_no_bonsai_27b",
+  "canonical_branch": "main",
+  "canonical_directory": "docs/ssot/mosaic-v1.0p-prodgrade-20261226",
+  "graph": "docs/ssot/mosaic-v1.0p-prodgrade-20261226/DAG.json",
+  "topology_lock": "docs/ssot/mosaic-v1.0p-prodgrade-20261226/TOPOLOGY_LOCK.json",
+  "prodgrade_plan": "docs/ssot/mosaic-v1.0p-prodgrade-20261226/PRODGRADE_PLAN_KO.md",
+  "manifest": "docs/ssot/mosaic-v1.0p-prodgrade-20261226/PLAN_MANIFEST.json",
+  "execution_state": "research/mosaic_v10p_prodgrade/EXECUTION_STATE.json",
+  "last_completed_node": null,
+  "next_node": "M10P-N01",
+  "automatic_next_versions": 0
+}

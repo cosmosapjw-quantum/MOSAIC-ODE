@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "MOSAIC-V10P-PRODGRADE-20261226",
+  "plan_version": "1.0.0",
+  "topology_sha256": "2856d0f54e56aedf801e40eb8ef1f1bc7272a7058960ed6a935aad176bcc29a2",
+  "file_count": 10,
+  "files_sha256": {
+    "DAG.json": "7d091bfa08d1877c156b553def7f07dee547eef6a224a778aa407a73d243c198",
+    "DAG.mmd": "bbaa5474589e512a4c40d097fa1a00efaf51eee08b9538a70917893b60c8a70b",
+    "PRODGRADE_PLAN_KO.md": "630f44d10fef35de318cfc5147b3da50eadf5be8f4a837c64a434f39d239a5d5",
+    "TOPOLOGY_LOCK.json": "dcec94be8e1da5e8707261fddea77cbd038df7631d7d6fb768f60277f133277f",
+    "nodes/M10P-N01.md": "d157c5a0b1ad2f2f60779c6a8e85c11e778ce596de4675da55897365ce733fd9",
+    "nodes/M10P-N02.md": "1239e9aa52cc2bda26611a6a73b3a2a35f66d2acaf44f5bc9ebaa6ed84a54205",
+    "nodes/M10P-N03.md": "dae482b6c9e74d33b5033bcd012938788f2ea29f035c4079f41ed917f3f856ac",
+    "nodes/M10P-N04.md": "cd15aab7afd697ebc39a43e4fbd9511b12c5ead9d16b2e4567bc15b2665849df",
+    "nodes/M10P-N05.md": "bedffbcaa761e4e616b7790769094f545414bebff690e15afaabe3ad77f71811",
+    "nodes/M10P-N06.md": "4f9939cad87e62d45fa3c1967606c396e7465131161192080429b07b2c2ee60d"
+  }
+}
