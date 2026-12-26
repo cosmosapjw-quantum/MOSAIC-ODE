@@ -108,15 +108,20 @@ def reference(index, method, path, *, store=None):
             f,
             (0, t[-1]),
             y,
-            t_eval=t,
+            # The IC is prescribed. Some BDF interpolants round even at t0.
+            # Only request unknown values and prepend the exact supplied IC.
+            t_eval=t[1:],
             rtol=1e-12,
             atol=1e-14,
             method=method,
             jac_sparsity=pattern,
         )
-        if not sol.success or sol.y.shape != (n, 101) or not np.isfinite(sol.y).all():
+        if not sol.success:
             raise RuntimeError(sol.message)
-        return sol.y.T.copy()
+        if (sol.y.shape != (n, t.size - 1) or not np.array_equal(sol.t, t[1:])
+                or not np.isfinite(sol.y).all()):
+            raise ValueError("reference output mismatch")
+        return np.vstack((y, sol.y.T))
 
     def check(a):
         if a.shape != (101, n) or not np.array_equal(a[0], y):

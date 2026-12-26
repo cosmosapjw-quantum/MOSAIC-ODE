@@ -282,3 +282,23 @@ def test_solver_views_rejects_path_escape(tmp_path):
     )
     with pytest.raises(ValueError, match="escapes"):
         render(idx)
+
+
+def test_reference_exact_prescribed_initial_row(tmp_path, monkeypatch):
+    import numpy as np
+    from benchmarks import reaction_reference as rr
+
+    monkeypatch.setattr(rr, "CASES", (("gray_scott", 32),))
+    y0, _, _, grid = rr.problem(*rr.CASES[0])
+    solve = rr.solve_ivp
+
+    def check_grid(*args, **options):
+        np.testing.assert_array_equal(options["t_eval"], grid[1:])
+        return solve(*args, **options)
+
+    monkeypatch.setattr(rr, "solve_ivp", check_grid)
+    path = tmp_path / "gs.npy"
+    rr.reference(0, "BDF", path, store=Store(tmp_path / "store"))
+    result = np.load(path, allow_pickle=False)
+    assert result.shape == (101, 32)
+    np.testing.assert_array_equal(result[0], y0)
