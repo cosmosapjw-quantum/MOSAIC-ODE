@@ -59,6 +59,7 @@ def test_clean_timing_is_not_an_acceptance_audit():
     (0, "A", "audited_accept_count", 9), (1, "B", "audited_accept_count", 10.),
     (1, "B", "audit_kind", "self_report"), (0, "B", "launch_count", 0),
     (1, "B", "gpu", "true"), (0, "A", "gpu", True), (0, "B", "route", "another"),
+    (0, "A", "success", False), (1, "A", "status", False),
     (1, "A", "status", 3), (1, "B", "complete", 1), (1, "B", "wrms", float("nan")),
 ])
 def test_broken_arm_is_ineligible(phase, arm, key, value):

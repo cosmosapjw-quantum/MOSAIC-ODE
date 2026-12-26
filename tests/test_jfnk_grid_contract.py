@@ -88,3 +88,54 @@ def test_builtin_closed_loop_rejects_unimplemented_nonnegative_constraint():
             None, (0.0, 10.0), None, case_id=0, coupling_mode="closed_loop",
             enforce_nonnegativity=True, max_steps=1,
         )
+
+
+@pytest.mark.parametrize("options", [
+    dict(method="LAWSON", lawson_blocks=[[0., 1.]]),
+    dict(method="DOPRI5", rhs_expr=["-1.0", "0.0"], gpu="off"),
+    dict(case_id=0, coupling_mode="shadow"),
+])
+def test_no_silent_constraint_downgrade(options):
+    with pytest.raises(ValueError, match="enforce_nonnegativity"):
+        solve_ivp(None, (0, 2), None if "case_id" in options else [0., 1.],
+                  enforce_nonnegativity=True, **options)
+
+
+def test_jfnk_initial_root_owned_once():
+    def event(t, y):
+        return t
+    event.terminal = True
+    res = solve_ivp(lambda t, y: np.ones_like(y), (0., 1.), [0.], method="JFNK",
+                    initial_step=1., events=event, dense_output=True)
+    assert res.status == 1 and res.sol.t_max == 0.
+    np.testing.assert_array_equal(res.t, [0.])
+    np.testing.assert_array_equal(res.t_events[0], [0.])
+    np.testing.assert_array_equal(res.sol(0.), [0.])
+
+
+def test_jfnk_rejects_unrepresentable_event_time():
+    def event(t, y):
+        return y[0] - 0.54
+    event.terminal = True
+    with pytest.raises(ValueError, match="time resolution"):
+        solve_ivp(lambda t, y: np.ones_like(y), (1e15, 1e15 + 1), [0.],
+                  method="JFNK", initial_step=1., events=event, dense_output=True)
+
+
+def test_jfnk_never_reports_unaudited_zero():
+    res = solve_ivp(lambda t, y: np.ones_like(y), (0., 1.), [0.], method="JFNK")
+    assert res.success and res.false_acceptances is None
+
+
+@pytest.mark.parametrize("option", [
+    {"max_step": 0.01}, {"initial_step": 0.01}, {"gpu": "off", "module_flags": "BG"},
+    {"gpu": "on"}, {"jac": lambda t, y: np.eye(len(y))},
+])
+def test_builtin_unsupported_requests_are_explicit(option):
+    with pytest.raises(ValueError):
+        solve_ivp(None, (0., 10.), None, case_id=0, **option)
+
+
+def test_builtin_method_must_match_actual_route():
+    with pytest.raises(ValueError, match="require method"):
+        solve_ivp(None, (0, 10), None, method="DOPRI5", case_id=0)

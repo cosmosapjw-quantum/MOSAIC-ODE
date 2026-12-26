@@ -626,6 +626,12 @@ def _solve_jfnk_python(
                         direc = spec["direction"]
                         grid = np.linspace(0.0, 1.0, 9)
                         vals = [float(ev_fn(t_cur + s * h, _hermite(float(s), h, y_cur, f_cur, y_it, f_chk))) for s in grid]
+                        if not all(math.isfinite(v) for v in vals):
+                            raise ValueError("nonfinite JFNK event function")
+                        if accepted == 0 and vals[0] == 0.0:
+                            outgoing = next((v for v in vals[1:] if v != 0.0), 0.0)
+                            if direc == 0 or direc * outgoing > 0:
+                                hits.append((t_cur, ei, y_cur.copy(), spec["terminal"]))
                         for k in range(8):
                             va, vb = vals[k], vals[k + 1]
                             dir_crossed = 0
@@ -658,7 +664,9 @@ def _solve_jfnk_python(
                                         xtol=max(1e-13, spec["tol"] / h),
                                     )
                                 tr = t_cur + sr * h
-                                yr = _hermite(sr, h, y_cur, f_cur, y_it, f_chk)
+                                if abs((tr - t_cur) - sr * h) > spec["tol"]:
+                                    raise ValueError("insufficient time resolution for JFNK event")
+                                yr = _hermite((tr - t_cur) / h, h, y_cur, f_cur, y_it, f_chk)
                                 hits.append((tr, ei, yr, spec["terminal"]))
                     hits.sort(key=lambda item: (item[0], item[1]))
                     for tr, ei, yr, is_term in hits:
@@ -695,7 +703,7 @@ def _solve_jfnk_python(
                         ts_out.append(tq)
                         ys_out.append(_hermite(s, h, y_cur, f_cur, y_it, f_chk))
                         eval_idx += 1
-                else:
+                elif t_stop > t_cur:
                     ts_out.append(t_stop)
                     ys_out.append(y_stop.copy())
 
@@ -757,7 +765,7 @@ def _solve_jfnk_python(
         coupling_mode="python_callback_jfnk_gil_held",
         max_backward_error=None,
         max_residual_wrms=float(max_res_wrms),
-        false_acceptances=0,
+        false_acceptances=None,
         nvrtc_compile_ns=0,
         derivative_calls=jac_evals + jvp_evals + fd_rhs_evals,
         dropped_events=0,
@@ -803,11 +811,16 @@ def solve_ivp(
 ) -> OdeResult:
     """Solve an initial value problem ``dy/dt = f(t, y)`` with SciPy-compatible API.
 
-    JFNK and built-in closed-loop solves reject ``enforce_nonnegativity=True``.
+    Nonnegativity is available on the callback polyalgorithm only. Built-in
+    problems have fixed routes, scalar tolerances and internal step selection.
+    A missing independent step audit is reported as false_acceptances=None.
     """
     norm_method = _normalize_method(method)
-    if norm_method == "JFNK" and enforce_nonnegativity:
-        raise ValueError("enforce_nonnegativity is unsupported for JFNK")
+    if enforce_nonnegativity:
+        if norm_method in ("JFNK", "LAWSON") or case_id is not None or rhs_expr is not None:
+            raise ValueError("enforce_nonnegativity requires the callback polyalgorithm")
+        if not math.isfinite(nonneg_tol) or nonneg_tol < 0:
+            raise ValueError("nonneg_tol must be finite and nonnegative")
     norm_gpu = _normalize_gpu(gpu)
     t0, t_end = _normalize_t_span(t_span)
     t_eval_arr = _normalize_t_eval(t_eval, t0, t_end)
@@ -864,17 +877,30 @@ def solve_ivp(
                 )
         n_out = 101 if t_eval_arr is None else int(t_eval_arr.size)
         y0_opt = None if y0 is None else np.ascontiguousarray(y0, dtype=np.float64)
-        atol_s = float(np.min(atol)) if np.asarray(atol).ndim > 0 else float(atol)
+        if np.ndim(atol) or not math.isfinite(float(atol)) or float(atol) <= 0:
+            raise ValueError("built-in case_id mode requires a positive finite scalar atol")
+        atol_s = float(atol)
+        if not isinstance(case_id, (int, np.integer)) or isinstance(case_id, bool) or not 0 <= case_id <= 3:
+            raise ValueError("case_id must be an integer in [0, 3]")
+        if init_step_f or math.isfinite(max_step_f) or has_provided_deriv:
+            raise ValueError("built-in mode does not accept step overrides or derivative callbacks")
+        if norm_gpu == "off" and flags_str != "B":
+            raise ValueError("gpu='off' requires the CPU-only built-in flags 'B'")
+        if norm_gpu == "on" and flags_str == "B":
+            raise ValueError("gpu='on' requires a GPU-enabled module configuration")
         cm = str(coupling_mode).strip().lower()
         if cm in ("closed_loop", "closed_loop_solver_coupled"):
-            if enforce_nonnegativity:
-                raise ValueError("enforce_nonnegativity is unsupported for built-in closed-loop solves")
             cm_native = "closed_loop_solver_coupled"
         elif cm in ("shadow", "shadow_sidecar_verified"):
             cm_native = "shadow_sidecar_verified"
         else:
             raise ValueError(f"unknown coupling_mode {coupling_mode!r}")
 
+        fixed = "DOPRI5" if case_id >= 2 else (
+            "JFNK" if cm_native == "closed_loop_solver_coupled" else "RODAS5P"
+        )
+        if norm_method not in ("AUTO", fixed):
+            raise ValueError(f"built-in case and coupling require method={fixed!r} or AUTO")
         raw = _native_core.solve_ivp_mosaic(
             case_id=int(case_id),
             flags=flags_str,
@@ -892,6 +918,8 @@ def solve_ivp(
         counters = raw.get("counters", {})
         nfev, njev, nlu, deriv_calls = _derive_counts(counters)
         ok = bool(raw["success"])
+        if ok and norm_gpu == "on" and not raw["gpu_used"]:
+            raise RuntimeError("gpu='on' requested but built-in solve did not use a GPU")
         return OdeResult(
             t=raw["t"],
             y=raw["y"].T.copy(),
@@ -910,7 +938,7 @@ def solve_ivp(
             coupling_mode=str(raw.get("coupling_mode", cm_native)),
             max_backward_error=None,
             max_residual_wrms=None,
-            false_acceptances=int(raw.get("false_acceptances", 0)),
+            false_acceptances=None,
             nvrtc_compile_ns=int(counters.get("nvrtc_compile_ns", 0)),
             derivative_calls=deriv_calls,
             dropped_events=0,
@@ -1038,7 +1066,7 @@ def solve_ivp(
             coupling_mode="nvrtc_gpu_single_launch" if gpu_used else "ast_cpu_gil_released",
             max_backward_error=None,
             max_residual_wrms=float(raw_expr["max_residual_wrms"]) if norm_method == "JFNK" else None,
-            false_acceptances=0 if norm_method == "JFNK" else None,
+            false_acceptances=None,
             nvrtc_compile_ns=int(raw_expr.get("nvrtc_compile_ns", 0)),
             derivative_calls=deriv_calls,
             dropped_events=0,

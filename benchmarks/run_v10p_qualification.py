@@ -184,8 +184,9 @@ def evidence_failures(cold, warm, policy):
                             or arm["route"] != spec["route"] or not numeric(arm["seconds"])
                             or not 0 < arm["seconds"] <= ARM_TIMEOUT_S):
                         raise ValueError(f"{key} invalid trajectory")
-                    if phase == "warm" and (arm["success"] is not True or arm["status"] != 0):
-                        raise ValueError(f"{key} warm failure")
+                    if phase == "warm" or "status" in arm or "success" in arm:
+                        if arm["success"] is not True or type(arm["status"]) is not int or arm["status"] != 0:
+                            raise ValueError(f"{key} inconsistent status")
                     gpu = arm["gpu"]
                     launches = arm["launch_count"]
                     counted = arm["counters"]["cuda_kernel_launches"]
@@ -406,6 +407,8 @@ def run_cold_arm(
         "process_wall_seconds": proc_wall_s,
         "outputs": int(meta["outputs"]),
         "complete": meta["success"],
+        "success": meta["success"],
+        "status": meta["status"],
         "empty_cache": True,
         "initialization_included": True,
         "synchronized": True,

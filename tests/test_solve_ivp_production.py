@@ -205,7 +205,7 @@ def test_all_seven_methods_and_oderesult_fields():
     )
     assert res_jfnk.success is True
     assert res_jfnk.method_used == "JFNK"
-    assert res_jfnk.false_acceptances == 0
+    assert res_jfnk.false_acceptances is None
     assert res_jfnk.derivative_calls > 0
     exact_j = np.vstack([np.exp(-res_jfnk.t), np.exp(-1000.0 * res_jfnk.t)])
     np.testing.assert_allclose(res_jfnk.y, exact_j, rtol=1e-4, atol=1e-6)
@@ -414,7 +414,7 @@ def test_module_flags_and_closed_loop_builtin(radau_reference):
     assert res_cl.success is True
     assert res_cl.y.shape == (512, 101)
     assert res_cl.coupling_mode == "closed_loop_solver_coupled"
-    assert res_cl.false_acceptances == 0
+    assert res_cl.false_acceptances is None
     radau = radau_reference(0)
     rel_l2 = float(np.linalg.norm(res_cl.y.T - radau) / np.linalg.norm(radau))
     assert rel_l2 <= 1e-4
