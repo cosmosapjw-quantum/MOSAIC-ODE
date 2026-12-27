@@ -1581,7 +1581,7 @@ mosaic_status Rodas5pWorkspace::advance_one_step(
                 rec.order = 5;
                 rec.t0 = last_t0_;
                 rec.t1 = last_t1_;
-                rec.h = last_h_;
+                rec.h = h;
                 rec.rtol = config_.rtol;
                 rec.atol = config_.atol;
                 rec.wrms_reported = err_norm;
@@ -1790,7 +1790,7 @@ mosaic_status Rodas5pWorkspace::advance_to(
                 rec.order = 5;
                 rec.t0 = last_t0_;
                 rec.t1 = last_t1_;
-                rec.h = last_h_;
+                rec.h = h;
                 rec.rtol = config_.rtol;
                 rec.atol = config_.atol;
                 rec.wrms_reported = err_norm;
@@ -1943,7 +1943,7 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
                 rec.order = 5;
                 rec.t0 = last_t0_;
                 rec.t1 = last_t1_;
-                rec.h = last_h_;
+                rec.h = h;
                 rec.rtol = config_.rtol;
                 rec.atol = config_.atol;
                 rec.wrms_reported = err_norm;

@@ -449,3 +449,27 @@ def test_oracle_all_10_adversarial_negative_controls(tmp_path: Path) -> None:
     r14_nn[0]["enforce_nonnegativity"] = True
     r14_nn[0]["nonneg_tol"] = 1e9
     assert replay_step_ledger(r14_nn, rhs=_osc_rhs, expected_accept_count=1)["false_acceptances"] == 1
+
+
+def test_oracle_bdf_large_t0_small_h_exact_h_audit(tmp_path: Path) -> None:
+    """Regression for C9 M10Q-N04 Finding #1: BDF audit rec.h must be h_cur_, not t1 - t0."""
+    lp = tmp_path / "bdf_larget.jsonl"
+    raw = _native.solve_poly_session(
+        method="BDF",
+        rhs=lambda t, y: -1e3 * (y - 1.0),
+        jac=lambda t, y: np.array([[-1e3]]),
+        t_span=(1e4, 1e4 + 1e-2),
+        y0=np.array([2.0]),
+        rtol=1e-10,
+        atol=1e-12,
+        is_autonomous=True,
+        audit_ledger=str(lp),
+    )
+    assert raw["success"] is True
+    rep = replay_step_ledger(
+        load_step_ledger(lp),
+        rhs=lambda t, y: -1e3 * (y - 1.0),
+        jac_dense=lambda t, y: np.array([[-1e3]]),
+        expected_accept_count=int(raw["counters"]["accepted_steps"]),
+    )
+    assert rep["passed"] is True and rep["false_acceptances"] == 0

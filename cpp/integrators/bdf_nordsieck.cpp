@@ -875,7 +875,7 @@ mosaic_status BdfNordsieckWorkspace::step_adaptive_once(
             rec.order = last_order_;
             rec.t0 = last_t0_;
             rec.t1 = last_t1_;
-            rec.h = last_h_;
+            rec.h = h_cur_;
             rec.rtol = config_.adaptive.rtol;
             rec.atol = config_.adaptive.atol;
             rec.wrms_reported = err_norm;

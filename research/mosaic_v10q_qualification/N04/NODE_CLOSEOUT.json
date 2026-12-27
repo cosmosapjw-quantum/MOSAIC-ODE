@@ -1,0 +1,29 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N04",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "port_emitted": "numerical_battery",
+  "port_path": "research/mosaic_v10q_qualification/N04/BATTERY.json",
+  "base_sha": "d23335b09c75ee664e3eadf150d47aaff4d9bf8b",
+  "verification": {
+    "battery_passed": "12/12",
+    "total_audited_steps": 24636,
+    "total_false_acceptances": 0,
+    "smooth_5th_order_gate_passed": true,
+    "python_fixed_h_asymptotic_orders": {
+      "DOPRI5": 5.0033,
+      "TSIT5": 4.9403,
+      "RODAS5P": 5.0240
+    },
+    "pde_two_ref_cells_admitted": "12/12 (d_ref_l2 & d_ref_wrms <= tau/100)",
+    "rhs_ic_bc_asymmetric_perturbed_parity": "4/4 <= 1e-13 stencil-scaled",
+    "pytest_battery_and_step_oracle": "12/12 passed (incl. BDF large-t0 small-h regression)"
+  },
+  "residual_risks": [
+    "GPU audit_meta records h_eff = t_new - t_cur (scheduled for fix in M10Q-N05).",
+    "NVRTC 4/4 RHS expr runs are parity-only (false_acceptances=null, no step ledger).",
+    "brusselator_2048 at tau=1e-8 has ~10% d_ref margin (8.99e-11 vs 1.0e-10).",
+    "LAWSON routes do not emit step_oracle ledgers (false_acceptances=null)."
+  ]
+}
