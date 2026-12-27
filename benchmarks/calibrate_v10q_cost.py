@@ -111,6 +111,7 @@ def _run_arm(
     capture_traj: bool = False,
     delay_us: int = 0,
     cpu_step_delay_us: int = 0,
+    inject_gpu_suffix_fail: bool = False,
 ) -> tuple[dict[str, Any], np.ndarray | None]:
     cmd = [
         str(BINARY),
@@ -127,6 +128,8 @@ def _run_arm(
         cmd += ["--test-init-delay-us", str(delay_us)]
     if cpu_step_delay_us > 0:
         cmd += ["--test-cpu-step-delay-us", str(cpu_step_delay_us)]
+    if inject_gpu_suffix_fail:
+        cmd += ["--test-inject-gpu-suffix-fail"]
     if audit_ledger is not None:
         cmd += ["--audit-ledger", str(audit_ledger)]
     if not capture_traj:
@@ -233,6 +236,111 @@ def verify_overlap_continuity() -> dict[str, Any]:
             })
             print(f"OVERLAP cal_case={cid} dim={dim} cpu={k} gpu={meta['gpu_suffix_steps']} t_ho={meta['handoff_t']:.4f} splice_gap=(t={t_gap}, y={y_gap}) fa=0 err={max(errs):.3e}")
 
+        # M1: RODAS5P_BANDED clipped schedule symmetry (cpu-abstain vs overlap-cowork no-handoff)
+        m_sym_cpu, t_sym_cpu = _run_arm(
+            arm="B",
+            cal_case=0,
+            route="RODAS5P_BANDED",
+            rtol=1e-6,
+            atol=1e-8,
+            cold_mode="cpu-abstain",
+            capture_traj=True,
+        )
+        m_sym_ovl, t_sym_ovl = _run_arm(
+            arm="B",
+            cal_case=0,
+            route="RODAS5P_BANDED",
+            rtol=1e-6,
+            atol=1e-8,
+            cold_mode="overlap-cowork",
+            capture_traj=True,
+            delay_us=400_000,
+        )
+        assert m_sym_ovl["handoff_occurred"] is False and m_sym_ovl["gpu"] is False
+        assert m_sym_cpu["traj_sha256"] == m_sym_ovl["traj_sha256"]
+        assert m_sym_cpu["counters"]["accepted_steps"] == m_sym_ovl["counters"]["accepted_steps"]
+        assert t_sym_cpu is not None and t_sym_ovl is not None
+        sym_max_diff = float(np.max(np.abs(t_sym_cpu - t_sym_ovl)))
+        assert sym_max_diff == 0.0, f"M1 RODAS5P schedule mismatch: {sym_max_diff}"
+        sym_record = {
+            "cal_case": 0,
+            "route": "RODAS5P_BANDED",
+            "rtol": 1e-6,
+            "atol": 1e-8,
+            "accepted_steps": int(m_sym_cpu["counters"]["accepted_steps"]),
+            "traj_sha256": m_sym_cpu["traj_sha256"],
+            "max_abs_traj_diff": sym_max_diff,
+            "overlap_test_init_delay_us": int(m_sym_ovl["test_init_delay_us"]),
+            "passed": True,
+        }
+        print(f"M1_SYMMETRY cal_case=0 steps={sym_record['accepted_steps']} diff={sym_max_diff} sha={sym_record['traj_sha256'][:12]}")
+
+        # L4: GPU suffix failure -> real-LTE CPU resume fallback with stitched step_oracle replay
+        fallback_rows = []
+        for cid, route, rtol in ((0, "RODAS5P_BANDED", 1e-10), (2, "DOPRI5_DENSE", 1e-11)):
+            atol = rtol / 100.0
+            dim = next(s["dim"] for s in CAL_SPECS if s["cal_case"] == cid)
+            ref = np.load(CAL_REF_DIR / f"cal-{cid}-Radau.npy", allow_pickle=False)
+            ledger_fb = td_path / f"cal_{cid}_gpu_fail_resume.jsonl"
+            m_fb, t_fb = _run_arm(
+                arm="B",
+                cal_case=cid,
+                route=route,
+                rtol=rtol,
+                atol=atol,
+                cold_mode="overlap-cowork",
+                audit_ledger=ledger_fb,
+                capture_traj=True,
+                cpu_step_delay_us=4000,
+                inject_gpu_suffix_fail=True,
+            )
+            assert m_fb["success"] is True, m_fb
+            assert m_fb["handoff_occurred"] is True, m_fb
+            assert m_fb["gpu"] is False, m_fb
+            assert m_fb["fallback_triggered"] == 1 and m_fb["gpu_error_fallbacks"] == 1, m_fb
+            assert m_fb["test_inject_gpu_suffix_fail"] == 1
+            assert m_fb["cpu_prefix_steps"] >= 1 and m_fb["cpu_fallback_steps"] >= 1, m_fb
+            assert m_fb["counters"]["accepted_steps"] == (
+                m_fb["cpu_prefix_steps"] + m_fb["gpu_suffix_steps"] + m_fb["cpu_fallback_steps"]
+            ), m_fb
+            expected_stitched = int(m_fb["cpu_prefix_steps"] + m_fb["cpu_fallback_steps"])
+            recs_fb = so.load_step_ledger(ledger_fb)
+            assert len(recs_fb) == expected_stitched, (len(recs_fb), expected_stitched)
+            rhs_fb = so.brusselator_1d_rhs if cid < 2 else functools.partial(so.gray_scott_2d_rhs, side=16)
+            jac_fb = so.brusselator_1d_jac_ab if cid < 2 else None
+            rep_fb = so.replay_step_ledger(
+                recs_fb,
+                rhs=rhs_fb,
+                rodas_W_banded=jac_fb,
+                expected_accept_count=len(recs_fb),
+                bwd_tol=1e-11,
+                wrms_slack=0.0,
+            )
+            assert rep_fb["passed"] is True and rep_fb["false_acceptances"] == 0, rep_fb
+            assert t_fb is not None
+            fb_errs = errors(t_fb, ref)
+            assert max(fb_errs) <= 1e-6, (cid, fb_errs)
+            fallback_rows.append({
+                "cal_case": cid,
+                "dim": dim,
+                "route": route,
+                "rtol": rtol,
+                "atol": atol,
+                "kernel_family": m_fb["kernel_family"],
+                "fallback_reason": int(m_fb["fallback_reason"]),
+                "cpu_prefix_steps": int(m_fb["cpu_prefix_steps"]),
+                "discarded_gpu_call_steps": int(m_fb["gpu_suffix_steps"]),
+                "cpu_fallback_steps": int(m_fb["cpu_fallback_steps"]),
+                "total_work_accepted_steps": int(m_fb["counters"]["accepted_steps"]),
+                "stitched_oracle_steps": int(rep_fb["audited_accept_count"]),
+                "stitched_false_acceptances": int(rep_fb["false_acceptances"]),
+                "radau_ref_errors_101": [float(e) for e in fb_errs],
+                "ledger_sha256": _sha256_file(ledger_fb),
+                "traj_sha256": m_fb["traj_sha256"],
+                "passed": True,
+            })
+            print(f"L4_CPU_RESUME cal_case={cid} route={route} pfx={m_fb['cpu_prefix_steps']} fb={m_fb['cpu_fallback_steps']} fa=0 err={max(fb_errs):.3e}")
+
         # Fast-CPU-completion edge case (artificial delay forces CPU to finish all 101 outputs before gpu_ready)
         meta_fast, traj_fast = _run_arm(
             arm="B",
@@ -258,6 +366,8 @@ def verify_overlap_continuity() -> dict[str, Any]:
         "mid_trajectory_handoffs_verified": len(rows),
         "all_stitched_false_acceptances": 0,
         "cases": rows,
+        "m1_rodas5p_schedule_symmetry": sym_record,
+        "gpu_suffix_failure_cpu_resume_fallbacks": fallback_rows,
         "fast_cpu_completion_edge_case": {
             "cal_case": 2,
             "rtol": 1e-4,
@@ -271,7 +381,9 @@ def verify_overlap_continuity() -> dict[str, Any]:
     }
 
 
-def run_diagnostic_contended(host_info: dict[str, Any], disjoint_info: dict[str, Any]) -> dict[str, Any]:
+def run_diagnostic_contended(
+    host_start: dict[str, Any], disjoint_info: dict[str, Any]
+) -> dict[str, Any]:
     rows = []
     for sp in CAL_SPECS:
         cid = sp["cal_case"]
@@ -289,6 +401,9 @@ def run_diagnostic_contended(host_info: dict[str, Any], disjoint_info: dict[str,
                         atol=atol,
                         cold_mode=mode,
                     )
+                    assert meta["test_init_delay_us"] == 0
+                    assert meta["test_cpu_step_delay_us"] == 0
+                    assert meta["test_inject_gpu_suffix_fail"] == 0
                     runs.append(meta)
                 med_ms = statistics.median(r["seconds"] * 1e3 for r in runs)
                 mode_stats[mode] = {
@@ -324,14 +439,14 @@ def run_diagnostic_contended(host_info: dict[str, Any], disjoint_info: dict[str,
     return {
         "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
         "node_id": "M10Q-N06",
-        "host_class": host_info["host_class"],
+        "host_class": host_start["host_class"],
         "host_dedicated": False,
         "official_cost_calibration_valid": False,
         "routing_policy_frozen": False,
         "cost_envelope_margin": 0.8,
         "note": "DIAGNOSTIC ONLY under shared_host contention. Must NOT be used to freeze routing constants, extrapolate to dedicated hardware, or mislabel contention as scientific refutation.",
         "disjointness": disjoint_info,
-        "host_check_start": host_info,
+        "host_check_start": dict(host_start),
         "binary_sha256": _sha256_file(BINARY),
         "cuda_lib_sha256": _sha256_file(CUDA_LIB),
         "cells": rows,
@@ -349,11 +464,16 @@ def main() -> None:
         assert ov["mid_trajectory_handoffs_verified"] == 4
         assert ov["all_stitched_false_acceptances"] == 0
         assert all(c["splice_t_gap"] == 0.0 and c["splice_y_max_abs_gap"] == 0.0 and c["passed"] for c in ov["cases"])
+        assert ov["m1_rodas5p_schedule_symmetry"]["passed"] is True
+        assert ov["m1_rodas5p_schedule_symmetry"]["max_abs_traj_diff"] == 0.0
+        fb_rows = ov["gpu_suffix_failure_cpu_resume_fallbacks"]
+        assert len(fb_rows) == 2 and all(r["passed"] and r["stitched_false_acceptances"] == 0 for r in fb_rows)
         assert ov["fast_cpu_completion_edge_case"]["passed"] is True
         if not hc["host_dedicated"]:
             dg = json.loads((N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").read_text(encoding="utf-8"))
             assert dg["host_dedicated"] is False and dg["official_cost_calibration_valid"] is False
             assert dg["routing_policy_frozen"] is False
+            assert "host_check_end" in dg and "host_check_end" not in dg["host_check_start"]
             assert dg["disjointness"]["sha_overlap_count"] == 0
             assert len(dg["cells"]) == 12
         print("VERIFY N06 artifacts OK host_class=", hc["host_class"])
@@ -364,10 +484,11 @@ def main() -> None:
     ov = verify_overlap_continuity()
     (N06_DIR / "OVERLAP_CONTINUITY.json").write_text(json.dumps(ov, indent=2) + "\n", encoding="utf-8")
     if not host_start["host_dedicated"]:
-        diag = run_diagnostic_contended(host_start, disjoint_info)
+        diag = run_diagnostic_contended(dict(host_start), disjoint_info)
         host_end = check_host()
-        host_start["host_check_end"] = host_end
-        (N06_DIR / "HOST_CHECK.json").write_text(json.dumps(host_start, indent=2) + "\n", encoding="utf-8")
+        diag["host_check_end"] = dict(host_end)
+        host_record = {**host_start, "host_check_end": host_end}
+        (N06_DIR / "HOST_CHECK.json").write_text(json.dumps(host_record, indent=2) + "\n", encoding="utf-8")
         (N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").write_text(json.dumps(diag, indent=2) + "\n", encoding="utf-8")
         print("N06 BRANCH_A_SHARED_HOST_BLOCKED loadavg=", host_start["loadavg_1m"], host_start["loadavg_5m"])
     else:

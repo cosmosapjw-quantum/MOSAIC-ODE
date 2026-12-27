@@ -314,6 +314,48 @@ void build_schedule(int case_id, std::array<double, kOutputs> &t) {
            std::strcmp(route, "TSIT5") == 0;
 }
 
+struct ThreadJoinGuard {
+    std::thread thr;
+    void join() noexcept {
+        if (thr.joinable()) thr.join();
+    }
+    ~ThreadJoinGuard() noexcept {
+        join();
+    }
+};
+
+void accumulate_work_counters_delta(
+    mosaic_work_counters &dst,
+    const mosaic_work_counters &post,
+    const mosaic_work_counters &pre) noexcept {
+    dst.rhs_evals += (post.rhs_evals - pre.rhs_evals);
+    dst.jvp_evals += (post.jvp_evals - pre.jvp_evals);
+    dst.jacobian_evals += (post.jacobian_evals - pre.jacobian_evals);
+    dst.time_deriv_evals += (post.time_deriv_evals - pre.time_deriv_evals);
+    dst.fd_rhs_evals += (post.fd_rhs_evals - pre.fd_rhs_evals);
+    dst.residual_evals += (post.residual_evals - pre.residual_evals);
+    dst.linear_factorizations += (post.linear_factorizations - pre.linear_factorizations);
+    dst.linear_solves += (post.linear_solves - pre.linear_solves);
+    dst.krylov_iterations += (post.krylov_iterations - pre.krylov_iterations);
+    dst.newton_iterations += (post.newton_iterations - pre.newton_iterations);
+    dst.accepted_steps += (post.accepted_steps - pre.accepted_steps);
+    dst.rejected_steps += (post.rejected_steps - pre.rejected_steps);
+    dst.shadow_probes_discarded += (post.shadow_probes_discarded - pre.shadow_probes_discarded);
+    dst.topology_evals += (post.topology_evals - pre.topology_evals);
+    dst.eess_candidate_evals += (post.eess_candidate_evals - pre.eess_candidate_evals);
+    dst.homotopy_step_evals += (post.homotopy_step_evals - pre.homotopy_step_evals);
+    dst.cuda_kernel_launches += (post.cuda_kernel_launches - pre.cuda_kernel_launches);
+    dst.libtorch_op_launches += (post.libtorch_op_launches - pre.libtorch_op_launches);
+    dst.cuda_h2d_bytes += (post.cuda_h2d_bytes - pre.cuda_h2d_bytes);
+    dst.cuda_d2h_bytes += (post.cuda_d2h_bytes - pre.cuda_d2h_bytes);
+    dst.nvrtc_compile_ns += (post.nvrtc_compile_ns - pre.nvrtc_compile_ns);
+    dst.cuda_sync_ns += (post.cuda_sync_ns - pre.cuda_sync_ns);
+    dst.online_update_accepted += (post.online_update_accepted - pre.online_update_accepted);
+    dst.online_update_rolled_back += (post.online_update_rolled_back - pre.online_update_rolled_back);
+    dst.fallbacks += (post.fallbacks - pre.fallbacks);
+    dst.hot_loop_heap_allocs += (post.hot_loop_heap_allocs - pre.hot_loop_heap_allocs);
+}
+
 struct ArmTelemetry {
     bool success{false};
     int status{0};
@@ -339,6 +381,9 @@ struct ArmTelemetry {
     double handoff_h_proposed{0.0};
     bool handoff_occurred{false};
     bool is_cal_case{false};
+    int test_init_delay_us{0};
+    int test_cpu_step_delay_us{0};
+    int test_inject_gpu_suffix_fail{0};
     std::string cold_mode{"gate"};
     // This timing driver has no independent replay of accepted steps.
     double max_backward_error{0.0};
@@ -394,6 +439,9 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"gpu_suffix_ns\":%llu,"
         "\"gpu_suffix_steps\":%llu,"
         "\"init_thread_total_ns\":%llu,"
+        "\"test_init_delay_us\":%d,"
+        "\"test_cpu_step_delay_us\":%d,"
+        "\"test_inject_gpu_suffix_fail\":%d,"
         "\"false_acceptances\":null,\"audited_accept_count\":0,\"audit_kind\":\"not_run\","
         "\"traj_sha256\":\"%s\","
         "\"max_backward_error\":%.3e,"
@@ -454,6 +502,9 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         static_cast<unsigned long long>(r.gpu_suffix_ns),
         static_cast<unsigned long long>(r.gpu_suffix_steps),
         static_cast<unsigned long long>(r.init_thread_total_ns),
+        r.test_init_delay_us,
+        r.test_cpu_step_delay_us,
+        r.test_inject_gpu_suffix_fail,
         json_escape(r.traj_sha256).c_str(),
         r.max_backward_error,
         static_cast<unsigned long long>(c.cuda_sync_ns),
@@ -1431,9 +1482,13 @@ int main(int argc, char **argv) {
     const char *audit_ledger = nullptr;
     int case_id = -1;
     bool is_cal_case = false;
+    bool saw_case = false;
+    bool saw_cal_case = false;
+    bool saw_cold_mode = false;
     const char *cold_mode = "gate";
     int test_init_delay_us = 0;
     int test_cpu_step_delay_us = 0;
+    int test_inject_gpu_suffix_fail = 0;
     int blocks = 15;
     int warmups = 3;
     int steps = 10;
@@ -1456,15 +1511,20 @@ int main(int argc, char **argv) {
             phase = argv[++i];
         } else if (std::strcmp(argv[i], "--case") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], case_id)) return 2;
+            saw_case = true;
         } else if (std::strcmp(argv[i], "--cal-case") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], case_id)) return 2;
             is_cal_case = true;
+            saw_cal_case = true;
         } else if (std::strcmp(argv[i], "--cold-mode") == 0 && i + 1 < argc) {
             cold_mode = argv[++i];
+            saw_cold_mode = true;
         } else if (std::strcmp(argv[i], "--test-init-delay-us") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], test_init_delay_us)) return 2;
         } else if (std::strcmp(argv[i], "--test-cpu-step-delay-us") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], test_cpu_step_delay_us)) return 2;
+        } else if (std::strcmp(argv[i], "--test-inject-gpu-suffix-fail") == 0) {
+            test_inject_gpu_suffix_fail = 1;
         } else if (std::strcmp(argv[i], "--route") == 0 && i + 1 < argc) {
             route = argv[++i];
         } else if (std::strcmp(argv[i], "--rtol") == 0 && i + 1 < argc) {
@@ -1503,7 +1563,16 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (saw_case && saw_cal_case) {
+        std::fprintf(stderr, "{\"error\":\"--case and --cal-case are mutually exclusive\"}\n");
+        return 2;
+    }
+
     if (high_dim_pcr) {
+        if (phase != nullptr || arm != nullptr || saw_case || saw_cal_case || saw_cold_mode) {
+            std::fprintf(stderr, "{\"error\":\"--high-dim-pcr is mutually exclusive with phase/arm/case/cold-mode\"}\n");
+            return 2;
+        }
         if (steps < 1 || repeats < 1 || !(h_diag > 0.0) || !(rtol > 0.0) || !(atol > 0.0)) return 2;
         return run_high_dim_crossover(lib_path, steps, repeats, h_diag, rtol, atol);
     }
@@ -1515,6 +1584,10 @@ int main(int argc, char **argv) {
     }
 
     if (std::strcmp(phase, "warm-pairs") == 0) {
+        if (arm != nullptr || saw_cal_case || saw_cold_mode) {
+            std::fprintf(stderr, "{\"error\":\"--phase warm-pairs is mutually exclusive with --arm/--cal-case/--cold-mode\"}\n");
+            return 2;
+        }
         if (blocks < 1 || warmups < 0) return 2;
         return run_warm_pairs(case_id, route, rtol, atol, blocks, warmups,
                               lib_path, out_jsonl, ic_builtin, no_stdout_traj);
@@ -1523,6 +1596,15 @@ int main(int argc, char **argv) {
     if (arm == nullptr || (std::strcmp(arm, "A") != 0 && std::strcmp(arm, "B") != 0) ||
         (std::strcmp(phase, "cold") != 0 && std::strcmp(phase, "warm") != 0)) {
         std::fprintf(stderr, "{\"error\":\"invalid --arm or --phase\"}\n");
+        return 2;
+    }
+
+    if (std::strcmp(phase, "warm") == 0 && saw_cold_mode) {
+        std::fprintf(stderr, "{\"error\":\"--cold-mode is invalid with --phase warm\"}\n");
+        return 2;
+    }
+    if (std::strcmp(arm, "A") == 0 && saw_cold_mode) {
+        std::fprintf(stderr, "{\"error\":\"--cold-mode is invalid with --arm A\"}\n");
         return 2;
     }
 
@@ -1569,6 +1651,9 @@ int main(int argc, char **argv) {
     tel.route = route;
     tel.is_cal_case = is_cal_case;
     tel.cold_mode = cold_mode;
+    tel.test_init_delay_us = test_init_delay_us;
+    tel.test_cpu_step_delay_us = test_cpu_step_delay_us;
+    tel.test_inject_gpu_suffix_fail = test_inject_gpu_suffix_fail;
     const bool is_arm_b = (std::strcmp(arm, "B") == 0);
     const bool is_cold = (std::strcmp(phase, "cold") == 0);
     const bool is_bruss = (case_id < 2);
@@ -1639,7 +1724,7 @@ int main(int argc, char **argv) {
             const std::size_t max_r = is_bruss ? n : 0u;
             const std::size_t max_e = is_bruss ? 0u : n;
 
-            std::thread init_thr([&]() {
+            ThreadJoinGuard init_thr{std::thread([&]() {
                 const auto thr0 = SteadyClock::now();
                 const auto tl0 = SteadyClock::now();
                 const CompanionTier loaded =
@@ -1661,14 +1746,15 @@ int main(int argc, char **argv) {
                 t_thread_ns = elapsed_ns(thr0);
                 init_ok.store(ok, std::memory_order_release);
                 init_done.store(true, std::memory_order_release);
-            });
+            })};
 
             std::memcpy(traj.data(), y0.data(), n * sizeof(double));
+            const bool dense_sched = is_dense_route(route);
             AdaptiveStepConfig acfg{};
             acfg.rtol = rtol;
             acfg.atol = atol;
             acfg.max_attempts = kMaxAttempts;
-            acfg.unclipped_dense_schedule = true;
+            acfg.unclipped_dense_schedule = dense_sched;
             if (audit_ptr != nullptr) {
                 acfg.audit_cb = StepAuditJsonlWriter::callback;
                 acfg.audit_ctx = audit_ptr;
@@ -1681,33 +1767,72 @@ int main(int argc, char **argv) {
             std::uint64_t cpu_acc = 0u;
             std::vector<double> y_ho;
 
-            if (is_bruss) {
-                cpu_ok = (rodas_ws.configure_schedule(
-                              Rodas5pBackend::Banded, sys, &bctx, MOSAIC_DERIV_PROVIDED_ONLY,
-                              y0.data(), t_grid.data(), t_grid.size(), acfg) == MOSAIC_OK);
-                while (cpu_ok && !rodas_ws.is_complete()) {
-                    SessionAdvance adv{};
-                    if (rodas_ws.advance_one_step(kMaxAttempts, {}, &adv) != MOSAIC_OK ||
-                        (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
-                        cpu_ok = false;
-                        break;
-                    }
-                    while (out_j < kOutputs && t_grid[out_j] <= rodas_ws.last_step_t1()) {
-                        if (rodas_ws.next_output_via_dense(t_grid[out_j], traj.data() + out_j * n) != MOSAIC_OK) {
-                            cpu_ok = false;
-                            break;
+            auto advance_cpu_loop = [&](bool stop_on_gpu_ready) -> bool {
+                if (is_bruss) {
+                    while (out_j < kOutputs && !rodas_ws.is_complete()) {
+                        SessionAdvance adv{};
+                        if (rodas_ws.advance_one_step(kMaxAttempts, {}, &adv, t_grid[out_j]) != MOSAIC_OK ||
+                            (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                            return false;
                         }
-                        ++out_j;
-                    }
-                    tel.max_backward_error = std::max(tel.max_backward_error, rodas_ws.last_backward_error());
-                    if (test_cpu_step_delay_us > 0) {
-                        std::this_thread::sleep_for(std::chrono::microseconds(test_cpu_step_delay_us));
-                    }
-                    if (cpu_ok && init_done.load(std::memory_order_acquire) &&
-                        init_ok.load(std::memory_order_relaxed) &&
-                        out_j < kOutputs && !rodas_ws.is_complete()) {
                         const auto ck = rodas_ws.checkpoint();
-                        if (ck.t < t_grid[kOutputs - 1u]) {
+                        if (ck.t >= t_grid[out_j]) {
+                            std::memcpy(traj.data() + out_j * n, ck.y, n * sizeof(double));
+                            ++out_j;
+                        }
+                        tel.max_backward_error = std::max(tel.max_backward_error, rodas_ws.last_backward_error());
+                        if (stop_on_gpu_ready) {
+                            if (test_cpu_step_delay_us > 0) {
+                                std::this_thread::sleep_for(std::chrono::microseconds(test_cpu_step_delay_us));
+                            }
+                            if (init_done.load(std::memory_order_acquire) &&
+                                init_ok.load(std::memory_order_relaxed) &&
+                                out_j < kOutputs && !rodas_ws.is_complete() &&
+                                ck.t < t_grid[kOutputs - 1u]) {
+                                handoff = true;
+                                t_ho = ck.t;
+                                h_prop = ck.proposed_h;
+                                cpu_acc = ck.accepted_steps;
+                                y_ho.assign(ck.y, ck.y + n);
+                                break;
+                            }
+                        }
+                    }
+                    return true;
+                }
+                while (out_j < kOutputs && !exp_ws.is_complete()) {
+                    SessionAdvance adv{};
+                    if (dense_sched) {
+                        if (exp_ws.advance_one_step(kMaxAttempts, {}, &adv) != MOSAIC_OK ||
+                            (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                            return false;
+                        }
+                        while (out_j < kOutputs && t_grid[out_j] <= exp_ws.last_step_t1()) {
+                            if (exp_ws.next_output_via_dense(t_grid[out_j], traj.data() + out_j * n) != MOSAIC_OK) {
+                                return false;
+                            }
+                            ++out_j;
+                        }
+                    } else {
+                        if (exp_ws.advance_one_step(kMaxAttempts, {}, &adv, t_grid[out_j]) != MOSAIC_OK ||
+                            (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                            return false;
+                        }
+                        const auto ck_cur = exp_ws.checkpoint();
+                        if (ck_cur.t >= t_grid[out_j]) {
+                            std::memcpy(traj.data() + out_j * n, ck_cur.y, n * sizeof(double));
+                            ++out_j;
+                        }
+                    }
+                    if (stop_on_gpu_ready) {
+                        if (test_cpu_step_delay_us > 0) {
+                            std::this_thread::sleep_for(std::chrono::microseconds(test_cpu_step_delay_us));
+                        }
+                        const auto ck = exp_ws.checkpoint();
+                        if (init_done.load(std::memory_order_acquire) &&
+                            init_ok.load(std::memory_order_relaxed) &&
+                            out_j < kOutputs && !exp_ws.is_complete() &&
+                            ck.t < t_grid[kOutputs - 1u]) {
                             handoff = true;
                             t_ho = ck.t;
                             h_prop = ck.proposed_h;
@@ -1717,42 +1842,20 @@ int main(int argc, char **argv) {
                         }
                     }
                 }
+                return true;
+            };
+
+            if (is_bruss) {
+                cpu_ok = (rodas_ws.configure_schedule(
+                              Rodas5pBackend::Banded, sys, &bctx, MOSAIC_DERIV_PROVIDED_ONLY,
+                              y0.data(), t_grid.data(), t_grid.size(), acfg) == MOSAIC_OK);
+                if (cpu_ok) cpu_ok = advance_cpu_loop(true);
                 tel.counters = rodas_ws.counters();
             } else {
                 const auto method = is_tsit5_route(route) ? ExplicitRkMethod::Tsit5 : ExplicitRkMethod::Dopri5;
                 cpu_ok = (exp_ws.configure(method, sys, &side_mut, y0.data(),
                                            t_grid.data(), t_grid.size(), acfg) == MOSAIC_OK);
-                while (cpu_ok && !exp_ws.is_complete()) {
-                    SessionAdvance adv{};
-                    if (exp_ws.advance_one_step(kMaxAttempts, {}, &adv) != MOSAIC_OK ||
-                        (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
-                        cpu_ok = false;
-                        break;
-                    }
-                    while (out_j < kOutputs && t_grid[out_j] <= exp_ws.last_step_t1()) {
-                        if (exp_ws.next_output_via_dense(t_grid[out_j], traj.data() + out_j * n) != MOSAIC_OK) {
-                            cpu_ok = false;
-                            break;
-                        }
-                        ++out_j;
-                    }
-                    if (test_cpu_step_delay_us > 0) {
-                        std::this_thread::sleep_for(std::chrono::microseconds(test_cpu_step_delay_us));
-                    }
-                    if (cpu_ok && init_done.load(std::memory_order_acquire) &&
-                        init_ok.load(std::memory_order_relaxed) &&
-                        out_j < kOutputs && !exp_ws.is_complete()) {
-                        const auto ck = exp_ws.checkpoint();
-                        if (ck.t < t_grid[kOutputs - 1u]) {
-                            handoff = true;
-                            t_ho = ck.t;
-                            h_prop = ck.proposed_h;
-                            cpu_acc = ck.accepted_steps;
-                            y_ho.assign(ck.y, ck.y + n);
-                            break;
-                        }
-                    }
-                }
+                if (cpu_ok) cpu_ok = advance_cpu_loop(true);
                 tel.counters = exp_ws.counters();
             }
             tel.cpu_prefix_ns = elapsed_ns(pfx0);
@@ -1787,7 +1890,13 @@ int main(int argc, char **argv) {
                     tel.kernel_family = "brusselator_1d_rodas5p_pcr_overlap";
                     auto gcfg = make_rodas_traj_cfg(n, t_sub.size(), rtol, atol);
                     gcfg.initial_step = (h_prop > 0.0 && std::isfinite(h_prop)) ? h_prop : 0.0;
-                    gcfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS | (want_audit ? MOSAIC_TRAJ_FLAG_AUDIT_STEPS : 0u);
+                    gcfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS;
+                    if (test_inject_gpu_suffix_fail != 0) {
+                        gcfg.flags |= MOSAIC_TRAJ_FLAG_INJECT_PCR_FAILURE;
+                        gcfg.fault_inject_step = 1;
+                    } else if (want_audit) {
+                        gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+                    }
                     grc = cs.loader.traj_api()->rodas5p_brusselator_trajectory_host(
                         cs.traj_ws, &gcfg, y_ho.data(), t_sub.data(), traj_sub.data(), &st, &gwc);
                 } else {
@@ -1799,11 +1908,18 @@ int main(int argc, char **argv) {
                                               : MOSAIC_TRAJ_METHOD_DOPRI5;
                     const int side = erk_side_for(case_id, is_cal_case);
                     tel.kernel_family = (case_id == 2) ? "gray_scott_2d_overlap" : "allen_cahn_2d_overlap";
-                    auto gcfg = make_erk_traj_cfg(model_id, method_id, side, n, t_sub.size(), rtol, atol);
-                    gcfg.initial_step = (h_prop > 0.0 && std::isfinite(h_prop)) ? h_prop : 0.0;
-                    if (want_audit) gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
-                    grc = cs.loader.traj_api()->erk2d_trajectory_host(
-                        cs.traj_ws, &gcfg, y_ho.data(), t_sub.data(), traj_sub.data(), &st, &gwc);
+                    if (test_inject_gpu_suffix_fail != 0) {
+                        grc = MOSAIC_NUMERICAL_FAILURE;
+                        st.status = MOSAIC_NUMERICAL_FAILURE;
+                        st.fallback_triggered = 1;
+                        st.fallback_reason = MOSAIC_TRAJ_FALLBACK_INJECTED;
+                    } else {
+                        auto gcfg = make_erk_traj_cfg(model_id, method_id, side, n, t_sub.size(), rtol, atol);
+                        gcfg.initial_step = (h_prop > 0.0 && std::isfinite(h_prop)) ? h_prop : 0.0;
+                        if (want_audit) gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+                        grc = cs.loader.traj_api()->erk2d_trajectory_host(
+                            cs.traj_ws, &gcfg, y_ho.data(), t_sub.data(), traj_sub.data(), &st, &gwc);
+                    }
                 }
                 tel.gpu_suffix_ns = elapsed_ns(gs0);
                 tel.gpu_suffix_steps = st.accepted_steps;
@@ -1819,6 +1935,7 @@ int main(int argc, char **argv) {
 
                 const bool gpu_ok = (grc == MOSAIC_OK) && (st.status == MOSAIC_OK) &&
                                     (st.next_output_idx == t_sub.size()) &&
+                                    (test_inject_gpu_suffix_fail == 0) &&
                                     all_finite(traj_sub.data(), traj_sub.size());
                 if (gpu_ok) {
                     tel.gpu = true;
@@ -1827,40 +1944,61 @@ int main(int argc, char **argv) {
                                 traj_sub.data() + (t_sub.size() - need) * n,
                                 need * n * sizeof(double));
                     if (want_audit) {
-                        std::vector<mosaic_traj_step_meta> metas(static_cast<std::size_t>(st.accepted_steps));
-                        std::vector<double> ay0(static_cast<std::size_t>(st.accepted_steps) * n);
-                        std::vector<double> ay1(static_cast<std::size_t>(st.accepted_steps) * n);
-                        uint64_t total_st = 0u, copied_st = 0u;
-                        std::size_t adim = 0u;
-                        const mosaic_status cst = cs.loader.traj_api()->copy_audit_steps_host(
-                            cs.traj_ws, &total_st, &copied_st, &adim,
-                            metas.data(), ay0.data(), ay1.data(), st.accepted_steps);
-                        if (cst != MOSAIC_OK || adim != n || copied_st != st.accepted_steps) {
-                            tel.error = "overlap GPU audit step capture failed";
+                        if (cs.loader.traj_api()->copy_audit_steps_host == nullptr || st.accepted_steps == 0u) {
+                            tel.error = "overlap GPU lacks copy_audit_steps_host or accepted_steps == 0";
                             tel.success = false;
                             tel.status = 3;
                         } else {
-                            const char *mname = is_bruss ? "RODAS5P" : (is_tsit5_route(route) ? "TSIT5" : "DOPRI5");
-                            for (uint64_t si = 0u; si < copied_st; ++si) {
-                                const auto &m = metas[static_cast<std::size_t>(si)];
-                                audit_ptr->write_minimal_step(
-                                    mname, cpu_acc + m.step_id, n, m.t0, m.t1, m.h, rtol, atol, m.wrms, m.bwd,
-                                    ay0.data() + static_cast<std::size_t>(si) * n,
-                                    ay1.data() + static_cast<std::size_t>(si) * n);
+                            std::vector<mosaic_traj_step_meta> metas(static_cast<std::size_t>(st.accepted_steps));
+                            std::vector<double> ay0(static_cast<std::size_t>(st.accepted_steps) * n);
+                            std::vector<double> ay1(static_cast<std::size_t>(st.accepted_steps) * n);
+                            uint64_t total_st = 0u, copied_st = 0u;
+                            std::size_t adim = 0u;
+                            const mosaic_status cst = cs.loader.traj_api()->copy_audit_steps_host(
+                                cs.traj_ws, &total_st, &copied_st, &adim,
+                                metas.data(), ay0.data(), ay1.data(), st.accepted_steps);
+                            if (cst != MOSAIC_OK || adim != n ||
+                                total_st != st.accepted_steps || copied_st != st.accepted_steps) {
+                                tel.error = "overlap GPU audit step capture truncated or failed";
+                                tel.success = false;
+                                tel.status = 3;
+                            } else {
+                                const char *mname = is_bruss ? "RODAS5P" : (is_tsit5_route(route) ? "TSIT5" : "DOPRI5");
+                                for (uint64_t si = 0u; si < copied_st; ++si) {
+                                    const auto &m = metas[static_cast<std::size_t>(si)];
+                                    audit_ptr->write_minimal_step(
+                                        mname, cpu_acc + m.step_id, n, m.t0, m.t1, m.h, rtol, atol, m.wrms, m.bwd,
+                                        ay0.data() + static_cast<std::size_t>(si) * n,
+                                        ay1.data() + static_cast<std::size_t>(si) * n);
+                                }
+                                tel.success = true;
+                                tel.status = 0;
                             }
-                            tel.success = true;
-                            tel.status = 0;
                         }
                     } else {
                         tel.success = true;
                         tel.status = 0;
                     }
                 } else {
+                    // Real-LTE CPU resume from exact handoff checkpoint (t_ho, y_ho).
                     tel.gpu_error_fallbacks += 1u;
+                    tel.counters.fallbacks += 1u;
                     tel.fallback_triggered = 1;
-                    tel.error = "overlap GPU suffix failed";
-                    tel.success = false;
-                    tel.status = 3;
+                    tel.gpu = false;
+                    const mosaic_work_counters pre_fb_wc = is_bruss ? rodas_ws.counters() : exp_ws.counters();
+                    const bool resume_ok = advance_cpu_loop(false);
+                    const mosaic_work_counters post_fb_wc = is_bruss ? rodas_ws.counters() : exp_ws.counters();
+                    accumulate_work_counters_delta(tel.counters, post_fb_wc, pre_fb_wc);
+                    tel.cpu_fallback_steps += (post_fb_wc.accepted_steps - pre_fb_wc.accepted_steps);
+                    tel.cpu_fallback_rejected_steps += (post_fb_wc.rejected_steps - pre_fb_wc.rejected_steps);
+                    tel.kernel_family = is_bruss
+                                            ? "brusselator_1d_overlap_cpu_resume_fallback"
+                                            : "erk2d_overlap_cpu_resume_fallback";
+                    tel.success = resume_ok && (out_j == kOutputs) && all_finite(traj.data(), kOutputs * n);
+                    tel.status = tel.success ? 0 : 3;
+                    if (!tel.success) {
+                        tel.error = "overlap GPU suffix failed and CPU resume fallback failed";
+                    }
                 }
             } else if (cpu_ok && out_j == kOutputs) {
                 tel.kernel_family = "cpu_finished_before_gpu_ready";

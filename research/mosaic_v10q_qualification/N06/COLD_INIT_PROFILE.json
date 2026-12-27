@@ -1,0 +1,435 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N06",
+  "diagnostic_only": true,
+  "official_cost_calibration_valid": false,
+  "routing_policy_frozen": false,
+  "note": "Idle-GPU cold CUDA initialization sub-phase breakdown. Host CPU loadavg remained shared_host so values are engineering diagnostics only and never freeze routing constants.",
+  "cuda_lib_path": "build-cuda-verify/libmosaic_cuda_fast.so",
+  "cuda_lib_sha256": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+  "host_check_start": {
+    "loadavg_1m": 7.02,
+    "loadavg_5m": 9.66,
+    "loadavg_15m": 12.45,
+    "loadavg_raw": "7.02 9.66 12.45 8/5441 1303469",
+    "nproc": 24,
+    "competing_gpu_apps": [],
+    "competing_gpu_app_count": 0,
+    "gpu_info": "NVIDIA GeForce RTX 3070 Ti, Enabled, P0, 38.62, 1770 MHz, 9501 MHz, 96 MiB, 7760 MiB, 0 %",
+    "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+    "host_class": "shared_host",
+    "host_dedicated": false
+  },
+  "libcudart_subphases": {
+    "repeats": 5,
+    "summary_ms": {
+      "dlopen_cudart_ms": {
+        "median": 1.282,
+        "min": 1.205,
+        "max": 2.438
+      },
+      "cudaGetDevice_cuInit_ms": {
+        "median": 64.728,
+        "min": 62.113,
+        "max": 68.828
+      },
+      "cudaDeviceGetAttribute_ms": {
+        "median": 0.032,
+        "min": 0.025,
+        "max": 0.045
+      },
+      "first_ctx_cudaStreamCreate_ms": {
+        "median": 98.164,
+        "min": 86.684,
+        "max": 99.075
+      },
+      "cudaMallocHost_2x_ms": {
+        "median": 1.404,
+        "min": 1.305,
+        "max": 1.598
+      },
+      "cudaMalloc_25x_ms": {
+        "median": 0.15,
+        "min": 0.135,
+        "max": 0.193
+      },
+      "teardown_ms": {
+        "median": 0.582,
+        "min": 0.552,
+        "max": 0.625
+      },
+      "single_alloc_cudaMallocHost_1x_ms": {
+        "median": 1.365,
+        "min": 1.226,
+        "max": 1.516
+      },
+      "single_alloc_cudaMalloc_1x_ms": {
+        "median": 0.108,
+        "min": 0.083,
+        "max": 0.143
+      }
+    },
+    "raw_samples_ms": [
+      {
+        "dlopen_cudart_ms": 2.4381209950661287,
+        "cudaGetDevice_cuInit_ms": 68.8279199966928,
+        "cudaDeviceGetAttribute_ms": 0.042539992136880755,
+        "first_ctx_cudaStreamCreate_ms": 99.07542499422561,
+        "cudaMallocHost_2x_ms": 1.404094000463374,
+        "cudaMalloc_25x_ms": 0.15030299255158752,
+        "teardown_ms": 0.5824569961987436,
+        "single_alloc_cudaMallocHost_1x_ms": 1.2949279916938394,
+        "single_alloc_cudaMalloc_1x_ms": 0.10763300815597177
+      },
+      {
+        "dlopen_cudart_ms": 1.3640589895658195,
+        "cudaGetDevice_cuInit_ms": 63.72417899547145,
+        "cudaDeviceGetAttribute_ms": 0.024645996745675802,
+        "first_ctx_cudaStreamCreate_ms": 86.68435300933197,
+        "cudaMallocHost_2x_ms": 1.3263080036267638,
+        "cudaMalloc_25x_ms": 0.1353249972453341,
+        "teardown_ms": 0.5517090030480176,
+        "single_alloc_cudaMallocHost_1x_ms": 1.225838001118973,
+        "single_alloc_cudaMalloc_1x_ms": 0.08263500058092177
+      },
+      {
+        "dlopen_cudart_ms": 1.205439999466762,
+        "cudaGetDevice_cuInit_ms": 62.11295600223821,
+        "cudaDeviceGetAttribute_ms": 0.032261013984680176,
+        "first_ctx_cudaStreamCreate_ms": 98.25327599537559,
+        "cudaMallocHost_2x_ms": 1.59833999350667,
+        "cudaMalloc_25x_ms": 0.19335400429554284,
+        "teardown_ms": 0.6245760014280677,
+        "single_alloc_cudaMallocHost_1x_ms": 1.3651199988089502,
+        "single_alloc_cudaMalloc_1x_ms": 0.09101199975702912
+      },
+      {
+        "dlopen_cudart_ms": 1.2823750003008172,
+        "cudaGetDevice_cuInit_ms": 67.04370099760126,
+        "cudaDeviceGetAttribute_ms": 0.044724001782014966,
+        "first_ctx_cudaStreamCreate_ms": 98.16449000209104,
+        "cudaMallocHost_2x_ms": 1.5101729950401932,
+        "cudaMalloc_25x_ms": 0.17584100714884698,
+        "teardown_ms": 0.6070730014471337,
+        "single_alloc_cudaMallocHost_1x_ms": 1.5160649927565828,
+        "single_alloc_cudaMalloc_1x_ms": 0.1158480008598417
+      },
+      {
+        "dlopen_cudart_ms": 1.281163000385277,
+        "cudaGetDevice_cuInit_ms": 64.72776900045574,
+        "cudaDeviceGetAttribute_ms": 0.031078991014510393,
+        "first_ctx_cudaStreamCreate_ms": 94.2301209870493,
+        "cudaMallocHost_2x_ms": 1.3048869877820835,
+        "cudaMalloc_25x_ms": 0.14633499085903168,
+        "teardown_ms": 0.5614170077024028,
+        "single_alloc_cudaMallocHost_1x_ms": 1.4869690057821572,
+        "single_alloc_cudaMalloc_1x_ms": 0.14285898942034692
+      }
+    ]
+  },
+  "fast_cuda_companion_cold_vs_warm": {
+    "rodas5p_1024": {
+      "max_dim_rodas5p": 1024,
+      "max_dim_erk2d": 0,
+      "max_outputs": 101,
+      "cuda_module_loading": "default",
+      "repeats": 5,
+      "primary_context_share_of_first_create": 0.998783,
+      "summary_ms": {
+        "dlopen_fast_cuda_ms": {
+          "median": 1.492,
+          "min": 1.268,
+          "max": 1.965
+        },
+        "get_traj_api_ms": {
+          "median": 0.025,
+          "min": 0.019,
+          "max": 0.05
+        },
+        "first_workspace_create_ms": {
+          "median": 164.355,
+          "min": 158.244,
+          "max": 165.913
+        },
+        "second_workspace_create_ms": {
+          "median": 0.2,
+          "min": 0.173,
+          "max": 0.232
+        },
+        "workspace_destroy_both_ms": {
+          "median": 0.642,
+          "min": 0.564,
+          "max": 0.667
+        }
+      },
+      "raw_samples_ms": [
+        {
+          "dlopen_fast_cuda_ms": 1.4916879881639034,
+          "get_traj_api_ms": 0.018956008716486394,
+          "first_workspace_create_ms": 158.243625992327,
+          "second_workspace_create_ms": 0.20099800894968212,
+          "workspace_destroy_both_ms": 0.6589609984075651
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.9648100133053958,
+          "get_traj_api_ms": 0.05033498746342957,
+          "first_workspace_create_ms": 164.84588700404856,
+          "second_workspace_create_ms": 0.19946599786635488,
+          "workspace_destroy_both_ms": 0.6235239998204634
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.5534249978372827,
+          "get_traj_api_ms": 0.026349996915087104,
+          "first_workspace_create_ms": 165.91325699118897,
+          "second_workspace_create_ms": 0.20021801174152642,
+          "workspace_destroy_both_ms": 0.6417879922082648
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.4400619984371588,
+          "get_traj_api_ms": 0.02302299253642559,
+          "first_workspace_create_ms": 164.35453201120254,
+          "second_workspace_create_ms": 0.23201698786579072,
+          "workspace_destroy_both_ms": 0.6672669987892732
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.268327992875129,
+          "get_traj_api_ms": 0.024927008780650795,
+          "first_workspace_create_ms": 159.8439090012107,
+          "second_workspace_create_ms": 0.17296599980909377,
+          "workspace_destroy_both_ms": 0.5636209971271455
+        }
+      ]
+    },
+    "erk2d_1024": {
+      "max_dim_rodas5p": 0,
+      "max_dim_erk2d": 1024,
+      "max_outputs": 101,
+      "cuda_module_loading": "default",
+      "repeats": 5,
+      "primary_context_share_of_first_create": 0.999433,
+      "summary_ms": {
+        "dlopen_fast_cuda_ms": {
+          "median": 1.526,
+          "min": 1.223,
+          "max": 1.944
+        },
+        "get_traj_api_ms": {
+          "median": 0.025,
+          "min": 0.021,
+          "max": 0.038
+        },
+        "first_workspace_create_ms": {
+          "median": 160.62,
+          "min": 154.027,
+          "max": 176.453
+        },
+        "second_workspace_create_ms": {
+          "median": 0.091,
+          "min": 0.08,
+          "max": 0.103
+        },
+        "workspace_destroy_both_ms": {
+          "median": 0.558,
+          "min": 0.527,
+          "max": 0.593
+        }
+      },
+      "raw_samples_ms": [
+        {
+          "dlopen_fast_cuda_ms": 1.30046799313277,
+          "get_traj_api_ms": 0.023685002815909684,
+          "first_workspace_create_ms": 176.45255199749954,
+          "second_workspace_create_ms": 0.07998099317774177,
+          "workspace_destroy_both_ms": 0.5385840049711987
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.530171008198522,
+          "get_traj_api_ms": 0.03846299659926444,
+          "first_workspace_create_ms": 154.45036299934145,
+          "second_workspace_create_ms": 0.09122199844568968,
+          "workspace_destroy_both_ms": 0.5584110040217638
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.2234430032549426,
+          "get_traj_api_ms": 0.02125999890267849,
+          "first_workspace_create_ms": 154.0274270082591,
+          "second_workspace_create_ms": 0.08430899470113218,
+          "workspace_destroy_both_ms": 0.5267219967208803
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.5257640043273568,
+          "get_traj_api_ms": 0.024635999579913914,
+          "first_workspace_create_ms": 160.6204109993996,
+          "second_workspace_create_ms": 0.10332500096410513,
+          "workspace_destroy_both_ms": 0.5841800011694431
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.9437000009929761,
+          "get_traj_api_ms": 0.037780991988256574,
+          "first_workspace_create_ms": 161.39485999883618,
+          "second_workspace_create_ms": 0.09647100523579866,
+          "workspace_destroy_both_ms": 0.5932780040893704
+        }
+      ]
+    }
+  },
+  "module_loading_mode_comparison": {
+    "EAGER": {
+      "max_dim_rodas5p": 0,
+      "max_dim_erk2d": 1024,
+      "max_outputs": 101,
+      "cuda_module_loading": "EAGER",
+      "repeats": 5,
+      "primary_context_share_of_first_create": 0.999622,
+      "summary_ms": {
+        "dlopen_fast_cuda_ms": {
+          "median": 1.294,
+          "min": 1.221,
+          "max": 2.089
+        },
+        "get_traj_api_ms": {
+          "median": 0.018,
+          "min": 0.017,
+          "max": 0.027
+        },
+        "first_workspace_create_ms": {
+          "median": 166.596,
+          "min": 160.156,
+          "max": 169.24
+        },
+        "second_workspace_create_ms": {
+          "median": 0.063,
+          "min": 0.059,
+          "max": 0.081
+        },
+        "workspace_destroy_both_ms": {
+          "median": 0.537,
+          "min": 0.525,
+          "max": 0.642
+        }
+      },
+      "raw_samples_ms": [
+        {
+          "dlopen_fast_cuda_ms": 1.6803329926915467,
+          "get_traj_api_ms": 0.02705100632738322,
+          "first_workspace_create_ms": 167.82904499268625,
+          "second_workspace_create_ms": 0.08053200144786388,
+          "workspace_destroy_both_ms": 0.6417080003302544
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.2208489933982491,
+          "get_traj_api_ms": 0.017112004570662975,
+          "first_workspace_create_ms": 160.156147001544,
+          "second_workspace_create_ms": 0.06262799433898181,
+          "workspace_destroy_both_ms": 0.5254489951767027
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.2935359991388395,
+          "get_traj_api_ms": 0.018324004486203194,
+          "first_workspace_create_ms": 169.24025199841708,
+          "second_workspace_create_ms": 0.06300899258349091,
+          "workspace_destroy_both_ms": 0.5290460103424266
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.2685389956459403,
+          "get_traj_api_ms": 0.01731200609356165,
+          "first_workspace_create_ms": 166.59604299638886,
+          "second_workspace_create_ms": 0.05861099634785205,
+          "workspace_destroy_both_ms": 0.537180996616371
+        },
+        {
+          "dlopen_fast_cuda_ms": 2.0893939945381135,
+          "get_traj_api_ms": 0.025278000975959003,
+          "first_workspace_create_ms": 165.35644899704494,
+          "second_workspace_create_ms": 0.06162600766401738,
+          "workspace_destroy_both_ms": 0.5707050004275516
+        }
+      ]
+    },
+    "LAZY": {
+      "max_dim_rodas5p": 0,
+      "max_dim_erk2d": 1024,
+      "max_outputs": 101,
+      "cuda_module_loading": "LAZY",
+      "repeats": 5,
+      "primary_context_share_of_first_create": 0.99939,
+      "summary_ms": {
+        "dlopen_fast_cuda_ms": {
+          "median": 1.371,
+          "min": 1.246,
+          "max": 1.549
+        },
+        "get_traj_api_ms": {
+          "median": 0.031,
+          "min": 0.019,
+          "max": 0.045
+        },
+        "first_workspace_create_ms": {
+          "median": 155.731,
+          "min": 149.119,
+          "max": 156.916
+        },
+        "second_workspace_create_ms": {
+          "median": 0.095,
+          "min": 0.084,
+          "max": 0.118
+        },
+        "workspace_destroy_both_ms": {
+          "median": 0.555,
+          "min": 0.53,
+          "max": 0.589
+        }
+      },
+      "raw_samples_ms": [
+        {
+          "dlopen_fast_cuda_ms": 1.549457010696642,
+          "get_traj_api_ms": 0.04492499283514917,
+          "first_workspace_create_ms": 149.1185740014771,
+          "second_workspace_create_ms": 0.08356700709555298,
+          "workspace_destroy_both_ms": 0.5350279971025884
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.2456250115064904,
+          "get_traj_api_ms": 0.020107996533624828,
+          "first_workspace_create_ms": 156.02882599341683,
+          "second_workspace_create_ms": 0.11776101018767804,
+          "workspace_destroy_both_ms": 0.588668990531005
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.3909200060879812,
+          "get_traj_api_ms": 0.030616996809840202,
+          "first_workspace_create_ms": 156.91599599085748,
+          "second_workspace_create_ms": 0.08996900578495115,
+          "workspace_destroy_both_ms": 0.5551859940169379
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.3706210011150688,
+          "get_traj_api_ms": 0.018865990568883717,
+          "first_workspace_create_ms": 155.7313250086736,
+          "second_workspace_create_ms": 0.10369499796070158,
+          "workspace_destroy_both_ms": 0.5299379990901798
+        },
+        {
+          "dlopen_fast_cuda_ms": 1.36689399369061,
+          "get_traj_api_ms": 0.032822004868648946,
+          "first_workspace_create_ms": 153.38009799597785,
+          "second_workspace_create_ms": 0.09498899453319609,
+          "workspace_destroy_both_ms": 0.5858030053786933
+        }
+      ]
+    }
+  },
+  "host_check_end": {
+    "loadavg_1m": 7.02,
+    "loadavg_5m": 9.62,
+    "loadavg_15m": 12.42,
+    "loadavg_raw": "7.02 9.62 12.42 7/5424 1304079",
+    "nproc": 24,
+    "competing_gpu_apps": [],
+    "competing_gpu_app_count": 0,
+    "gpu_info": "NVIDIA GeForce RTX 3070 Ti, Enabled, P0, 39.53, 1770 MHz, 9501 MHz, 96 MiB, 7760 MiB, 4 %",
+    "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+    "host_class": "shared_host",
+    "host_dedicated": false
+  }
+}
