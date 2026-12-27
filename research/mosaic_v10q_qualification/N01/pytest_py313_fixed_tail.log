@@ -1,0 +1,3 @@
+# CMD: MOSAIC_REQUIRE_CUDA=1 PYTHONPATH=/home/cosmosapjw/MOSAIC-ODE /tmp/v10q_py313/bin/python -B -m pytest -p no:cacheprovider -o pythonpath='' -q tests/test_v10q_build_identity.py tests/test_backup.py
+.........                                                                [100%]
+9 passed in 93.18s (0:01:33)

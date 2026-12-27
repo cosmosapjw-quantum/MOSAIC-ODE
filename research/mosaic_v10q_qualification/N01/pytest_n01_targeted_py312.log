@@ -1,0 +1,563 @@
+....F...F.                                                               [100%]
+=================================== FAILURES ===================================
+________ test_python_gpu_on_rhs_expr_missing_nvrtc_raises_runtime_error ________
+
+tmp_path = PosixPath('/tmp/pytest-of-cosmosapjw/pytest-323/test_python_gpu_on_rhs_expr_mi0')
+
+    def test_python_gpu_on_rhs_expr_missing_nvrtc_raises_runtime_error(tmp_path: Path) -> None:
+        import numpy as np
+        from mosaic_ode import solve_ivp
+    
+        with pytest.raises(RuntimeError):
+>           solve_ivp(
+                None,
+                (0.0, 1.0),
+                np.array([1.0]),
+                rhs_expr=["-y0"],
+                method="DOPRI5",
+                gpu="on",
+                nvrtc_lib_path=str(tmp_path / "missing_nvrtc.so"),
+            )
+
+tests/test_v10q_build_identity.py:217: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fun = None, t_span = (0.0, 1.0), y0 = array([1.]), method = 'DOPRI5'
+t_eval = None, dense_output = False, events = None, rtol = 1e-06, atol = 1e-08
+jac = None, jac_banded = None, jvp = None, derivative_policy = None, gpu = 'on'
+rhs_expr = ['-y0'], module_flags = None, params = None, stencil = None
+max_step = None, time_derivative = None, is_autonomous = False
+initial_step = None, max_steps = 100000, enforce_nonnegativity = False
+nonneg_tol = 1e-14, prefer_bdf_for_stiff = False, lawson_blocks = None
+lawson_residual = None, case_id = None
+coupling_mode = 'shadow_sidecar_verified', lib_path = None
+nvrtc_lib_path = '/tmp/pytest-of-cosmosapjw/pytest-323/test_python_gpu_on_rhs_expr_mi0/missing_nvrtc.so'
+cache_dir = None
+
+    def solve_ivp(
+        fun: Callable[[float, np.ndarray], np.ndarray] | None,
+        t_span: Sequence[float],
+        y0: Any,
+        method: str = "AUTO",
+        t_eval: Any = None,
+        dense_output: bool = False,
+        events: Any = None,
+        rtol: float = 1e-6,
+        atol: float | Sequence[float] | np.ndarray = 1e-8,
+        jac: Callable | None = None,
+        jac_banded: tuple[int, int, Callable] | None = None,
+        jvp: Callable | None = None,
+        derivative_policy: str | None = None,
+        gpu: str = "auto",
+        rhs_expr: str | Sequence[str] | None = None,
+        module_flags: str | None = None,
+        params: Any = None,
+        stencil: dict[str, Any] | None = None,
+        max_step: float | None = None,
+        *,
+        time_derivative: Callable | None = None,
+        is_autonomous: bool = False,
+        initial_step: float | None = None,
+        max_steps: int = 100000,
+        enforce_nonnegativity: bool = False,
+        nonneg_tol: float = 1e-14,
+        prefer_bdf_for_stiff: bool = False,
+        lawson_blocks: Any = None,
+        lawson_residual: Callable | None = None,
+        case_id: int | None = None,
+        coupling_mode: str = "shadow_sidecar_verified",
+        lib_path: str | None = None,
+        nvrtc_lib_path: str | None = None,
+        cache_dir: str | None = None,
+    ) -> OdeResult:
+        """Solve an initial value problem ``dy/dt = f(t, y)`` with SciPy-compatible API.
+    
+        Nonnegativity is available on the callback polyalgorithm only. Built-in
+        problems have fixed routes, scalar tolerances and internal step selection.
+        A missing independent step audit is reported as false_acceptances=None.
+        """
+        norm_method = _normalize_method(method)
+        if enforce_nonnegativity:
+            if norm_method in ("JFNK", "LAWSON") or case_id is not None or rhs_expr is not None:
+                raise ValueError("enforce_nonnegativity requires the callback polyalgorithm")
+            if not math.isfinite(nonneg_tol) or nonneg_tol < 0:
+                raise ValueError("nonneg_tol must be finite and nonnegative")
+        norm_gpu = _normalize_gpu(gpu)
+        t0, t_end = _normalize_t_span(t_span)
+        t_eval_arr = _normalize_t_eval(t_eval, t0, t_end)
+        event_specs = _normalize_events(events)
+    
+        rtol_f = float(rtol)
+        if not (math.isfinite(rtol_f) and rtol_f >= 0.0):
+            raise ValueError("rtol must be finite and non-negative")
+        max_step_f = math.inf if max_step is None else float(max_step)
+        if not (max_step_f > 0.0 and not math.isnan(max_step_f)):
+            raise ValueError("max_step must be positive")
+        init_step_f = 0.0 if initial_step is None else float(initial_step)
+        if not (math.isfinite(init_step_f) and init_step_f >= 0.0):
+            raise ValueError("initial_step must be finite and non-negative")
+        if max_steps <= 0:
+            raise ValueError("max_steps must be positive")
+    
+        has_provided_deriv = any(x is not None for x in (jac, jac_banded, jvp, time_derivative))
+        policy = _normalize_policy(
+            derivative_policy,
+            method=norm_method,
+            has_provided_deriv=has_provided_deriv,
+        )
+    
+        # Strict validation of module_flags if provided.
+        flags_str = "B" if module_flags is None else str(module_flags)
+        if module_flags is not None:
+            if not flags_str:
+                raise ValueError("module_flags cannot be empty")
+            allowed = set("BWETHMGA")
+            seen: set[str] = set()
+            for ch in flags_str:
+                if ch not in allowed:
+                    raise ValueError(f"unknown module flag {ch!r} in {flags_str!r}")
+                if ch in seen:
+                    raise ValueError(f"duplicate module flag {ch!r} in {flags_str!r}")
+                seen.add(ch)
+            if "B" not in seen:
+                raise ValueError("module_flags must include base backbone 'B'")
+    
+        # =========================================================================
+        # Path 1: Built-in native PDE driver (fun is None, rhs_expr is None, case_id is set)
+        # =========================================================================
+        if fun is None and rhs_expr is None and case_id is not None:
+            if dense_output or event_specs:
+                raise ValueError("built-in case_id mode does not support dense_output or events")
+            if t_eval_arr is not None:
+                expected_grid = np.linspace(t0, t_end, int(t_eval_arr.size), dtype=np.float64)
+                if t_eval_arr.size < 2 or not np.allclose(
+                    t_eval_arr, expected_grid, rtol=0.0, atol=1e-12 * max(1.0, abs(t_end - t0))
+                ):
+                    raise ValueError(
+                        "built-in case_id mode only supports uniform t_eval spanning [t0, t_end] with >= 2 points"
+                    )
+            n_out = 101 if t_eval_arr is None else int(t_eval_arr.size)
+            y0_opt = None if y0 is None else np.ascontiguousarray(y0, dtype=np.float64)
+            if np.ndim(atol) or not math.isfinite(float(atol)) or float(atol) <= 0:
+                raise ValueError("built-in case_id mode requires a positive finite scalar atol")
+            atol_s = float(atol)
+            if not isinstance(case_id, (int, np.integer)) or isinstance(case_id, bool) or not 0 <= case_id <= 3:
+                raise ValueError("case_id must be an integer in [0, 3]")
+            if init_step_f or math.isfinite(max_step_f) or has_provided_deriv:
+                raise ValueError("built-in mode does not accept step overrides or derivative callbacks")
+            if norm_gpu == "off" and flags_str != "B":
+                raise ValueError("gpu='off' requires the CPU-only built-in flags 'B'")
+            if norm_gpu == "on" and flags_str == "B":
+                raise ValueError("gpu='on' requires a GPU-enabled module configuration")
+            cm = str(coupling_mode).strip().lower()
+            if cm in ("closed_loop", "closed_loop_solver_coupled"):
+                cm_native = "closed_loop_solver_coupled"
+            elif cm in ("shadow", "shadow_sidecar_verified"):
+                cm_native = "shadow_sidecar_verified"
+            else:
+                raise ValueError(f"unknown coupling_mode {coupling_mode!r}")
+    
+            fixed = "DOPRI5" if case_id >= 2 else (
+                "JFNK" if cm_native == "closed_loop_solver_coupled" else "RODAS5P"
+            )
+            if norm_method not in ("AUTO", fixed):
+                raise ValueError(f"built-in case and coupling require method={fixed!r} or AUTO")
+            raw = _native_core.solve_ivp_mosaic(
+                case_id=int(case_id),
+                flags=flags_str,
+                rtol=rtol_f,
+                atol=atol_s,
+                tau=max(rtol_f, 1e-8),
+                y0=y0_opt,
+                t_span=(t0, t_end),
+                n_outputs=n_out,
+                max_attempts=int(max_steps),
+                lib_path=lib_path,
+                derivative_policy=policy,
+                coupling_mode=cm_native,
+            )
+            counters = raw.get("counters", {})
+            nfev, njev, nlu, deriv_calls = _derive_counts(counters)
+            ok = bool(raw["success"])
+            if norm_gpu == "on" and not raw["gpu_used"]:
+                raise RuntimeError(
+                    "gpu='on' requested but built-in solve did not use a GPU"
+                    + ("" if ok else f" (native error: {raw.get('error_message', 'unknown')})")
+                )
+            return OdeResult(
+                t=raw["t"],
+                y=raw["y"].T.copy(),
+                sol=None,
+                t_events=None,
+                y_events=None,
+                nfev=nfev,
+                njev=njev,
+                nlu=nlu,
+                status=0 if ok else -1,
+                message="The solver successfully reached the end of the integration interval." if ok else str(raw.get("error_message", "native solve failed")),
+                success=ok,
+                method_used=str(raw.get("route", norm_method)),
+                method_switches=0,
+                gpu_used=bool(raw.get("gpu_used", False)),
+                coupling_mode=str(raw.get("coupling_mode", cm_native)),
+                max_backward_error=None,
+                max_residual_wrms=None,
+                false_acceptances=None,
+                nvrtc_compile_ns=int(counters.get("nvrtc_compile_ns", 0)),
+                derivative_calls=deriv_calls,
+                dropped_events=0,
+                fallback_reason="",
+            )
+    
+        # Reject non-default module_flags on non-case_id routes fail-closed (no silent ignore).
+        if module_flags is not None:
+            raise ValueError(
+                "module_flags is only supported in built-in case_id mode; omit module_flags for fun/rhs_expr/LAWSON routes"
+            )
+    
+        # Validate y0 for all non-case_id paths.
+        if y0 is None:
+            raise ValueError("y0 is required unless case_id is provided")
+        y0_arr = np.ascontiguousarray(y0, dtype=np.float64)
+        if y0_arr.ndim != 1 or y0_arr.size == 0 or not np.all(np.isfinite(y0_arr)):
+            raise ValueError("y0 must be a non-empty finite 1D float64 array")
+        dim = int(y0_arr.size)
+        atol_scalar, atol_vec = _normalize_atol(atol, dim)
+    
+        # =========================================================================
+        # Path 2: Pure AST / NVRTC rhs_expr solve (zero Python callbacks, GIL released)
+        # =========================================================================
+        if rhs_expr is not None:
+            if fun is not None:
+                raise ValueError("pass either fun or rhs_expr, not both")
+            if event_specs:
+                raise ValueError("events are not supported directly in rhs_expr mode")
+            expr_list = _normalize_rhs_expr(rhs_expr)
+            mode, boundary, nx, ny = _normalize_stencil(stencil)
+            params_arr = (
+                np.empty(0, dtype=np.float64)
+                if params is None
+                else np.ascontiguousarray(params, dtype=np.float64)
+            )
+            if params_arr.ndim != 1 or not np.all(np.isfinite(params_arr)):
+                raise ValueError("params must be a finite 1D float64 array")
+    
+            # Fail-closed strict validation BEFORE any GPU/NVRTC call.
+>           _native_core.validate_rhs_expr(
+                expressions=expr_list,
+                domain_mode=mode,
+                lap1d_boundary=boundary,
+                num_params=int(params_arr.size),
+                grid_nx=nx,
+                grid_ny=ny,
+                y_len=dim,
+            )
+E           ValueError: component 0: unknown identifier or disallowed function
+
+src/mosaic_ode/api.py:985: ValueError
+________________ test_verify_preproduct_preserves_admit_exit_75 ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-cosmosapjw/pytest-323/test_verify_preproduct_preserv0')
+
+    def test_verify_preproduct_preserves_admit_exit_75(tmp_path):
+        import os
+        import stat
+        import subprocess
+    
+        stub_bin = tmp_path / "bin"
+        stub_bin.mkdir()
+        fake_git = stub_bin / "git"
+        fake_git.write_text(
+            "#!/usr/bin/env bash\n"
+            'if [[ "$1" == "research" && "$2" == "admit" ]]; then\n'
+            '  echo \'{"level":"defer"}\' >&2\n'
+            "  exit 75\n"
+            "fi\n"
+            "exec /usr/bin/git \"$@\"\n"
+        )
+        fake_git.chmod(fake_git.stat().st_mode | stat.S_IEXEC)
+        env = os.environ.copy()
+        env["PATH"] = f"{stub_bin}:{env['PATH']}"
+        env["MOSAIC_ALLOW_FIXTURE_VERIFY"] = "0"
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["PYTEST_ADDOPTS"] = "-k 'not test_verify_preproduct_preserves_admit_exit_75'"
+        proc = subprocess.run(
+            ["./scripts/verify_preproduct.sh"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+>       assert proc.returncode == 75, proc.stderr + proc.stdout
+E       AssertionError: running build_ext
+E         copying build/lib.linux-x86_64-cpython-312/weaveode/_native.cpython-312-x86_64-linux-gnu.so -> src/weaveode
+E         ........................................................................ [ 45%]
+E         ........................................................................ [ 90%]
+E         ....F...........                                                         [100%]
+E         =================================== FAILURES ===================================
+E         ________ test_python_gpu_on_rhs_expr_missing_nvrtc_raises_runtime_error ________
+E         
+E         tmp_path = PosixPath('/tmp/pytest-of-cosmosapjw/pytest-324/test_python_gpu_on_rhs_expr_mi0')
+E         
+E             def test_python_gpu_on_rhs_expr_missing_nvrtc_raises_runtime_error(tmp_path: Path) -> None:
+E                 import numpy as np
+E                 from mosaic_ode import solve_ivp
+E             
+E                 with pytest.raises(RuntimeError):
+E         >           solve_ivp(
+E                         None,
+E                         (0.0, 1.0),
+E                         np.array([1.0]),
+E                         rhs_expr=["-y0"],
+E                         method="DOPRI5",
+E                         gpu="on",
+E                         nvrtc_lib_path=str(tmp_path / "missing_nvrtc.so"),
+E                     )
+E         
+E         tests/test_v10q_build_identity.py:217: 
+E         _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+E         
+E         fun = None, t_span = (0.0, 1.0), y0 = array([1.]), method = 'DOPRI5'
+E         t_eval = None, dense_output = False, events = None, rtol = 1e-06, atol = 1e-08
+E         jac = None, jac_banded = None, jvp = None, derivative_policy = None, gpu = 'on'
+E         rhs_expr = ['-y0'], module_flags = None, params = None, stencil = None
+E         max_step = None, time_derivative = None, is_autonomous = False
+E         initial_step = None, max_steps = 100000, enforce_nonnegativity = False
+E         nonneg_tol = 1e-14, prefer_bdf_for_stiff = False, lawson_blocks = None
+E         lawson_residual = None, case_id = None
+E         coupling_mode = 'shadow_sidecar_verified', lib_path = None
+E         nvrtc_lib_path = '/tmp/pytest-of-cosmosapjw/pytest-324/test_python_gpu_on_rhs_expr_mi0/missing_nvrtc.so'
+E         cache_dir = None
+E         
+E             def solve_ivp(
+E                 fun: Callable[[float, np.ndarray], np.ndarray] | None,
+E                 t_span: Sequence[float],
+E                 y0: Any,
+E                 method: str = "AUTO",
+E                 t_eval: Any = None,
+E                 dense_output: bool = False,
+E                 events: Any = None,
+E                 rtol: float = 1e-6,
+E                 atol: float | Sequence[float] | np.ndarray = 1e-8,
+E                 jac: Callable | None = None,
+E                 jac_banded: tuple[int, int, Callable] | None = None,
+E                 jvp: Callable | None = None,
+E                 derivative_policy: str | None = None,
+E                 gpu: str = "auto",
+E                 rhs_expr: str | Sequence[str] | None = None,
+E                 module_flags: str | None = None,
+E                 params: Any = None,
+E                 stencil: dict[str, Any] | None = None,
+E                 max_step: float | None = None,
+E                 *,
+E                 time_derivative: Callable | None = None,
+E                 is_autonomous: bool = False,
+E                 initial_step: float | None = None,
+E                 max_steps: int = 100000,
+E                 enforce_nonnegativity: bool = False,
+E                 nonneg_tol: float = 1e-14,
+E                 prefer_bdf_for_stiff: bool = False,
+E                 lawson_blocks: Any = None,
+E                 lawson_residual: Callable | None = None,
+E                 case_id: int | None = None,
+E                 coupling_mode: str = "shadow_sidecar_verified",
+E                 lib_path: str | None = None,
+E                 nvrtc_lib_path: str | None = None,
+E                 cache_dir: str | None = None,
+E             ) -> OdeResult:
+E                 """Solve an initial value problem ``dy/dt = f(t, y)`` with SciPy-compatible API.
+E             
+E                 Nonnegativity is available on the callback polyalgorithm only. Built-in
+E                 problems have fixed routes, scalar tolerances and internal step selection.
+E                 A missing independent step audit is reported as false_acceptances=None.
+E                 """
+E                 norm_method = _normalize_method(method)
+E                 if enforce_nonnegativity:
+E                     if norm_method in ("JFNK", "LAWSON") or case_id is not None or rhs_expr is not None:
+E                         raise ValueError("enforce_nonnegativity requires the callback polyalgorithm")
+E                     if not math.isfinite(nonneg_tol) or nonneg_tol < 0:
+E                         raise ValueError("nonneg_tol must be finite and nonnegative")
+E                 norm_gpu = _normalize_gpu(gpu)
+E                 t0, t_end = _normalize_t_span(t_span)
+E                 t_eval_arr = _normalize_t_eval(t_eval, t0, t_end)
+E                 event_specs = _normalize_events(events)
+E             
+E                 rtol_f = float(rtol)
+E                 if not (math.isfinite(rtol_f) and rtol_f >= 0.0):
+E                     raise ValueError("rtol must be finite and non-negative")
+E                 max_step_f = math.inf if max_step is None else float(max_step)
+E                 if not (max_step_f > 0.0 and not math.isnan(max_step_f)):
+E                     raise ValueError("max_step must be positive")
+E                 init_step_f = 0.0 if initial_step is None else float(initial_step)
+E                 if not (math.isfinite(init_step_f) and init_step_f >= 0.0):
+E                     raise ValueError("initial_step must be finite and non-negative")
+E                 if max_steps <= 0:
+E                     raise ValueError("max_steps must be positive")
+E             
+E                 has_provided_deriv = any(x is not None for x in (jac, jac_banded, jvp, time_derivative))
+E                 policy = _normalize_policy(
+E                     derivative_policy,
+E                     method=norm_method,
+E                     has_provided_deriv=has_provided_deriv,
+E                 )
+E             
+E                 # Strict validation of module_flags if provided.
+E                 flags_str = "B" if module_flags is None else str(module_flags)
+E                 if module_flags is not None:
+E                     if not flags_str:
+E                         raise ValueError("module_flags cannot be empty")
+E                     allowed = set("BWETHMGA")
+E                     seen: set[str] = set()
+E                     for ch in flags_str:
+E                         if ch not in allowed:
+E                             raise ValueError(f"unknown module flag {ch!r} in {flags_str!r}")
+E                         if ch in seen:
+E                             raise ValueError(f"duplicate module flag {ch!r} in {flags_str!r}")
+E                         seen.add(ch)
+E                     if "B" not in seen:
+E                         raise ValueError("module_flags must include base backbone 'B'")
+E             
+E                 # =========================================================================
+E                 # Path 1: Built-in native PDE driver (fun is None, rhs_expr is None, case_id is set)
+E                 # =========================================================================
+E                 if fun is None and rhs_expr is None and case_id is not None:
+E                     if dense_output or event_specs:
+E                         raise ValueError("built-in case_id mode does not support dense_output or events")
+E                     if t_eval_arr is not None:
+E                         expected_grid = np.linspace(t0, t_end, int(t_eval_arr.size), dtype=np.float64)
+E                         if t_eval_arr.size < 2 or not np.allclose(
+E                             t_eval_arr, expected_grid, rtol=0.0, atol=1e-12 * max(1.0, abs(t_end - t0))
+E                         ):
+E                             raise ValueError(
+E                                 "built-in case_id mode only supports uniform t_eval spanning [t0, t_end] with >= 2 points"
+E                             )
+E                     n_out = 101 if t_eval_arr is None else int(t_eval_arr.size)
+E                     y0_opt = None if y0 is None else np.ascontiguousarray(y0, dtype=np.float64)
+E                     if np.ndim(atol) or not math.isfinite(float(atol)) or float(atol) <= 0:
+E                         raise ValueError("built-in case_id mode requires a positive finite scalar atol")
+E                     atol_s = float(atol)
+E                     if not isinstance(case_id, (int, np.integer)) or isinstance(case_id, bool) or not 0 <= case_id <= 3:
+E                         raise ValueError("case_id must be an integer in [0, 3]")
+E                     if init_step_f or math.isfinite(max_step_f) or has_provided_deriv:
+E                         raise ValueError("built-in mode does not accept step overrides or derivative callbacks")
+E                     if norm_gpu == "off" and flags_str != "B":
+E                         raise ValueError("gpu='off' requires the CPU-only built-in flags 'B'")
+E                     if norm_gpu == "on" and flags_str == "B":
+E                         raise ValueError("gpu='on' requires a GPU-enabled module configuration")
+E                     cm = str(coupling_mode).strip().lower()
+E                     if cm in ("closed_loop", "closed_loop_solver_coupled"):
+E                         cm_native = "closed_loop_solver_coupled"
+E                     elif cm in ("shadow", "shadow_sidecar_verified"):
+E                         cm_native = "shadow_sidecar_verified"
+E                     else:
+E                         raise ValueError(f"unknown coupling_mode {coupling_mode!r}")
+E             
+E                     fixed = "DOPRI5" if case_id >= 2 else (
+E                         "JFNK" if cm_native == "closed_loop_solver_coupled" else "RODAS5P"
+E                     )
+E                     if norm_method not in ("AUTO", fixed):
+E                         raise ValueError(f"built-in case and coupling require method={fixed!r} or AUTO")
+E                     raw = _native_core.solve_ivp_mosaic(
+E                         case_id=int(case_id),
+E                         flags=flags_str,
+E                         rtol=rtol_f,
+E                         atol=atol_s,
+E                         tau=max(rtol_f, 1e-8),
+E                         y0=y0_opt,
+E                         t_span=(t0, t_end),
+E                         n_outputs=n_out,
+E                         max_attempts=int(max_steps),
+E                         lib_path=lib_path,
+E                         derivative_policy=policy,
+E                         coupling_mode=cm_native,
+E                     )
+E                     counters = raw.get("counters", {})
+E                     nfev, njev, nlu, deriv_calls = _derive_counts(counters)
+E                     ok = bool(raw["success"])
+E                     if norm_gpu == "on" and not raw["gpu_used"]:
+E                         raise RuntimeError(
+E                             "gpu='on' requested but built-in solve did not use a GPU"
+E                             + ("" if ok else f" (native error: {raw.get('error_message', 'unknown')})")
+E                         )
+E                     return OdeResult(
+E                         t=raw["t"],
+E                         y=raw["y"].T.copy(),
+E                         sol=None,
+E                         t_events=None,
+E                         y_events=None,
+E                         nfev=nfev,
+E                         njev=njev,
+E                         nlu=nlu,
+E                         status=0 if ok else -1,
+E                         message="The solver successfully reached the end of the integration interval." if ok else str(raw.get("error_message", "native solve failed")),
+E                         success=ok,
+E                         method_used=str(raw.get("route", norm_method)),
+E                         method_switches=0,
+E                         gpu_used=bool(raw.get("gpu_used", False)),
+E                         coupling_mode=str(raw.get("coupling_mode", cm_native)),
+E                         max_backward_error=None,
+E                         max_residual_wrms=None,
+E                         false_acceptances=None,
+E                         nvrtc_compile_ns=int(counters.get("nvrtc_compile_ns", 0)),
+E                         derivative_calls=deriv_calls,
+E                         dropped_events=0,
+E                         fallback_reason="",
+E                     )
+E             
+E                 # Reject non-default module_flags on non-case_id routes fail-closed (no silent ignore).
+E                 if module_flags is not None:
+E                     raise ValueError(
+E                         "module_flags is only supported in built-in case_id mode; omit module_flags for fun/rhs_expr/LAWSON routes"
+E                     )
+E             
+E                 # Validate y0 for all non-case_id paths.
+E                 if y0 is None:
+E                     raise ValueError("y0 is required unless case_id is provided")
+E                 y0_arr = np.ascontiguousarray(y0, dtype=np.float64)
+E                 if y0_arr.ndim != 1 or y0_arr.size == 0 or not np.all(np.isfinite(y0_arr)):
+E                     raise ValueError("y0 must be a non-empty finite 1D float64 array")
+E                 dim = int(y0_arr.size)
+E                 atol_scalar, atol_vec = _normalize_atol(atol, dim)
+E             
+E                 # =========================================================================
+E                 # Path 2: Pure AST / NVRTC rhs_expr solve (zero Python callbacks, GIL released)
+E                 # =========================================================================
+E                 if rhs_expr is not None:
+E                     if fun is not None:
+E                         raise ValueError("pass either fun or rhs_expr, not both")
+E                     if event_specs:
+E                         raise ValueError("events are not supported directly in rhs_expr mode")
+E                     expr_list = _normalize_rhs_expr(rhs_expr)
+E                     mode, boundary, nx, ny = _normalize_stencil(stencil)
+E                     params_arr = (
+E                         np.empty(0, dtype=np.float64)
+E                         if params is None
+E                         else np.ascontiguousarray(params, dtype=np.float64)
+E                     )
+E                     if params_arr.ndim != 1 or not np.all(np.isfinite(params_arr)):
+E                         raise ValueError("params must be a finite 1D float64 array")
+E             
+E                     # Fail-closed strict validation BEFORE any GPU/NVRTC call.
+E         >           _native_core.validate_rhs_expr(
+E                         expressions=expr_list,
+E                         domain_mode=mode,
+E                         lap1d_boundary=boundary,
+E                         num_params=int(params_arr.size),
+E                         grid_nx=nx,
+E                         grid_ny=ny,
+E                         y_len=dim,
+E                     )
+E         E           ValueError: component 0: unknown identifier or disallowed function
+E         
+E         src/mosaic_ode/api.py:985: ValueError
+E         =========================== short test summary info ============================
+E         FAILED tests/test_v10q_build_identity.py::test_python_gpu_on_rhs_expr_missing_nvrtc_raises_runtime_error
+E         1 failed, 159 passed, 1 deselected in 87.57s (0:01:27)
+E         
+E       assert 1 == 75
+E        +  where 1 = CompletedProcess(args=['./scripts/verify_preproduct.sh'], returncode=1, stdout='running build_ext\ncopying build/lib.l...u_on_rhs_expr_missing_nvrtc_raises_runtime_error\n1 failed, 159 passed, 1 deselected in 87.57s (0:01:27)\n', stderr='').returncode
+
+tests/test_backup.py:85: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v10q_build_identity.py::test_python_gpu_on_rhs_expr_missing_nvrtc_raises_runtime_error
+FAILED tests/test_backup.py::test_verify_preproduct_preserves_admit_exit_75
+2 failed, 8 passed in 96.74s (0:01:36)

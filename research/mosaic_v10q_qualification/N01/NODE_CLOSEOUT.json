@@ -1,0 +1,13 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N01",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "port_emitted": "build_identity",
+  "primary_artifact": "research/mosaic_v10q_qualification/N01/BUILD.json",
+  "base_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
+  "c9_initial_verdict": "NEEDS_MORE_EVIDENCE",
+  "c9_resolution": "All 4 HIGH and actionable MEDIUM/LOW findings fixed and re-verified (see C9_REVIEW.md).",
+  "next_prioritized_node": "M10Q-N03",
+  "release_decision_current": "HOLD"
+}

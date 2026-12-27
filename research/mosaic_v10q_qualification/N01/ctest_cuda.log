@@ -1,0 +1,55 @@
+# CMD: ctest --test-dir build-cuda-verify --output-on-failure
+Internal ctest changing into directory: /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+Test project /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify
+      Start  1: c_api_smoke
+ 1/24 Test  #1: c_api_smoke ......................   Passed    0.00 sec
+      Start  2: candidate_bundle_smoke
+ 2/24 Test  #2: candidate_bundle_smoke ...........   Passed    0.00 sec
+      Start  3: c_api_v2_smoke
+ 3/24 Test  #3: c_api_v2_smoke ...................   Passed    0.00 sec
+      Start  4: capabilities_and_units
+ 4/24 Test  #4: capabilities_and_units ...........   Passed    0.00 sec
+      Start  5: poly_cpu_backbone
+ 5/24 Test  #5: poly_cpu_backbone ................   Passed    0.01 sec
+      Start  6: rodas5p_persistent_session
+ 6/24 Test  #6: rodas5p_persistent_session .......   Passed    0.01 sec
+      Start  7: dense_events_autoswitch
+ 7/24 Test  #7: dense_events_autoswitch ..........   Passed    0.01 sec
+      Start  8: companion_loader
+ 8/24 Test  #8: companion_loader .................   Passed    0.00 sec
+      Start  9: nvrtc_fast_ode
+ 9/24 Test  #9: nvrtc_fast_ode ...................   Passed    0.79 sec
+      Start 10: nd_shadow_probe
+10/24 Test #10: nd_shadow_probe ..................   Passed    0.24 sec
+      Start 11: full_dim_pde_kernels
+11/24 Test #11: full_dim_pde_kernels .............   Passed    0.52 sec
+      Start 12: vector_modules
+12/24 Test #12: vector_modules ...................   Passed    2.25 sec
+      Start 13: device_trajectory_kernels
+13/24 Test #13: device_trajectory_kernels ........   Passed   14.37 sec
+      Start 14: closed_loop_jfnk
+14/24 Test #14: closed_loop_jfnk .................   Passed    0.76 sec
+      Start 15: libtorch_bridge_smoke
+15/24 Test #15: libtorch_bridge_smoke ............   Passed    0.76 sec
+      Start 16: arena_nvrtc_parity
+16/24 Test #16: arena_nvrtc_parity ...............   Passed    0.65 sec
+      Start 17: cowork_switcher
+17/24 Test #17: cowork_switcher ..................   Passed    0.62 sec
+      Start 18: window_and_causal
+18/24 Test #18: window_and_causal ................   Passed    0.57 sec
+      Start 19: topology_eess
+19/24 Test #19: topology_eess ....................   Passed    0.58 sec
+      Start 20: homotopy
+20/24 Test #20: homotopy .........................   Passed    0.67 sec
+      Start 21: shared_krylov
+21/24 Test #21: shared_krylov ....................   Passed    0.57 sec
+      Start 22: online_adapter
+22/24 Test #22: online_adapter ...................   Passed    0.55 sec
+      Start 23: graph_epoch
+23/24 Test #23: graph_epoch ......................   Passed    0.56 sec
+      Start 24: native_factorial_driver_base
+24/24 Test #24: native_factorial_driver_base .....   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 24
+
+Total Test time (real) =  24.54 sec

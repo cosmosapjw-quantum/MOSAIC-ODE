@@ -84,3 +84,25 @@ def test_verify_preproduct_preserves_admit_exit_75(tmp_path):
     )
     assert proc.returncode == 75, proc.stderr + proc.stdout
     assert "deferred" in proc.stderr or "rejected" in proc.stderr
+
+
+def test_backup_freezes_v10p_and_allows_v10q_execution_state(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "no-home")
+    v10p_state = Path("research/mosaic_v10p_prodgrade/EXECUTION_STATE.json")
+    v10q_state = Path("research/mosaic_v10q_qualification/EXECUTION_STATE.json")
+    v10p_state.parent.mkdir(parents=True)
+    v10q_state.parent.mkdir(parents=True)
+    v10p_state.write_text('{"dag_status":"DAG_CLOSED"}\n')
+    v10q_state.write_text('{"dag_status":"PLANNED","ready_nodes":["M10Q-N01"]}\n')
+    out = Path("backups/latest.zip")
+    backup(out, [v10p_state, v10q_state])
+
+    # Advancing v1.0q state is permitted.
+    v10q_state.write_text('{"dag_status":"RUNNING","ready_nodes":["M10Q-N02"]}\n')
+    backup(out, [v10p_state, v10q_state])
+
+    # Modifying frozen v1.0p state must be rejected.
+    v10p_state.write_text('{"dag_status":"MUTATED"}\n')
+    with pytest.raises(ValueError, match="preserve previous evidence"):
+        backup(out, [v10p_state, v10q_state])

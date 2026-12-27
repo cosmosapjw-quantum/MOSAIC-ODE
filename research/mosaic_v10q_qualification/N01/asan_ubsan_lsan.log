@@ -1,0 +1,28 @@
+Internal ctest changing into directory: /tmp/v10q_asan
+Test project /tmp/v10q_asan
+      Start  1: c_api_smoke
+ 1/10 Test  #1: c_api_smoke ......................   Passed    0.01 sec
+      Start  2: candidate_bundle_smoke
+ 2/10 Test  #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+      Start  3: c_api_v2_smoke
+ 3/10 Test  #3: c_api_v2_smoke ...................   Passed    0.01 sec
+      Start  4: capabilities_and_units
+ 4/10 Test  #4: capabilities_and_units ...........   Passed    0.01 sec
+      Start  5: poly_cpu_backbone
+ 5/10 Test  #5: poly_cpu_backbone ................   Passed    0.10 sec
+      Start  6: rodas5p_persistent_session
+ 6/10 Test  #6: rodas5p_persistent_session .......   Passed    0.09 sec
+      Start  7: dense_events_autoswitch
+ 7/10 Test  #7: dense_events_autoswitch ..........   Passed    0.18 sec
+      Start  8: companion_loader
+ 8/10 Test  #8: companion_loader .................   Passed    0.01 sec
+      Start  9: nvrtc_fast_ode
+ 9/10 Test  #9: nvrtc_fast_ode ...................   Passed    0.02 sec
+      Start 10: native_factorial_driver_base
+10/10 Test #10: native_factorial_driver_base .....   Passed    0.11 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   0.55 sec
+{"success":true,"status":0,"seconds":0.149504668,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":null,"audited_accept_count":0,"audit_kind":"not_run","max_backward_error":2.429e-16,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":1109,"jvp_evals":0,"jacobian_evals":136,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":139,"linear_solves":1112,"accepted_steps":136,"rejected_steps":3,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+b8ffba5e798beb3bcc37c3e50733a6f9cdd7aa7fc0bd7031ad6193e0cb353ea2  /tmp/v10q_asan/mosaic_cohort_cowork_v10p

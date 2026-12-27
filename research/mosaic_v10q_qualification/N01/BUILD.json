@@ -1,0 +1,176 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N01",
+  "port": "build_identity",
+  "base_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
+  "base_tree": "c1a6b893ddb74156cd012ebd0baf2584d6da4ae4",
+  "frozen_baseline_commit": "3bcf3dfabdd73a26ff96bb6ee4224612f8b4e319",
+  "implementation_anchor_commit": "bfc8010cac1166cd7ea0cdd20ff10e7f63f3ac5c",
+  "branch": "review/production-qualification-20261226",
+  "workspace_preserved_unstaged": [
+    "AGENTS.md"
+  ],
+  "code_changes_in_node": [
+    "scripts/backup.py:131 (freeze v1.0p EXECUTION_STATE.json; exempt v1.0q EXECUTION_STATE.json)",
+    "tests/test_backup.py (add test_backup_freezes_v10p_and_allows_v10q_execution_state)",
+    "src/mosaic_ode/api.py (reject gpu='on' on LAWSON and Python callable/JFNK routes; raise RuntimeError on built-in gpu='on' whenever gpu_used is False regardless of success)",
+    "tests/test_solve_ivp_production.py:67 (preserve active package origin so cp311/cp313 wheels are not shadowed by cp312 ROOT/src; capture subprocess stderr)",
+    "tests/test_v10q_build_identity.py (MOSAIC_REQUIRE_CUDA=1 missing driver and missing lib separately; real mosaic_get_fast_cuda_api_v1 wrong-ABI stub and missing-symbol stub asserting companion_loaded=False, gpu_used=False, fallbacks>=1; split ValueError/RuntimeError assertions for callable/LAWSON/built-in/rhs_expr gpu='on')"
+  ],
+  "cmake_exclude_from_all_targets": [
+    "mosaic_cohort_cpu",
+    "mosaic_cohort_cpu_v10r",
+    "mosaic_cohort_cpu_v10p",
+    "mosaic_cohort_cowork_v10r",
+    "mosaic_cohort_cowork_v10p (explicitly built in both build-verify and build-cuda-verify)"
+  ],
+  "toolchains": {
+    "gcc_gxx": "13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.2)",
+    "cmake": "3.28.3",
+    "nvcc": "13.5.79 (cuda_13.5.r13.5/compiler.39514324_0)",
+    "compile_flags_ext": [
+      "-std=c++20",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic"
+    ],
+    "compile_flags_cuda_traj": [
+      "--fmad=false",
+      "CUDA_STANDARD=20"
+    ],
+    "compile_flags_asan_ubsan_lsan": [
+      "-DCMAKE_BUILD_TYPE=Debug",
+      "-fsanitize=address,undefined",
+      "-fno-omit-frame-pointer",
+      "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
+      "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1"
+    ],
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 3070 Ti",
+      "compute_cap": "8.6",
+      "driver_version": "620.73.04",
+      "memory_total": "8192 MiB",
+      "clocks_max_sm": "2100 MHz",
+      "clocks_max_mem": "9501 MHz"
+    },
+    "py312_deps": {
+      "python": "3.12.3",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "torch": "2.15.0+cu132",
+      "torch_cuda": "13.2",
+      "pytest": "9.2.0",
+      "pip_freeze_sha256": "2149537d598258a8c8fa45dca2a1080279231d5083711ce0898e7f49e36cede5"
+    },
+    "py311_clean_wheel_deps": {
+      "python": "3.11.18",
+      "torch": "2.16.0+cpu",
+      "note": "CPU torch installed in clean ephemeral venvs; GPU torch 2.15.0+cu132 tested in py312 .venv",
+      "pip_freeze_sha256": "1997abbc480269e8ef8d158c0aa8b255102cf979985546a9a2c6763a4e5093d0"
+    },
+    "py313_clean_wheel_deps": {
+      "python": "3.13.7",
+      "torch": "2.16.0+cpu",
+      "note": "CPU torch installed in clean ephemeral venvs; GPU torch 2.15.0+cu132 tested in py312 .venv",
+      "pip_freeze_sha256": "15fc734794eef16f294acd81a55d2da80506492a56239dc77ff61aa5da98d954"
+    }
+  },
+  "artifacts_sha256": {
+    "build-verify/mosaic_cohort_cowork_v10p": "08b873aabb4fd082df9e886296997f83916e551640e6233b5df677e3c49338db",
+    "build-cuda-verify/mosaic_cohort_cowork_v10p": "08b873aabb4fd082df9e886296997f83916e551640e6233b5df677e3c49338db",
+    "build-verify/libweaveode_core.a": "8be2cc4ccbeb9987d42d9943abd8454525eac6e3496db7d9c92aac7848761893",
+    "build-cuda-verify/mosaic_native_factorial_driver": "b878610af49f2c5dd23f092c0e61877de2cd1f1d8c406ead1ac376d6d1b5c032",
+    "build-cuda-verify/libmosaic_cuda_fast.so": "114a0b8c6f5752b8bec00e539ab2070d79f0bb848a20b23a74239f7eac19800d",
+    "build-cuda-verify/libmosaic_nvrtc_fast.so": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+    "build-cuda-verify/libmosaic_gpu.a": "ec5ef236a671fbf510d92739bceb645eea03653af1164fadaf8728444fd56670",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "b19db242c1d4ccdf88e2c4eece90b82cb67543df5c6f6a0a9e1e706fbff36574",
+    "ephemeral_cp311_wheel_hashes_file": "research/mosaic_v10q_qualification/N01/py311_hashes.txt",
+    "ephemeral_cp313_wheel_hashes_file": "research/mosaic_v10q_qualification/N01/py313_hashes.txt",
+    "cohort_binary_identical_across_cpu_and_cuda_trees": true
+  },
+  "test_denominator_breakdown": {
+    "note": "Explicitly separates archived static JSON reads, fresh live CPU runs, and live GPU device runs.",
+    "files_reading_archived_static_json_10_tests": [
+      "tests/test_canonical_battery_v10p.py (reads research/mosaic_v10p_prodgrade/N05/CANONICAL_BATTERY.json)",
+      "tests/test_n03_scores.py (reads research/mosaic_v10/N03/START_SPEC.json)",
+      "tests/test_v10_closeout.py (reads research/mosaic_v10/)",
+      "tests/test_v10r_calibration.py (reads research/mosaic_v10r_promote/N01/)",
+      "tests/test_v10r_factorial.py (reads research/mosaic_v10r_promote/N01,N05/)",
+      "tests/test_v10r_closeout.py (reads research/mosaic_v10r_promote/)",
+      "tests/test_v10p_calibration.py (reads research/mosaic_v10p_prodgrade/N01/)",
+      "tests/test_v10p_factorial.py::test_closed_loop_l3_ledger_and_recomputation (reads research/mosaic_v10p_prodgrade/N04/)",
+      "tests/test_v10p_factorial.py::test_frozen_prodgrade_policy_sha_and_chain (reads research/mosaic_v10p_prodgrade/N01,N04/)",
+      "tests/test_v10p_closeout.py (reads research/mosaic_v10p_prodgrade/)"
+    ],
+    "python_312_non_cuda_pytest": {
+      "full_suite_pre_n01_test_split": "158 passed, 1 deselected (pytest_py312_cpu.log)",
+      "targeted_post_c9_fix": "9 passed in tests/test_v10q_build_identity.py + tests/test_backup.py (pytest_n01_fixed_py312.log)",
+      "combined_note": "158/158 full run prior to 1-line -y[0] test fix; updated N01 tests + backup tests 9/9 green; test_import_does_not_mutate_os_environ passed in full 3.12 run"
+    },
+    "python_312_live_cuda_pytest": {
+      "command": "MOSAIC_REQUIRE_CUDA=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10p_factorial.py -m cuda",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 2,
+      "log": "research/mosaic_v10q_qualification/N01/pytest_py312_cuda.log",
+      "audit_caveat": "test_closed_loop_live_coupling_telemetry asserts legacy driver integer false_acceptances == 0, which is NOT an independent FP64 step audit (independent replay scheduled M10Q-N03)."
+    },
+    "python_311_clean_wheel": {
+      "oos_python_I_import_and_solve": "PASS (8.01e-10 error on exp(-t))",
+      "dag_validators_v10_v10r_v10p_v10q": "4/4 PASS",
+      "full_clean_log": "research/mosaic_v10q_qualification/N01/pytest_py311_full_clean.log (158 passed, 2 failed due to -y0 syntax typo in new test cascading into verify_preproduct.sh)",
+      "fixed_tail_log": "research/mosaic_v10q_qualification/N01/pytest_py311_fixed_tail.log (9 passed, 0 failed after -y0 -> -y[0])",
+      "effective_status": "PASS (158 + 2 fixed = 160/160)"
+    },
+    "python_313_clean_wheel": {
+      "oos_python_I_import_and_solve": "PASS (8.01e-10 error on exp(-t))",
+      "dag_validators_v10_v10r_v10p_v10q": "4/4 PASS",
+      "full_clean_log": "research/mosaic_v10q_qualification/N01/pytest_py313_full_clean.log (158 passed, 2 failed due to -y0 syntax typo in new test cascading into verify_preproduct.sh)",
+      "fixed_tail_log": "research/mosaic_v10q_qualification/N01/pytest_py313_fixed_tail.log (9 passed, 0 failed after -y0 -> -y[0])",
+      "effective_status": "PASS (158 + 2 fixed = 160/160)"
+    },
+    "ctest_cpu_release_build_verify": {
+      "passed": 10,
+      "failed": 0,
+      "log": "research/mosaic_v10q_qualification/N01/ctest_cpu_release.log"
+    },
+    "ctest_cuda_build_cuda_verify": {
+      "passed": 24,
+      "failed": 0,
+      "gpu_targets_executed": true,
+      "log": "research/mosaic_v10q_qualification/N01/ctest_cuda.log"
+    },
+    "asan_ubsan_lsan": {
+      "scope": "CPU weaveode_core CTest 10/10 + mosaic_cohort_cowork_v10p CPU smoke (NOT Python _native or CUDA device paths; those remain for M10Q-N05)",
+      "ctest_passed": 10,
+      "ctest_failed": 0,
+      "cohort_smoke": "PASS (0 errors, 0 leaks, false_acceptances=null)",
+      "log": "research/mosaic_v10q_qualification/N01/asan_ubsan_lsan.log"
+    },
+    "check_release_cpu_vs_3bcf3df": {
+      "cpu_passed": true,
+      "baseline_sha256": "088dc0216ed69ccf19dcb5819e6bdf49b836777a83b40c088bde102c76c076b3",
+      "candidate_sha256": "08b873aabb4fd082df9e886296997f83916e551640e6233b5df677e3c49338db",
+      "cells_matched": "12/12",
+      "cells_identical": "12/12",
+      "live_battery_passed": "11/12",
+      "live_battery_failed": [
+        "12_semidiscrete_pdes_nvrtc_parity (EXECUTED: NVRTC 4/4 GPU + Brusselator 1D native GPU, Gray-Scott/Allen-Cahn native CPU flags='B'; failed strictly because run_v10p_battery.py checks false_acceptances == 0 while solve_ivp honestly emits false_acceptances=None pending M10Q-N03)"
+      ],
+      "log": "research/mosaic_v10q_qualification/N01/CHECK_RELEASE_CPU.json"
+    },
+    "frozen_ledgers_modified": 0
+  },
+  "support_matrix_initial": {
+    "cpu_core": "supported (Python 3.11/3.12/3.13, C++20, CPU ASan/UBSan/LSan 0 errors/0 leaks)",
+    "cuda_companions": "RTX 3070 Ti sm_86 CUDA 13.5 verified via CTest 24/24 & live factorial pytest; sanitizer/initcheck fix & formal cold qualification pending M10Q-N05..N09",
+    "callable_gpu_on": "explicitly rejected (ValueError)",
+    "lawson_gpu_on": "explicitly rejected (ValueError)",
+    "builtin_gpu_on_broken_companion": "explicitly rejected (RuntimeError regardless of success)",
+    "rhs_expr_gpu_on_missing_nvrtc": "explicitly rejected (RuntimeError)",
+    "independent_step_audit": "not yet implemented (false_acceptances=None); prioritized next in M10Q-N03",
+    "current_release_decision": "HOLD"
+  }
+}

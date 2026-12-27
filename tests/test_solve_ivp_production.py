@@ -64,7 +64,13 @@ def test_import_does_not_mutate_os_environ():
     env = os.environ.copy()
     env.pop("MOSAIC_CUDA_FAST_LIB", None)
     env.pop("MOSAIC_CUDA_NVRTC_LIB", None)
-    env["PYTHONPATH"] = f"{ROOT / 'src'}:{ROOT}"
+    # Keep the active package origin so installed wheels (e.g. Python 3.11/3.13)
+    # are not shadowed by a cp312 editable .so under ROOT/src.
+    pkg_file = Path(mosaic_ode.__file__).resolve()
+    if pkg_file.is_relative_to(ROOT / "src"):
+        env["PYTHONPATH"] = f"{ROOT / 'src'}:{ROOT}"
+    else:
+        env.pop("PYTHONPATH", None)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     probe_code = (
         "import json, os; "
@@ -75,8 +81,9 @@ def test_import_does_not_mutate_os_environ():
         "changed = {k: [before.get(k), after.get(k)] for k in set(before) & set(after) if before[k] != after[k]}; "
         "print(json.dumps({'diff': diff, 'changed': changed, 'has_solve_ivp': hasattr(mosaic_ode, 'solve_ivp')}))"
     )
-    proc = subprocess.run([sys.executable, "-B", "-c", probe_code], env=env, capture_output=True, check=True)
-    info = json.loads(proc.stdout.decode("utf-8"))
+    proc = subprocess.run([sys.executable, "-B", "-c", probe_code], env=env, capture_output=True, text=True)
+    assert proc.returncode == 0, f"import probe failed rc={proc.returncode}: {proc.stderr}\n{proc.stdout}"
+    info = json.loads(proc.stdout)
     assert info["diff"] == {}
     assert info["changed"] == {}
     assert info["has_solve_ivp"] is True

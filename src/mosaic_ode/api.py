@@ -918,8 +918,11 @@ def solve_ivp(
         counters = raw.get("counters", {})
         nfev, njev, nlu, deriv_calls = _derive_counts(counters)
         ok = bool(raw["success"])
-        if ok and norm_gpu == "on" and not raw["gpu_used"]:
-            raise RuntimeError("gpu='on' requested but built-in solve did not use a GPU")
+        if norm_gpu == "on" and not raw["gpu_used"]:
+            raise RuntimeError(
+                "gpu='on' requested but built-in solve did not use a GPU"
+                + ("" if ok else f" (native error: {raw.get('error_message', 'unknown')})")
+            )
         return OdeResult(
             t=raw["t"],
             y=raw["y"].T.copy(),
@@ -1077,6 +1080,8 @@ def solve_ivp(
     # Path 3: LAWSON damped-rotation carrier (pure native GIL-released if no residual)
     # =========================================================================
     if norm_method == "LAWSON":
+        if norm_gpu == "on":
+            raise ValueError("gpu='on' is not supported for method='LAWSON' (CPU-only route)")
         if lawson_blocks is None:
             raise ValueError("method='LAWSON' requires lawson_blocks of shape (n_blocks, 2)")
         blocks_arr = np.ascontiguousarray(lawson_blocks, dtype=np.float64)
@@ -1176,6 +1181,11 @@ def solve_ivp(
     if policy == "forbidden" and norm_method in ("RODAS5P", "BDF", "JFNK"):
         raise ValueError(f"method={norm_method!r} requires derivative permission (forbidden under FUNCTION_ONLY)")
 
+    if norm_gpu == "on":
+        raise ValueError(
+            "gpu='on' is not supported for Python callable ODE routes "
+            "(use rhs_expr or built-in case_id with a GPU-enabled configuration)"
+        )
     if norm_method == "JFNK":
         return _solve_jfnk_python(
             fun,
