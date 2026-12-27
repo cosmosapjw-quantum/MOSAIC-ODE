@@ -2,12 +2,20 @@
 
 MOSAIC-ODE is a **GPU-assisted, topology-aware, online-adaptive integrated ODE solver** in pre-product bootstrap form.
 
-**Production review · HOLD.** The later [v1.0p closeout](research/mosaic_v10p_prodgrade/N06/RELEASE_REPORT_KO.md)
-recorded a scoped release candidate. The [independent review](research/mosaic_v10q_qualification/RELEASE_REVIEW_KO.md)
-found that the frozen cost model admits no cold GPU cell and the historical step-audit coverage is unknown.
+**Production review · HOLD (`MOSAIC-V10Q-QUALIFICATION-20261226`).** Nodes `M10Q-N01`–`M10Q-N05` are `achieved` (`build_identity`, `api_contract`, `step_oracle`, `numerical_battery`, `device_evidence`); `M10Q-N06`–`M10Q-N09` are `blocked` because the host stayed `shared_host` (CPU `loadavg` `12.18 / 13.56 >= 1.0`, `0` competing GPU apps; `0/360` cold confirmation processes executed). Historical [v1.0p](research/mosaic_v10p_prodgrade/N06/RELEASE_REPORT_KO.md) `SCOPED_RC` records are preserved unchanged and are **not** inherited as a production release certification.
 See the [ten-node qualification plan](docs/ssot/mosaic-v1.0q-qualification-20261226/DEVELOPMENT_PLAN_KO.md),
-[machine pointer](SSOT_QUALIFICATION.json) and [local handoff](docs/ssot/mosaic-v1.0q-qualification-20261226/HANDOFF_KO.md).
-Run `python3 -B -m benchmarks.review_cold_policy` for a read-only replay.
+[machine pointer](SSOT_QUALIFICATION.json), [local handoff](docs/ssot/mosaic-v1.0q-qualification-20261226/HANDOFF_KO.md), and [N10 release decision](research/mosaic_v10q_qualification/N10/RELEASE_DECISION.json).
+
+### Verified in `MOSAIC-V10Q-QUALIFICATION-20261226`
+
+- **Build & multi-Python (`M10Q-N01`):** Clean Python `3.11`/`3.12`/`3.13` wheels and out-of-source imports, explicit `EXCLUDE_FROM_ALL` target `mosaic_cohort_cowork_v10p`, CPU CTest `10/10`, CUDA CTest `24/24`, `MOSAIC_REQUIRE_CUDA=1` fail-closed negative checks.
+- **Public IVP API & events (`M10Q-N02`):** 21-cell support matrix (`7` methods × `3` routes) with zero silent ignores; strict `t_eval` boundaries, `t0` event ownership, clamped default `event.tol`, and `FUNCTION_ONLY` enforcement ([API_MATRIX.json](research/mosaic_v10q_qualification/N02/API_MATRIX.json)).
+- **Independent FP64 step oracle (`M10Q-N03`):** Standalone `benchmarks.step_oracle` (`false_acceptances=None` when unaudited; `0` false acceptances across `2,529` `N03`, `24,636` `N04`, `1,402` `N05` GPU, and `1,334` `N06` overlap-stitched steps; `22/22` negative controls caught).
+- **Numerical battery (`M10Q-N04`):** `12/12` live battery passing with dyadic fixed-`h` order `>= 4.8` (`DOPRI5 5.0033`, `TSIT5 4.9403`, `RODAS5P 5.0240`), Robertson conservation/positivity, Riccati events, and `12/12` PDE cells `d_ref <= tau/100` ([BATTERY.json](research/mosaic_v10q_qualification/N04/BATTERY.json)).
+- **CUDA `sm_86` device & sanitizers (`M10Q-N05`):** Opt-in dynamic shared-memory PCR kernel (`n=1024, 2048` single-CTA), `<= 4 ULP` identical-input parity, `18/18` sequential `compute-sanitizer` runs (`memcheck` 6/6, `initcheck` 3/3, `racecheck` 4/4, `synccheck` 5/5 with `MOSAIC_DISABLE_CUDA_GRAPH=1` 0-bit parity), post-edit CPU `ASan+UBSan+LSan` `10/10` (`0` errors/`0` leaks), and 3 relocatable companion `.so` ELF/RPATH/reload/recovery checks ([DEVICE.json](research/mosaic_v10q_qualification/N05/DEVICE.json)).
+- **Disjoint cost envelope & overlap handoff (`M10Q-N06`–`N09`):** Mid-trajectory `overlap-cowork` handoff verified `4/4` (`splice_gap = (0.0, 0.0)`, `0` false acceptances across `1,334` stitched steps), plus `shared_host` contended diagnostic only (`official_cost_calibration_valid: false`, `routing_policy_frozen: false`; cold `workspace_create` `~156–193 ms` vs pure CPU `1.06–56.90 ms`). No `POLICY.json` frozen and `0/360` cold confirmation processes run.
+
+Run `python3 -B -m benchmarks.review_cold_policy` for a read-only replay of the frozen baseline review.
 The public `solve_ivp` returns `false_acceptances=None` without an independent audit.
 Set `MOSAIC_REQUIRE_CUDA=1` when device coverage is mandatory.
 
