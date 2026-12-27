@@ -772,6 +772,7 @@ __global__ void rodas5p_finalize_summary_kernel(
     stats_out->pcr_fallback = final_fb;
     stats_out->window_iters = 0;
     stats_out->status = (final_fb == 0) ? MOSAIC_OK : MOSAIC_NUMERICAL_FAILURE;
+    stats_out->reserved_pad = 0;
 }
 
 __global__ void brusselator_bdf1_factor_init_kernel(
@@ -1272,6 +1273,8 @@ PdeDeviceWorkspace::PdeDeviceWorkspace(
     impl_->d_wrms_flags = impl_->d_fallback;
     check_cuda_rc(cudaMalloc(reinterpret_cast<void **>(&impl_->d_step_stats), sizeof(PdeStepStats)),
                   "cudaMalloc d_step_stats");
+    check_cuda_rc(cudaMemsetAsync(impl_->d_step_stats, 0, sizeof(PdeStepStats), impl_->stream),
+                  "cudaMemsetAsync d_step_stats");
 
     check_cuda_rc(cudaMalloc(reinterpret_cast<void **>(&impl_->d_win_y0), vec_bytes),
                   "cudaMalloc d_win_y0");

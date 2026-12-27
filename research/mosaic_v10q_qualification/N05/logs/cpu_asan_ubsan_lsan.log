@@ -1,0 +1,31 @@
+=== CTest ASan+UBSan+LSan ===
+Internal ctest changing into directory: /tmp/v10q_n05_asan
+Test project /tmp/v10q_n05_asan
+      Start  1: c_api_smoke
+      Start  2: candidate_bundle_smoke
+ 1/10 Test  #2: candidate_bundle_smoke ...........   Passed    0.01 sec
+      Start  3: c_api_v2_smoke
+ 2/10 Test  #1: c_api_smoke ......................   Passed    0.01 sec
+      Start  4: capabilities_and_units
+ 3/10 Test  #3: c_api_v2_smoke ...................   Passed    0.01 sec
+      Start  5: poly_cpu_backbone
+ 4/10 Test  #4: capabilities_and_units ...........   Passed    0.01 sec
+      Start  6: rodas5p_persistent_session
+ 5/10 Test  #6: rodas5p_persistent_session .......   Passed    0.09 sec
+      Start  7: dense_events_autoswitch
+ 6/10 Test  #5: poly_cpu_backbone ................   Passed    0.11 sec
+      Start  8: companion_loader
+ 7/10 Test  #8: companion_loader .................   Passed    0.01 sec
+      Start  9: nvrtc_fast_ode
+ 8/10 Test  #9: nvrtc_fast_ode ...................   Passed    0.02 sec
+      Start 10: native_factorial_driver_base
+ 9/10 Test #10: native_factorial_driver_base .....   Passed    0.12 sec
+10/10 Test  #7: dense_events_autoswitch ..........   Passed    0.21 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   0.33 sec
+=== cohort_cowork_v10p CPU ASan+UBSan+LSan ===
+{"success":true,"status":0,"seconds":0.112743100,"outputs":101,"gpu":false,"companion_loaded":false,"gate_decision":"CpuOnly","enabled_flags":"B","route":"RODAS5P_BANDED","kernel_family":"cpu","companion_load_ns":0,"workspace_create_ns":0,"teardown_ns":0,"h2d_count":0,"d2h_count":0,"launch_count":0,"cooperative_launch":0,"grid_blocks":0,"fallback_triggered":0,"fallback_reason":0,"cpu_fallback_steps":0,"cpu_fallback_rejected_steps":0,"gpu_error_fallbacks":0,"false_acceptances":null,"audited_accept_count":0,"audit_kind":"not_run","traj_sha256":"79441f27cfc0e0b8b3674494eef0215b1cd5296501251ab740bae7dcf90287a8","max_backward_error":1.740e-16,"cuda_sync_ns":0,"error":"","counters":{"rhs_evals":863,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":0,"linear_factorizations":108,"linear_solves":864,"accepted_steps":107,"rejected_steps":1,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"fallbacks":0,"hot_loop_heap_allocs":0}}
+=== native_factorial_driver CPU ASan+UBSan+LSan ===
+{"success":true,"status":0,"error_message":"","flags":"B","canonical_flags":"B","coupling_mode":"shadow_sidecar_verified","model":"brusselator","route":"RODAS5P_BANDED","dim":512,"outputs":101,"tau":0.0001,"rtol":0.0001,"atol":1e-06,"seconds":0.090175624,"gpu_used":false,"companion_loaded":false,"false_acceptances":null,"audited_accept_count":0,"audit_kind":"not_run","traj_sha256":"8357be4a65b810f829124b6ca1c6b418470eaaf9ad8bd95bf6e010c637765ae5","fallbacks":0,"component_ns":{"companion_load_ns":0,"workspace_create_ns":0,"step_solve_ns":84610533,"window_ns":0,"eess_ns":0,"topology_ns":0,"homotopy_ns":0,"adapter_ns":0,"graph_epoch_ns":0,"shadow_probe_ns":0,"residual_verify_ns":3364528,"teardown_ns":35598},"counters":{"rhs_evals":972,"jvp_evals":0,"jacobian_evals":107,"time_deriv_evals":0,"fd_rhs_evals":0,"residual_evals":108,"linear_factorizations":108,"linear_solves":864,"krylov_iterations":0,"newton_iterations":0,"accepted_steps":107,"rejected_steps":1,"shadow_probes_discarded":0,"topology_evals":0,"eess_candidate_evals":0,"homotopy_step_evals":0,"cuda_kernel_launches":0,"libtorch_op_launches":0,"cuda_h2d_bytes":0,"cuda_d2h_bytes":0,"nvrtc_compile_ns":0,"cuda_sync_ns":0,"online_update_accepted":0,"online_update_rolled_back":0,"fallbacks":0,"hot_loop_heap_allocs":0},"module_stats":{"window_calls":0,"window_converged":0,"window_verified":0,"eess_calls":0,"eess_stencil_calls":0,"eess_commits":0,"eess_rollbacks":0,"topo_calls":0,"topo_total_candidates":0,"topo_pruned_candidates":0,"homotopy_calls":0,"homotopy_converged":0,"homotopy_verified_bdf1":0,"adapter_calls":0,"adapter_updates":0,"adapter_rollbacks":0,"adapter_abstains":0,"adapter_verified":0,"graph_epoch_calls":0,"graph_epoch_used":0,"graph_epoch_host_launches":0,"graph_epoch_proxy_accepted":0,"graph_epoch_proxy_rejected":0,"graph_epoch_proxy_residual_evals":0,"pcr_steps":0,"pcr_fallbacks":0,"probe_submitted":0,"probe_completed":0,"probe_discarded":0,"last_probe_regime":0,"last_probe_nonnormality":0,"residual_verifications":108,"aux_proposals_rejected":0,"unsupported_module_fallbacks":0,"bdf1_candidates_verified":0,"window_warmstarts_used":0,"adapter_precond_applies":0,"adapter_smw_fallbacks":0,"eess_rescues_attempted":0,"eess_seeds_accepted":0,"topo_pruned_seeds":0,"homotopy_step_calls":0,"homotopy_seeds_accepted":0,"probe_routing_decisions":0,"jfnk_gpu_solves":0,"jfnk_cpu_solves":0,"jfnk_gpu_fallbacks":0,"bdf1_steps":0,"bdf2_steps":0,"rescue_newton_iterations":0,"rescue_krylov_iterations":0}}

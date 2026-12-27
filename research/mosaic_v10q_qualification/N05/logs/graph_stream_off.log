@@ -1,0 +1,7 @@
+# loaded_cuda_fast_sha256=de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71
+EPOCH disabled=1 graph_used=0 host_launches=16 attempts=16 accepted=11 mask=0xffe0 t_hex=3f6c28f5c28f5c28 h_hex=3f347ae147ae147b r_hex=3f353ff09da7f000 y_fnv=862c5cd2a5228eca
+PCR smem_512 dim=512 t0=0.0 coop=0 blocks=1 acc=256 rej=4 bwd=2.767e-15 h2d=1 d2h=1 launch=1 sha=1c6c713c10ff48f6d3184b585871c42bcc697b36145566a6546ed3fe394b7f59
+PCR dyn_smem_1024 dim=1024 t0=100.0 coop=0 blocks=1 acc=256 rej=4 bwd=7.701e-15 h2d=1 d2h=1 launch=1 sha=8921a2e4c12cf9e0c0529dee111842e29d04ecbb71f4bcdaa202bf3720005d92
+PCR dyn_smem_2048 dim=2048 t0=0.0 coop=0 blocks=1 acc=256 rej=4 bwd=2.191e-14 h2d=1 d2h=1 launch=1 sha=fe43457cf501bb8fe02769be1a45f934cbd4a1345a3bf74daca95e9dd42eae7d
+PCR coop_4096 dim=4096 t0=0.0 coop=1 blocks=8 acc=256 rej=4 bwd=5.887e-14 h2d=1 d2h=1 launch=1 sha=163812e5d670b4e2a1d2e5cd2a5f7a37592a6f137ea4b8b58e0c15c0073be139
+DESCENDING_WS_OK big_dim=2048 after_small=1024 coop=0 blocks=1 acc=256 bwd=2.191e-14

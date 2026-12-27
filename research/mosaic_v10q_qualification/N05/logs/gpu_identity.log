@@ -1,0 +1,8 @@
+gpu_query=NVIDIA GeForce RTX 3070 Ti, 8.6, 620.73.04, 8192 MiB
+nvcc_version=Cuda compilation tools, release 13.5, V13.5.79 Build cuda_13.5.r13.5/compiler.39514324_0 
+compute_sanitizer_version=Version 2026.4.0.0 (build 39431206) (public-release)
+build_cuda_fast_sha256=de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71
+build_nvrtc_fast_sha256=62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e
+pkg_gpu_sha256=61bc9ee28ad0cf92fa093b3b60b1d1dab99d50a84dd7c2b518984883163ddcba
+pkg_cuda_fast_sha256=dce0db17be812f2bcc57309a035244385064e494ebcff5f7d41375f05504f500
+pkg_nvrtc_fast_sha256=4ecafbd6a09065c325003431d60862eae2fd25fd4ffd55c7b3c978b11ccbe701

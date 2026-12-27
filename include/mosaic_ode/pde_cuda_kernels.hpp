@@ -141,7 +141,9 @@ struct PdeStepStats {
     int pcr_fallback{0};
     int window_iters{0};
     mosaic_status status{MOSAIC_OK};
+    int reserved_pad{0};
 };
+static_assert(sizeof(PdeStepStats) == 40, "PdeStepStats must have zero trailing padding");
 
 #if defined(__CUDACC__) || defined(MOSAIC_PDE_INCLUDE_CUDA_HEADERS)
 

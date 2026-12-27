@@ -1,0 +1,55 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N05",
+  "port": "device_evidence",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "base_commit": "e534045621216f129c29b3445e5f3c9d15329441",
+  "c9_auditor_id": "76ce2d54-52d8-4be7-9d8d-2c6e0194b977",
+  "c9_verdict": "PASS_WITH_MINOR_NOTES",
+  "c9_open_critical_high_medium": 0,
+  "code_changes": [
+    "include/mosaic_ode/pde_cuda_kernels.hpp (PdeStepStats reserved_pad{0}, static_assert sizeof == 40)",
+    "cuda/block_banded_pcr.cu (write reserved_pad=0; cudaMemsetAsync d_step_stats after cudaMalloc)",
+    "cuda/graph_epoch.cu (MOSAIC_DISABLE_CUDA_GRAPH env guard for direct kernel synccheck and parity)",
+    "cuda/vector_online_graph.cu (MOSAIC_DISABLE_CUDA_GRAPH env guard for direct kernel synccheck and parity)",
+    "cuda/device_trajectory_kernels.cu (exact stage h in audit_meta across 4 kernels; opt-in dynamic smem rodas5p_brusselator_traj_dyn_smem_kernel for 256 < nb <= 1024; acc_slot WAR race fix in smem & dyn_smem; monotonic per-device cudaFuncSetAttribute)",
+    "benchmarks/run_v10q_device_evidence.py (evidence aggregator & verifier)",
+    "tests/test_v10q_device_evidence.py (5/5 pytest incl. live MOSAIC_DISABLE_CUDA_GRAPH=0 vs 1 bitwise parity)"
+  ],
+  "bugs_caught_and_fixed": [
+    "N05-PDE-PAD-01: PdeStepStats 0x20 tail-padding uninitialized-read defect eliminated (initcheck full_dim_pde_kernels: 0 errors)",
+    "N05-TRAJ-RACE-01: s_ctrl.accepted_steps WAR race caught by racecheck (5 hazards) in single-CTA PCR kernels and fixed (racecheck: 0 hazards, 0 warnings)",
+    "N05-DYN-SMEM-ATTR-01: device-global cudaFuncSetAttribute lowering caught by C9 [MEDIUM-3] and fixed monotonically (DESCENDING_WS_OK)",
+    "N05-AUDIT-H-01: exact stage h recorded in CUDA audit_meta across smem/dyn_smem/coop/erk2d (dyn_smem_1024 shifted t0=100.0: 155/256 steps have h != t1-t0, 0 false acceptances)"
+  ],
+  "evidence_summary": {
+    "identical_input_max_ulp": 4,
+    "compute_sanitizer_sequential": "18/18 passed (memcheck 6/6, initcheck 3/3, racecheck 4/4, synccheck 5/5)",
+    "cpu_asan_ubsan_lsan": "10/10 CTest + cohort_cowork_v10p + native_factorial_driver (0 errors, 0 leaks)",
+    "step_oracle_gpu_replays": "9/9 arms, 1402/1402 steps, 0 false acceptances",
+    "companion_elf_and_runtime_reload": "3/3 relocatable .so verified ($ORIGIN/ RUNPATH, exact symbols 4/1/154+probe, 0 libtorch leakage in cuda_fast & nvrtc_fast, 2/2 dlopen->probe/ABI->dlclose->reload each, missing/corrupt ELF rejected, test_v10q_build_identity 5/5)",
+    "cuda_graph_disable_bitwise_parity": "vector_api->epoch_run (1->16 launches) & LibTorch GraphEpoch (1->16 launches) 0-bit identical"
+  },
+  "artifacts": [
+    "research/mosaic_v10q_qualification/N05/DEVICE.json",
+    "research/mosaic_v10q_qualification/N05/SANITIZER_SUMMARY.json",
+    "research/mosaic_v10q_qualification/N05/PARITY_ULP.json",
+    "research/mosaic_v10q_qualification/N05/C9_REVIEW.md",
+    "research/mosaic_v10q_qualification/N05/NODE_CLOSEOUT.json",
+    "research/mosaic_v10q_qualification/N05/SHA256SUMS",
+    "research/mosaic_v10q_qualification/N05/logs/"
+  ],
+  "residual_risks": [
+    "CUDA 13.5 synccheck cannot instrument cudaGraphCondTypeWhile loops directly; kernel bodies verified via MOSAIC_DISABLE_CUDA_GRAPH=1 plus 0-bit graph-on vs graph-off parity.",
+    "5 sanitizer matrix cells explicitly disclosed as unmeasured in SANITIZER_SUMMARY.json.",
+    "g_dyn_smem_cap_per_dev could be stale after an in-process cudaDeviceReset() without dlclose.",
+    "CUPTI hot-loop malloc/free=0 covers arena_nvrtc_parity --profile only; LibTorch host allocator internals are outside pure-CUDA companion scope.",
+    "CPU-only ASan/UBSan/LSan does not instrument CUDA host wrappers in cuda/*.cu."
+  ],
+  "reproduction_commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B benchmarks/run_v10q_device_evidence.py --verify",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10q_device_evidence.py",
+    "cd research/mosaic_v10q_qualification/N05 && sha256sum -c SHA256SUMS"
+  ]
+}

@@ -1,0 +1,28 @@
+[ast_security] rejected=86/86 (100%) cpu_dual64=PASS
+[cpu_fallback] missing_env_fail_closed=1 vdp_ref_diff=2.442e-15 acc=69
+[discovery] nvrtc_auto_loaded=1 api=0x7ffe20d0e9c0 abi=1
+[ptx_cache] key=484e90f93680b8f969158db8880c771629babe1300a40022330641fd5bb30f94 cold_ns=23937670 hit_ns=0 repaired_hit=1
+
+| Case | Dim | RHS ULP | RHS Rel | JVP ULP | JVP Rel | Compile(ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Robertson | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 19.55 |
+| VanDerPol(mu=1000) | 2 | 0 | 0.000e+00 | 0 | 0.000e+00 | 0.00 |
+| Oregonator | 3 | 0 | 0.000e+00 | 0 | 0.000e+00 | 20.07 |
+| Lorenz96(n=256) | 256 | 0 | 0.000e+00 | 0 | 0.000e+00 | 166.26 |
+  [traj] Lorenz96(n=256) DOPRI5 dim=256 out=21 acc=21/21 rej=0/0 last_h=1.8432764797262531e-02/1.8432764797619076e-02 wrms=2.1921794935123983e-02/2.1921794928800590e-02 diff=6.395e-14 h2d=1 d2h=1 launch=1
+  [traj] Lorenz96(n=256) TSIT5 dim=256 out=21 acc=19/19 rej=0/0 last_h=2.0797505553852080e-02/2.0797505556630985e-02 wrms=1.2832995637134358e-05/1.2833030228262065e-05 diff=1.634e-13 h2d=1 d2h=1 launch=1
+| RD1D-Neumann(nx=64,nc=2) | 128 | 0 | 0.000e+00 | 0 | 0.000e+00 | 27.25 |
+  [traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 dim=128 out=21 acc=33/33 rej=2/2 last_h=1.6290829370206018e-02/1.6290828288438156e-02 wrms=2.6473363240001724e-01/2.6469909097945210e-01 diff=7.436e-10 h2d=1 d2h=1 launch=1
+  [traj] RD1D-Neumann(nx=64,nc=2) TSIT5 dim=128 out=21 acc=31/31 rej=3/3 last_h=9.0827638337496568e-03/9.0820601324364657e-03 wrms=2.2078986046652044e-03/2.2125697051352446e-03 diff=8.404e-10 h2d=1 d2h=1 launch=1
+  [fixed_traj] RD1D-Neumann(nx=64,nc=2) DOPRI5 diff=0.000e+00 acc=20/20
+| RD1D-Periodic(nx=64,nc=1) | 64 | 2 | 1.110e-16 | 4 | 5.551e-17 | 26.03 |
+| AllenCahn2D-Periodic(32x32) | 1024 | 0 | 0.000e+00 | 0 | 0.000e+00 | 22.17 |
+  [traj] AllenCahn2D-Periodic(32x32) DOPRI5 dim=1024 out=21 acc=13/13 rej=0/0 last_h=1.1757261124332727e-01/1.1757261124200666e-01 wrms=4.9246445431294298e-06/4.9246440140340906e-06 diff=5.551e-16 h2d=1 d2h=1 launch=1
+  [traj] AllenCahn2D-Periodic(32x32) TSIT5 dim=1024 out=21 acc=11/11 rej=0/0 last_h=1.2535981477630173e-01/1.2535981475296126e-01 wrms=3.4071206454401942e-01/3.4071206265148180e-01 diff=9.992e-16 h2d=1 d2h=1 launch=1
+| GrayScott2D-Neumann(16x16) | 512 | 0 | 0.000e+00 | 0 | 0.000e+00 | 22.54 |
+  [traj] GrayScott2D-Neumann(16x16) DOPRI5 dim=512 out=21 acc=10/10 rej=0/0 last_h=1.7723291736278459e+00/1.7723291736278455e+00 wrms=5.1726706839430885e-04/5.1726707091542985e-04 diff=5.551e-17 h2d=1 d2h=1 launch=1
+  [traj] GrayScott2D-Neumann(16x16) TSIT5 dim=512 out=21 acc=9/9 rej=0/0 last_h=1.6331174433716029e+00/1.6331174433716034e+00 wrms=5.0603469616525421e-01/5.0603469596073758e-01 diff=3.331e-16 h2d=1 d2h=1 launch=1
+| TranscendentalSoup | 3 | 1 | 1.826e-16 | 2 | 2.220e-16 | 21.95 |
+[fixed_vdp] diff=0.000e+00 acc=40
+[pi_vdp] diff=6.661e-16 acc=67
+[PASS] test_nvrtc_fast_ode

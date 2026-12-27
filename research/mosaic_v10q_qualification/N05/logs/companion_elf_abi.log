@@ -1,0 +1,42 @@
+=== libmosaic_gpu.so sha256=61bc9ee28ad0cf92fa093b3b60b1d1dab99d50a84dd7c2b518984883163ddcba ===
+0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+0x0000000000000001 (NEEDED)             Shared library: [libnvrtc.so.13]
+0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+0x0000000000000001 (NEEDED)             Shared library: [libtorch.so]
+0x0000000000000001 (NEEDED)             Shared library: [libc10.so]
+0x0000000000000001 (NEEDED)             Shared library: [libc10_cuda.so]
+0x0000000000000001 (NEEDED)             Shared library: [libcuda.so.1]
+0x0000000000000001 (NEEDED)             Shared library: [libtorch_cpu.so]
+0x0000000000000001 (NEEDED)             Shared library: [libtorch_cuda.so]
+0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../torch/lib:$ORIGIN/../nvidia/cu13/lib:$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib]
+sym_count=154
+required_symbol=mosaic_gpu_arena_probe
+symbol_list_note=libmosaic_gpu.so exports 154 C++/C symbols; only mosaic_gpu_arena_probe is a required C probe symbol.
+=== libmosaic_cuda_fast.so sha256=dce0db17be812f2bcc57309a035244385064e494ebcff5f7d41375f05504f500 ===
+0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cu13/lib]
+sym_count=4
+mosaic_get_fast_cuda_api_v1
+mosaic_get_fast_cuda_pde_api_v1
+mosaic_get_fast_cuda_traj_api_v1
+mosaic_get_fast_cuda_vector_api_v1
+=== libmosaic_nvrtc_fast.so sha256=4ecafbd6a09065c325003431d60862eae2fd25fd4ffd55c7b3c978b11ccbe701 ===
+0x0000000000000001 (NEEDED)             Shared library: [libcudart.so.13]
+0x0000000000000001 (NEEDED)             Shared library: [libnvrtc.so.13]
+0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+0x0000000000000001 (NEEDED)             Shared library: [libcuda.so.1]
+0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib:$ORIGIN/../nvidia/cu13/lib]
+sym_count=1
+mosaic_get_fast_cuda_nvrtc_api_v1

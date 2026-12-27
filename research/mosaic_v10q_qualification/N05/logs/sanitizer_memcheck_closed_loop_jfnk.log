@@ -1,0 +1,7 @@
+========= COMPUTE-SANITIZER
+[jfnk_gpu] n=512 diag_krylov=229 smw_krylov=212 diag_jvp=233 smw_jvp=219 smw_applies=162 smw_updates=5
+[jfnk_gpu_aligned] n=512 diag_k=43 smw_k=6 diag_jvp=44 smw_jvp=7 smw_app=6
+[jfnk_gpu] n=2048 diag_krylov=764 smw_krylov=895 diag_jvp=782 smw_jvp=922 smw_applies=811 smw_updates=1
+[jfnk_gpu_aligned] n=2048 diag_k=75 smw_k=1 diag_jvp=77 smw_jvp=2 smw_app=1
+[jfnk_gpu] ALL CHECKS PASSED
+========= ERROR SUMMARY: 0 errors

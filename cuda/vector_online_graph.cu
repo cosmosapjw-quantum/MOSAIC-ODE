@@ -2,11 +2,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 
 namespace mosaic_ode::gpu {
 namespace {
+
+bool vec_cuda_graph_env_disabled() noexcept {
+    const char *v = std::getenv("MOSAIC_DISABLE_CUDA_GRAPH");
+    return v != nullptr && v[0] != '\0' && std::strcmp(v, "0") != 0;
+}
 
 constexpr double kEpsF32 = 5.9604644775390625e-8;  // 2^-24
 
@@ -728,6 +734,7 @@ __global__ void vec_epoch_step_kernel(
 // =============================================================================
 
 bool vec_epoch_build_graph(VectorDeviceWorkspace::Impl &im) noexcept {
+    if (vec_cuda_graph_env_disabled()) return false;
 #if CUDART_VERSION >= 12040
     cudaGraph_t graph{};
     if (cudaGraphCreate(&graph, 0) != cudaSuccess) return false;
@@ -1109,7 +1116,8 @@ mosaic_status VectorGraphEpoch::launch(
 
     unsigned int host_launches = 0u;
     int graph_used = 0;
-    if (cfg.allow_graph != 0 && im.epoch_graph_ready && im.epoch_exec != nullptr) {
+    if (cfg.allow_graph != 0 && !vec_cuda_graph_env_disabled() &&
+        im.epoch_graph_ready && im.epoch_exec != nullptr) {
         if (cudaGraphLaunch(im.epoch_exec, im.compute_stream) != cudaSuccess) {
             im.drain_stream_on_error(im.compute_stream, &work);
             return MOSAIC_INTERNAL_ERROR;

@@ -1,0 +1,340 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N05",
+  "port": "device_evidence",
+  "gpu_identity_from_log": {
+    "gpu_query": "NVIDIA GeForce RTX 3070 Ti, 8.6, 620.73.04, 8192 MiB",
+    "nvcc_version": "Cuda compilation tools, release 13.5, V13.5.79 Build cuda_13.5.r13.5/compiler.39514324_0",
+    "compute_sanitizer_version": "Version 2026.4.0.0 (build 39431206) (public-release)",
+    "build_cuda_fast_sha256": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+    "build_nvrtc_fast_sha256": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+    "pkg_gpu_sha256": "61bc9ee28ad0cf92fa093b3b60b1d1dab99d50a84dd7c2b518984883163ddcba",
+    "pkg_cuda_fast_sha256": "dce0db17be812f2bcc57309a035244385064e494ebcff5f7d41375f05504f500",
+    "pkg_nvrtc_fast_sha256": "4ecafbd6a09065c325003431d60862eae2fd25fd4ffd55c7b3c978b11ccbe701"
+  },
+  "companion_libraries_relocatable": {
+    "libmosaic_gpu.so": {
+      "sha256": "61bc9ee28ad0cf92fa093b3b60b1d1dab99d50a84dd7c2b518984883163ddcba",
+      "needed": [
+        "libcudart.so.13",
+        "libnvrtc.so.13",
+        "libcrypto.so.3",
+        "libtorch.so",
+        "libc10.so",
+        "libc10_cuda.so",
+        "libcuda.so.1",
+        "libtorch_cpu.so",
+        "libtorch_cuda.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "runpath": "$ORIGIN/../torch/lib:$ORIGIN/../nvidia/cu13/lib:$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib",
+      "sym_count": 154,
+      "symbols": [
+        "mosaic_gpu_arena_probe"
+      ],
+      "notes": [
+        "libmosaic_gpu.so exports 154 C++/C symbols; only mosaic_gpu_arena_probe is a required C probe symbol."
+      ]
+    },
+    "libmosaic_cuda_fast.so": {
+      "sha256": "dce0db17be812f2bcc57309a035244385064e494ebcff5f7d41375f05504f500",
+      "needed": [
+        "libcudart.so.13",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "runpath": "$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cu13/lib",
+      "sym_count": 4,
+      "symbols": [
+        "mosaic_get_fast_cuda_api_v1",
+        "mosaic_get_fast_cuda_pde_api_v1",
+        "mosaic_get_fast_cuda_traj_api_v1",
+        "mosaic_get_fast_cuda_vector_api_v1"
+      ],
+      "notes": []
+    },
+    "libmosaic_nvrtc_fast.so": {
+      "sha256": "4ecafbd6a09065c325003431d60862eae2fd25fd4ffd55c7b3c978b11ccbe701",
+      "needed": [
+        "libcudart.so.13",
+        "libnvrtc.so.13",
+        "libcrypto.so.3",
+        "libcuda.so.1",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "runpath": "$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib:$ORIGIN/../nvidia/cu13/lib",
+      "sym_count": 1,
+      "symbols": [
+        "mosaic_get_fast_cuda_nvrtc_api_v1"
+      ],
+      "notes": []
+    }
+  },
+  "companion_runtime_reload_and_recovery": {
+    "log": "research/mosaic_v10q_qualification/N05/logs/companion_runtime_reload.log",
+    "companion_reload_checks": [
+      "COMPANION libmosaic_gpu.so sha256=61bc9ee28ad0cf92fa093b3b60b1d1dab99d50a84dd7c2b518984883163ddcba dlopen_probe_dlclose_reload=2/2_OK",
+      "COMPANION libmosaic_cuda_fast.so sha256=dce0db17be812f2bcc57309a035244385064e494ebcff5f7d41375f05504f500 dlopen_abi4_dlclose_reload=2/2_OK",
+      "COMPANION libmosaic_nvrtc_fast.so sha256=4ecafbd6a09065c325003431d60862eae2fd25fd4ffd55c7b3c978b11ccbe701 dlopen_abi1_dlclose_reload=2/2_OK"
+    ],
+    "recovery_checks": [
+      "RECOVERY missing_and_corrupt_elf_dlopen_rejected=2/2_OK",
+      "RECOVERY test_v10q_build_identity=5 passed in 6.52s"
+    ]
+  },
+  "build_cuda_verify_sha256": {
+    "libmosaic_cuda_fast.so": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+    "libmosaic_nvrtc_fast.so": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+    "libmosaic_gpu.a": "0126e1d5012e3d17444f49ec274f4e96498e135a55fec6aebcd4f4f9d542ae3a",
+    "mosaic_cohort_cowork_v10p": "843e26a069eeb8c47f0e3a20e622b8e6f6304c32dadfe0d3ef2dc1522af06723",
+    "mosaic_native_factorial_driver": "c291fe20bd8ff9d7be3e2a70b82f743dbc58f9759a6e2a4ad6d4b39d2059a0f3"
+  },
+  "library_provenance_note": "Relocatable companion_libraries_relocatable SHA256s were built with MOSAIC_PACKAGE_GPU=ON ($ORIGIN/ RUNPATH) in ephemeral pkg build dir and verified via companion_elf_abi.log & companion_runtime_reload.log; build_cuda_verify_sha256 tracks the non-relocatable build-cuda-verify CTest/sanitizer tree.",
+  "pde_step_stats_sizeof_bytes": 40,
+  "cuda_graph_and_dyn_smem": {
+    "vector_epoch_graph_on_vs_off_bitwise_identical": true,
+    "vector_epoch_on": {
+      "disabled": "0",
+      "graph_used": "1",
+      "host_launches": "1",
+      "attempts": "16",
+      "accepted": "11",
+      "mask": "0xffe0",
+      "t_hex": "3f6c28f5c28f5c28",
+      "h_hex": "3f347ae147ae147b",
+      "r_hex": "3f353ff09da7f000",
+      "y_fnv": "862c5cd2a5228eca"
+    },
+    "vector_epoch_off": {
+      "disabled": "1",
+      "graph_used": "0",
+      "host_launches": "16",
+      "attempts": "16",
+      "accepted": "11",
+      "mask": "0xffe0",
+      "t_hex": "3f6c28f5c28f5c28",
+      "h_hex": "3f347ae147ae147b",
+      "r_hex": "3f353ff09da7f000",
+      "y_fnv": "862c5cd2a5228eca"
+    },
+    "libtorch_graphepoch_on_vs_off_bitwise_identical": true,
+    "libtorch_graphepoch_on": {
+      "disabled": "0",
+      "calls_a": "1",
+      "calls_b": "16",
+      "attempts": "16",
+      "accepted": "12",
+      "mask": "0xfff0",
+      "t_hex": "3f7eb851eb851eb7",
+      "y_hex": "3fde949d199034f9",
+      "h_hex": "3f447ae147ae147b"
+    },
+    "libtorch_graphepoch_off": {
+      "disabled": "1",
+      "calls_a": "16",
+      "calls_b": "16",
+      "attempts": "16",
+      "accepted": "12",
+      "mask": "0xfff0",
+      "t_hex": "3f7eb851eb851eb7",
+      "y_hex": "3fde949d199034f9",
+      "h_hex": "3f447ae147ae147b"
+    },
+    "libtorch_device_arena_restart": "DEVICE_ARENA_RESTART cycles=2 sync_ns=1422 OK",
+    "libtorch_stream_note": "DeviceArena restart verifies Commit->Spec->Learn->Commit cudaEvent wiring and zero-copy tensor aliasing across 2 create/destroy cycles; cross-stream kernel execution is covered by weaveode_arena_nvrtc_parity.",
+    "descending_multi_workspace_regression": "DESCENDING_WS_OK big_dim=2048 after_small=1024 coop=0 blocks=1 acc=256 bwd=2.191e-14",
+    "dyn_smem_pcr_on_equals_off": true,
+    "dyn_smem_launch_matrix": [
+      {
+        "kernel_path": "smem_512",
+        "dim": 512,
+        "t0": 0.0,
+        "cooperative_launch": 0,
+        "grid_blocks": 1,
+        "accepted_steps": 256,
+        "rejected_steps": 4,
+        "max_backward_error": 2.767e-15,
+        "h2d_count": 1,
+        "d2h_count": 1,
+        "launch_count": 1,
+        "traj_sha256": "1c6c713c10ff48f6d3184b585871c42bcc697b36145566a6546ed3fe394b7f59"
+      },
+      {
+        "kernel_path": "dyn_smem_1024",
+        "dim": 1024,
+        "t0": 100.0,
+        "cooperative_launch": 0,
+        "grid_blocks": 1,
+        "accepted_steps": 256,
+        "rejected_steps": 4,
+        "max_backward_error": 7.701e-15,
+        "h2d_count": 1,
+        "d2h_count": 1,
+        "launch_count": 1,
+        "traj_sha256": "8921a2e4c12cf9e0c0529dee111842e29d04ecbb71f4bcdaa202bf3720005d92"
+      },
+      {
+        "kernel_path": "dyn_smem_2048",
+        "dim": 2048,
+        "t0": 0.0,
+        "cooperative_launch": 0,
+        "grid_blocks": 1,
+        "accepted_steps": 256,
+        "rejected_steps": 4,
+        "max_backward_error": 2.191e-14,
+        "h2d_count": 1,
+        "d2h_count": 1,
+        "launch_count": 1,
+        "traj_sha256": "fe43457cf501bb8fe02769be1a45f934cbd4a1345a3bf74daca95e9dd42eae7d"
+      },
+      {
+        "kernel_path": "coop_4096",
+        "dim": 4096,
+        "t0": 0.0,
+        "cooperative_launch": 1,
+        "grid_blocks": 8,
+        "accepted_steps": 256,
+        "rejected_steps": 4,
+        "max_backward_error": 5.887e-14,
+        "h2d_count": 1,
+        "d2h_count": 1,
+        "launch_count": 1,
+        "traj_sha256": "163812e5d670b4e2a1d2e5cd2a5f7a37592a6f137ea4b8b58e0c15c0073be139"
+      }
+    ]
+  },
+  "step_oracle_gpu_replays": {
+    "arms_passed": "9/9",
+    "total_audited_steps": 1402,
+    "total_false_acceptances": 0,
+    "provenance_log": "research/mosaic_v10q_qualification/N05/logs/step_oracle_gpu.json",
+    "arms": {
+      "pcr_smem_512": {
+        "audited_steps": 256,
+        "false_acceptances": 0,
+        "max_wrms": 0.8850363167432759,
+        "max_bwd": 2.263508924803265e-16,
+        "max_state_diff": 1.687538997430238e-14,
+        "ledger_sha256": "87042de6b448761ddcad494eada1874f05951f5e21e1d97e5bc5affe0971b483",
+        "ledger_bytes": 5089952,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)"
+      },
+      "pcr_dyn_smem_1024": {
+        "audited_steps": 256,
+        "false_acceptances": 0,
+        "max_wrms": 0.8841340130541522,
+        "max_bwd": 2.2160021557389081e-16,
+        "max_state_diff": 3.5083047578154947e-14,
+        "ledger_sha256": "bd50d3b0511f84dcbacd15819be8f548db9ffd6bff4d6a286faa68366c3c6ced",
+        "ledger_bytes": 10104608,
+        "t0_shifted": true,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)"
+      },
+      "pcr_dyn_smem_2048": {
+        "audited_steps": 256,
+        "false_acceptances": 0,
+        "max_wrms": 0.8836927579261465,
+        "max_bwd": 2.216690506498926e-16,
+        "max_state_diff": 8.171241461241152e-14,
+        "ledger_sha256": "8e13aeef7408bdb40f166b79d74581e65af29c97f8c314943cc9facdaa529137",
+        "ledger_bytes": 20134699,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)"
+      },
+      "pcr_coop_4096": {
+        "audited_steps": 256,
+        "false_acceptances": 0,
+        "max_wrms": 0.8834746224425178,
+        "max_bwd": 2.39870965910606e-16,
+        "max_state_diff": 1.474376176702208e-13,
+        "ledger_sha256": "5f00cadb821688e86a2fc78c4f9d8651c3f8f42ae0417ee70f2cba2c30adcfff",
+        "ledger_bytes": 40194486,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)"
+      },
+      "erk2d_gs_dopri5": {
+        "audited_steps": 26,
+        "false_acceptances": 0,
+        "max_wrms": 0.6954406469945533,
+        "max_bwd": 0.0,
+        "max_state_diff": 3.3306690738754696e-16,
+        "ledger_sha256": "babd89e0ae5c0757279c3419e3dc202e854173a204df897de62a5c1747471cba",
+        "ledger_bytes": 1991201,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)",
+        "traj_sha256": "382d1caa248b5122ac2afa4ac7682d263d859111fcf560e6a378142f5656a981",
+        "traj_sha256_match": true
+      },
+      "erk2d_gs_tsit5": {
+        "audited_steps": 24,
+        "false_acceptances": 0,
+        "max_wrms": 0.6537862179918483,
+        "max_bwd": 0.0,
+        "max_state_diff": 1.6653345369377348e-15,
+        "ledger_sha256": "60fdbc97286f85201d95d3bb8ce1e47364c8dbe92af80b65c05a8c5e4247e649",
+        "ledger_bytes": 1832110,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)",
+        "traj_sha256": "b68e1bac450d4e526a1ead8705581ef8e72e62f28cbfbe9a8a0f041353ee770e",
+        "traj_sha256_match": true
+      },
+      "erk2d_ac_dopri5": {
+        "audited_steps": 68,
+        "false_acceptances": 0,
+        "max_wrms": 0.43463090949067207,
+        "max_bwd": 0.0,
+        "max_state_diff": 1.887379141862766e-15,
+        "ledger_sha256": "99fd8471f8ce4df1cfa2a47637d326bb1eed24949d899a1eede6abbdfeb376ab",
+        "ledger_bytes": 11546879,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)",
+        "traj_sha256": "de35ca1ce01e4157e10f274e88ccbd52be9e1b9dfb372dfc190822a7ede3bc5b",
+        "traj_sha256_match": true
+      },
+      "erk2d_ac_tsit5": {
+        "audited_steps": 64,
+        "false_acceptances": 0,
+        "max_wrms": 0.4396983661730198,
+        "max_bwd": 0.0,
+        "max_state_diff": 6.217248937900877e-15,
+        "ledger_sha256": "54e9c7b014ad1c580ceeab8af1a65838279f4201e589e58b5e12881c3dfcb456",
+        "ledger_bytes": 10866821,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)",
+        "traj_sha256": "4da0a6e154108ca66aa8675004b860e227743ed3edbe651d638d1598a7629978",
+        "traj_sha256_match": true
+      },
+      "closed_loop_jfnk_BAGETHMW": {
+        "audited_steps": 196,
+        "false_acceptances": 0,
+        "max_wrms": 0.9825123207750902,
+        "max_bwd": 0.0,
+        "max_state_diff": 0.0,
+        "ledger_sha256": "96729e9c0308d9d02103e6a00ab660d0905d4f43b3191a19e5aba5cf0ecddd0a",
+        "ledger_bytes": 12254558,
+        "t0_shifted": false,
+        "replay_api": "benchmarks.step_oracle.replay_step_ledger(wrms_slack=0.0, bwd_tol=1e-11)",
+        "traj_sha256": "748b874170fc7efe84216ea5fac9f3bf57695cb33e52c8736f2b09165bfed52e",
+        "traj_sha256_match": true
+      }
+    }
+  },
+  "zero_gil_and_hot_loop_allocations": {
+    "arena_nvrtc_parity_cupti_malloc_free": 0,
+    "cupti_scope_note": "CUPTI callback count covers arena_nvrtc_parity --profile only (1056588 elements). [init] create_sync_ns=184819191 arena_fp=0x1000e600600 cupti=not_linked_pointer_stability_active",
+    "python_callbacks_in_native_cuda_hot_loop": 0,
+    "pointer_stability_verified_paths": "PDE (full_dim_pde_kernels.log fp_stable=1), Vector (graph_stream_on.log), Trajectory (graph_stream_on.log & device_trajectory_kernels pointer_stable=1). closed_loop_jfnk does not emit a pointer_stable counter directly."
+  },
+  "parity_summary_path": "research/mosaic_v10q_qualification/N05/PARITY_ULP.json",
+  "sanitizer_summary_path": "research/mosaic_v10q_qualification/N05/SANITIZER_SUMMARY.json",
+  "logs_directory": "research/mosaic_v10q_qualification/N05/logs"
+}

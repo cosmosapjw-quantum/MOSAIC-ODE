@@ -1,0 +1,199 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N05",
+  "execution_mode": "strictly_sequential_single_gpu",
+  "final_build_cuda_fast_sha256": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+  "compute_sanitizer_passed": 18,
+  "compute_sanitizer_total": 18,
+  "runs": [
+    {
+      "tool": "memcheck",
+      "target": "full_dim_pde_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_memcheck_full_dim_pde_kernels.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "memcheck",
+      "target": "device_trajectory_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_memcheck_device_trajectory_kernels.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "memcheck",
+      "target": "closed_loop_jfnk",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_memcheck_closed_loop_jfnk.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "memcheck",
+      "target": "nvrtc_fast_ode",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_memcheck_nvrtc_fast_ode.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "memcheck",
+      "target": "vector_modules",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_memcheck_vector_modules.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "memcheck",
+      "target": "graph_stream_check",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_memcheck_graph_stream_check.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "initcheck",
+      "target": "full_dim_pde_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_initcheck_full_dim_pde_kernels.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "initcheck",
+      "target": "device_trajectory_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_initcheck_device_trajectory_kernels.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "initcheck",
+      "target": "closed_loop_jfnk",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_initcheck_closed_loop_jfnk.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "racecheck",
+      "target": "full_dim_pde_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_racecheck_full_dim_pde_kernels.log",
+      "summary_line": "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "racecheck",
+      "target": "device_trajectory_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_racecheck_device_trajectory_kernels.log",
+      "summary_line": "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "racecheck",
+      "target": "closed_loop_jfnk",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_racecheck_closed_loop_jfnk.log",
+      "summary_line": "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "racecheck",
+      "target": "graph_stream_check",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_racecheck_graph_stream_check.log",
+      "summary_line": "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "synccheck",
+      "target": "full_dim_pde_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_synccheck_full_dim_pde_kernels.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "synccheck",
+      "target": "device_trajectory_kernels",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_synccheck_device_trajectory_kernels.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "synccheck",
+      "target": "closed_loop_jfnk",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_synccheck_closed_loop_jfnk.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    },
+    {
+      "tool": "synccheck",
+      "target": "graph_stream_check_nograph",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_synccheck_graph_stream_check_nograph.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "final:de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "passed": true
+    },
+    {
+      "tool": "synccheck",
+      "target": "libtorch_graph_epoch_nograph",
+      "log": "research/mosaic_v10q_qualification/N05/logs/sanitizer_synccheck_libtorch_graph_epoch_nograph.log",
+      "summary_line": "========= ERROR SUMMARY: 0 errors",
+      "cuda_fast_sha_note": "libtorch_static_or_unchanged_tu (see tool_scope_disclosures)",
+      "passed": true
+    }
+  ],
+  "cpu_asan_ubsan_lsan": {
+    "log": "research/mosaic_v10q_qualification/N05/logs/cpu_asan_ubsan_lsan.log",
+    "scope": "CPU-only weaveode_core build (/tmp/v10q_n05_asan); CUDA host wrappers in cuda/*.cu are covered by compute-sanitizer, not ASan.",
+    "ctest_passed": "10/10",
+    "cohort_cowork_v10p": "PASS (0 errors, 0 leaks, hot_loop_heap_allocs=0)",
+    "native_factorial_driver": "PASS (0 errors, 0 leaks, hot_loop_heap_allocs=0)"
+  },
+  "bugs_caught_and_fixed": [
+    {
+      "id": "N05-PDE-PAD-01",
+      "tool": "initcheck",
+      "location": "include/mosaic_ode/pde_cuda_kernels.hpp, cuda/block_banded_pcr.cu",
+      "summary": "Added explicit reserved_pad{0} to PdeStepStats (sizeof==40) and cudaMemsetAsync after cudaMalloc; eliminated historical 0x20 tail-padding uninitialized-read report (initcheck full_dim_pde_kernels: 0 errors)."
+    },
+    {
+      "id": "N05-TRAJ-RACE-01",
+      "tool": "racecheck",
+      "location": "cuda/device_trajectory_kernels.cu (rodas5p_brusselator_traj_smem_kernel & rodas5p_brusselator_traj_dyn_smem_kernel)",
+      "summary": "racecheck caught 5 WAR hazards on s_ctrl.accepted_steps ([0x3c0]) caused by nvcc hoisting LDS.64 before a conditional __syncthreads() around audit_meta writes. Fixed with acc_slot load + single unconditional __syncthreads(); racecheck now reports 0 hazards (0 errors, 0 warnings)."
+    },
+    {
+      "id": "N05-DYN-SMEM-ATTR-01",
+      "tool": "C9_review",
+      "location": "cuda/device_trajectory_kernels.cu (TrajectoryDeviceWorkspace ctor)",
+      "summary": "C9 [MEDIUM-3] caught device-global cudaFuncSetAttribute lowering when constructing descending workspace sizes (2048 -> 1024 -> launch 2048). Fixed to always request full single-CTA ceiling monotonically with per-device atomic tracking and cudaGetLastError() cleanup; verified via DESCENDING_WS_OK regression."
+    },
+    {
+      "id": "N05-AUDIT-H-01",
+      "tool": "step_oracle",
+      "location": "cuda/device_trajectory_kernels.cu (smem, dyn_smem, coop, erk2d)",
+      "summary": "audit_meta[slot] now records exact stage h instead of t_new - t_cur (verified at shifted t0=100.0 on dyn_smem_1024 where 155/256 steps have h != t1 - t0; 256/256 steps, 0 false acceptances)."
+    }
+  ],
+  "unmeasured_sanitizer_cells": [
+    "nvrtc_fast_ode: initcheck, racecheck, synccheck (memcheck passed)",
+    "vector_modules: initcheck, racecheck, synccheck (memcheck passed; graph-disabled epoch body covered via graph_stream_check_nograph synccheck)",
+    "graph_stream_check: initcheck (memcheck, racecheck, synccheck_nograph passed)",
+    "libtorch_stream_check: memcheck, initcheck, racecheck (synccheck_nograph passed; LibTorch host allocator outside pure-CUDA companion scope)",
+    "conditional_graph_while_loop: synccheck with MOSAIC_DISABLE_CUDA_GRAPH=0 (CUDA 13.5 synccheck limitation on cudaGraphCondTypeWhile; direct kernel body covered via MOSAIC_DISABLE_CUDA_GRAPH=1)"
+  ],
+  "tool_scope_disclosures": [
+    "CUDA 13.5 compute-sanitizer synccheck cannot instrument cudaGraphCondTypeWhile graph-internal loops directly; conditional-graph kernel bodies were verified via MOSAIC_DISABLE_CUDA_GRAPH=1 (direct launches, 0 synccheck errors) paired with 0-bit identical graph-on vs graph-off state hashes. Note: any non-empty value other than '0' disables graphs.",
+    "After the C9 [MEDIUM-3] host-constructor fix in cuda/device_trajectory_kernels.cu (monotonic cudaFuncSetAttribute), device_trajectory_kernels (memcheck, initcheck, racecheck, synccheck), graph_stream_check (memcheck, racecheck, synccheck_nograph), and full_dim_pde_kernels runtime log were rerun against final build_cuda_fast_sha256. Unchanged-TU earlier sanitizer logs (closed_loop_jfnk, nvrtc_fast_ode, vector_modules, full_dim_pde_kernels sanitizer) ran prior to the 12-line host-ctor change; their source TUs were untouched.",
+    "LibTorch caching-allocator host-side internals are outside pure-CUDA companion memcheck/initcheck; LibTorch DeviceArena event wiring, zero-copy aliasing, restart, and GraphEpoch direct-body synccheck were verified separately via libtorch_stream_check."
+  ]
+}
