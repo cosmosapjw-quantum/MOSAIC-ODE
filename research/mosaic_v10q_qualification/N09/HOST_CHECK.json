@@ -1,0 +1,14 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N09",
+  "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+  "upstream_cost_envelope_achieved": false,
+  "upstream_frozen_candidate_achieved": false,
+  "host_class_observed_from_n06": "shared_host",
+  "loadavg_1m_observed": 12.18,
+  "loadavg_5m_observed": 13.56,
+  "competing_gpu_app_count_observed": 0,
+  "cold_360_processes_executed": 0,
+  "warm_180_pairs_executed": 0,
+  "gate_status": "BLOCKED"
+}

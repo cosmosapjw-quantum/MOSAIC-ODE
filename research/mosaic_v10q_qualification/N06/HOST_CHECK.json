@@ -1,0 +1,26 @@
+{
+  "loadavg_1m": 12.18,
+  "loadavg_5m": 13.56,
+  "loadavg_15m": 14.02,
+  "loadavg_raw": "12.18 13.56 14.02 13/5376 833618",
+  "nproc": 24,
+  "competing_gpu_apps": [],
+  "competing_gpu_app_count": 0,
+  "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 96 MiB, 7760 MiB, 0 %",
+  "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+  "host_class": "shared_host",
+  "host_dedicated": false,
+  "host_check_end": {
+    "loadavg_1m": 13.61,
+    "loadavg_5m": 13.79,
+    "loadavg_15m": 14.08,
+    "loadavg_raw": "13.61 13.79 14.08 11/5295 836380",
+    "nproc": 24,
+    "competing_gpu_apps": [],
+    "competing_gpu_app_count": 0,
+    "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 96 MiB, 7760 MiB, 2 %",
+    "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+    "host_class": "shared_host",
+    "host_dedicated": false
+  }
+}

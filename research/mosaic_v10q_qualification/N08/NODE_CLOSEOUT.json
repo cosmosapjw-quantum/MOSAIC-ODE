@@ -1,0 +1,11 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N08",
+  "port": "external_matrix",
+  "execution_state": "blocked",
+  "outcome": null,
+  "blocked_by": [
+    "M10Q-N07 (frozen_candidate port not achieved because M10Q-N06 is blocked on shared_host)"
+  ],
+  "note": "Required input M10Q-N07/frozen_candidate (admission=achieved) is unmet. No L4 external solver speed ratios were published on this contended host. Historical v1.0p SciPy comparisons (30/30 meet tau, 3/30 strict matched) are not promoted as new v1.0q certification."
+}

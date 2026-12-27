@@ -1,0 +1,15 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N09",
+  "port": "campaign_result",
+  "execution_state": "blocked",
+  "outcome": null,
+  "blocked_by": [
+    "M10Q-N06 (cost_envelope port not achieved on shared_host)",
+    "M10Q-N07 (frozen_candidate POLICY.json not frozen)",
+    "dedicated-host gate (loadavg 12.18/13.56 >= 1.0)"
+  ],
+  "cold_360_processes_executed": 0,
+  "warm_180_pairs_executed": 0,
+  "note": "Per strict qualification discipline, 0 of 360 cold confirmation processes were executed because neither an admissible dedicated-host cost envelope (M10Q-N06 <= 0.8 * C_lo) nor a frozen POLICY.json (M10Q-N07) exists, and host loadavg exceeded < 1.0."
+}

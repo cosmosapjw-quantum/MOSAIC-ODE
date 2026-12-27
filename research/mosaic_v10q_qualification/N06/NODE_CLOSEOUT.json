@@ -1,0 +1,44 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N06",
+  "port": "cost_envelope",
+  "execution_state": "blocked",
+  "outcome": null,
+  "block_classification": "environment_non_dedicated_host",
+  "note": "NOT labeled refuted_within_scope because CPU loadavg exceeded the canonical dedicated-host predicate (< 1.0) throughout the measurement window (12.18/13.56 start, 13.61/13.79 end on 24 cores; external user CPU jobs preserved untouched). GPU had 0 competing apps. No routing policy or COST.json was frozen.",
+  "base_commit": "0048363d01138008f2d6c2f63946aaef99eb41b2",
+  "c9_auditor_id": "c1d393ba-86fd-4572-bdd1-0ccb49ff814c",
+  "c9_verdict": "PASS_WITH_MINOR_NOTES",
+  "c9_open_critical_high": 0,
+  "code_changes": [
+    "benchmarks/cohort_cowork_v10p.cpp (add --cal-case 0..3 disjoint dims 256/1024/512/1024, --cold-mode gate|serial-gpu|overlap-cowork|cpu-abstain with concurrent std::thread init and exact step-boundary handoff + stitched step_oracle ledger, unit-test-only --test-init-delay-us/--test-cpu-step-delay-us)",
+    "benchmarks/calibrate_v10q_cost.py (SHA256 disjointness guard, 4/4 overlap continuity + stitched step_oracle replay, dedicated-host gate, Branch A contended diagnostic decomposition)",
+    "tests/test_v10q_cost_envelope.py (2/2 pytest)"
+  ],
+  "engineering_evidence_achieved": {
+    "overlap_mid_trajectory_handoffs": "4/4 calibration cases (Bruss 256, Bruss 1024, GS 16x16x2=512, AC 32x32=1024)",
+    "splice_continuity": "t_gap == 0.0 and y_max_abs_gap == 0.0 across all 4/4 handoffs",
+    "stitched_step_oracle_steps": 1334,
+    "stitched_false_acceptances": 0,
+    "fast_cpu_completion_edge_case": "PASS (handoff_occurred=false, clean init_thr.join() and teardown)",
+    "disjoint_calibration_references": "8/8 cal vs 8/8 confirm, 0 SHA256 overlap, 0 v10p warm timings read, 0 BDF2/JFNK substitution",
+    "diagnostic_finding_shared_host": "Cold workspace_create (~156-193 ms CUDA context/stream init) dominates pure CPU (1.06-56.90 ms) across all 12 contended diagnostic calibration cells; overlap-cowork cuts serial overhead (e.g. Bruss-1024 rtol=1e-8: 321.86->164.22 ms) yet still pays init_thr.join()."
+  },
+  "pre_branch_b_requirements": [
+    "M1 (C9): Align unclipped_dense_schedule between cpu-abstain and overlap-cowork on RODAS5P_BANDED (or report clipped vs unclipped baselines separately) before official dedicated-host calibration.",
+    "L1-L6 (C9): Add std::jthread RAII guard, serialize delay flags in telemetry, add total_st check and CPU resume on GPU suffix failure in overlap-cowork, tighten mutually-exclusive CLI checks."
+  ],
+  "artifacts": [
+    "research/mosaic_v10q_qualification/N06/HOST_CHECK.json",
+    "research/mosaic_v10q_qualification/N06/OVERLAP_CONTINUITY.json",
+    "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json",
+    "research/mosaic_v10q_qualification/N06/C9_REVIEW.md",
+    "research/mosaic_v10q_qualification/N06/NODE_CLOSEOUT.json",
+    "research/mosaic_v10q_qualification/N06/SHA256SUMS"
+  ],
+  "reproduction_commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B benchmarks/calibrate_v10q_cost.py --verify",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10q_cost_envelope.py",
+    "cd research/mosaic_v10q_qualification/N06 && sha256sum -c SHA256SUMS"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N07",
+  "port": "frozen_candidate",
+  "execution_state": "blocked",
+  "outcome": null,
+  "blocked_by": [
+    "M10Q-N06 (cost_envelope port not achieved due to shared_host CPU loadavg 12.18/13.56 >= 1.0)"
+  ],
+  "note": "Required input M10Q-N06/cost_envelope (admission=achieved) is unmet. No POLICY.json was frozen and no 16x5 calibration factorial was executed on the contended host. Re-run once a dedicated host satisfies loadavg_1m < 1.0, loadavg_5m < 1.0, and competing_gpu_apps == 0."
+}
