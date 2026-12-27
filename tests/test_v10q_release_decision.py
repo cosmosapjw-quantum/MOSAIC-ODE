@@ -198,9 +198,11 @@ def test_n10_sha256sums_cover_all_files_and_closeout_verify():
     assert closeout["execution_state"] == "completed"
     assert closeout["outcome"] == "qualified_limited"
     assert closeout["release_decision"] == "HOLD"
-    assert closeout["c9_auditor_id"] == "602ca416-84b6-49ea-8bc8-89b6aee9d187"
+    assert closeout["c9_auditor_id"] == "f5e57082-5321-430a-893b-33ff0fc7997f"
+    assert closeout["c9_prior_whole_branch_auditor_id"] == "602ca416-84b6-49ea-8bc8-89b6aee9d187"
     assert closeout["c9_verdict"] == "PASS_WITH_MINOR_NOTES"
     assert closeout["c9_open_critical_high"] == 0
+    assert closeout["c9_open_medium"] == 0
 
     sums_path = N10 / "SHA256SUMS"
     recorded = {}

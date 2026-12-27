@@ -1,13 +1,13 @@
-=== CP312 CPU WHEEL LIFECYCLE ===
-PRE_INSTALL_CLEAN_OK /tmp/v10q_n10_v312_cpu/bin/python
+=== CP312 CPU WHEEL LIFECYCLE (SOURCE_COMMIT=2679b64009b8729b9b0e197ad03ddf81c619da97) ===
+PRE_INSTALL_CLEAN_OK
 Processing /tmp/v10q_n10_pkg_cpu/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
 Installing collected packages: mosaic-ode
 Successfully installed mosaic-ode-0.2.0a0
-CP312_CPU_INSTALL1_OK err=2.878e-11 auto_err=3.404e-10 companions=0 env_mutated=False false_acc=None callable_gpu_on_err="gpu='on' is not supported for Python callable ODE routes (use rhs_expr or built-in case_id with a GPU-enabled configuration)" rhs_gpu_on_err='/tmp/v10q_n10_v312_cpu/lib/python3.12/site-packages/weaveode/libmosaic_nvrtc_fast.so: cannot open shared object file: No such file or directory'
+CP312_CPU_INSTALL1_OK err=2.878e-11 auto_err=3.404e-10 companions=0 env_mutated=False overflow_checked=[-1,2**64+8] false_acc=None callable_gpu_on_err="gpu='on' is not supported for Python callable ODE routes (use rhs_expr or built-in case_id with a GPU-enabled configuration)" rhs_gpu_on_err='/tmp/v10q_n10_v312_cpu/lib/python3.12/site-packages/weaveode/libmosaic_nvrtc_fast.so: cannot open shared object file: No such file or directory'
 Found existing installation: mosaic-ode 0.2.0a0
 Uninstalling mosaic-ode-0.2.0a0:
   Successfully uninstalled mosaic-ode-0.2.0a0
-CP312_CPU_UNINSTALL_OK
+CP312_CPU_UNINSTALL_OK missing_modules=[mosaic_ode,weaveode]
 Processing /tmp/v10q_n10_pkg_cpu/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
 Installing collected packages: mosaic-ode
 Successfully installed mosaic-ode-0.2.0a0

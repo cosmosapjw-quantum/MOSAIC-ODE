@@ -1,27 +1,27 @@
-# Whole-Branch Independent C9 Final Release Audit — `MOSAIC-V10Q-QUALIFICATION-20261226`
+# Independent C9 Audit Record — `MOSAIC-V10Q-QUALIFICATION-20261226` (`M10Q-N10`)
 
-- **Branch / Range:** `review/production-qualification-20261226`, `eb55e391c6925fb2b515cce11d4f7c93c8ab27e3..5dabb1d1f3d5544b1a93eb349749578e46044a69` + `M10Q-N10` closeout (`EXECUTION_STATE.json`, `N10/`, `tests/test_v10q_release_decision.py`)
-- **Auditor Subagent:** `602ca416-84b6-49ea-8bc8-89b6aee9d187` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)
+## Pass 2 — Pre-Branch-B Hardening & Clean Repackage Delta Audit (`7464e03..2679b64` + `N10/`)
+
+- **Auditor Subagent:** `f5e57082-5321-430a-893b-33ff0fc7997f` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)
 - **Overall Verdict:** **`PASS_WITH_MINOR_NOTES`**
-- **Severity Counts:** **`CRITICAL`: 0 | `HIGH`: 0 | `MEDIUM`: 2 (both resolved) | `LOW`: 4 (3 resolved/clarified, 1 deferred to preserve empty diff vs packaged `5dabb1d`)**
+- **Severity Counts:** **`CRITICAL`: 0 | `HIGH`: 0 | `MEDIUM`: 0 | `LOW`: 4**
 
-## Findings & Resolutions
+### Findings & Dispositions
+1. **`LOW-A` (pending-audit pin in `tests/test_v10q_release_decision.py`):** **Resolved** — populated `c9_auditor_id` (`f5e57082-5321-430a-893b-33ff0fc7997f`) and `c9_verdict` (`PASS_WITH_MINOR_NOTES`) in `N10/NODE_CLOSEOUT.json` and pinned both current & prior auditor IDs in `tests/test_v10q_release_decision.py`.
+2. **`LOW-B` (historical-vs-current phrasing in `N06/C9_REVIEW.md:12` & `N10/C9_REVIEW.md`):** `N10/C9_REVIEW.md` **resolved** here (`1,337` stitched overlap steps, `29,904` total audited steps + `754` `L4` fallback stitched steps). `N06/C9_REVIEW.md:12` retained untouched to keep Commit 1 (`2679b64`) clean; all current JSON artifacts, `README.md`, and `CHANGELOG.md` consistently state `1,337` and `29,904`.
+3. **`LOW-C` (`DOPRI5_DENSE` `L4` synthetic suffix failure label):** **Resolved** — annotated `DOPRI5_DENSE (simulated suffix failure)` alongside `RODAS5P_BANDED (real PCR fault injection)` in `N10/RELEASE_DECISION.json`.
+4. **`LOW-D` (minor CLI hygiene in `cohort_cowork_v10p.cpp`):** Noted for next Branch B edit — reject negative `--test-init-delay-us` / `--test-cpu-step-delay-us` with exit `2` (currently ignored while serialized; `L2` already asserts `0` on diagnostic runs).
 
-1. **`MEDIUM-1` — Shallow-clone CI break in `tests/test_v10q_release_decision.py` + `.github/workflows/ci.yml` (`fetch-depth: 1`):**
-   - **Resolved without editing `.github/`:** Updated `tests/test_v10q_release_decision.py` to check `git cat-file -e <src_commit>^{commit}` and `git rev-parse --is-shallow-repository`, skipping only the `git diff <src_commit>` / tree-lookup assertions on shallow checkouts where the commit object is absent, and failing closed on full checkouts. In the next packaging round, set `fetch-depth: 0` in `.github/workflows/ci.yml`.
-2. **`MEDIUM-2` — Truncated 63-char SHA-256 typo in `N10/PACKAGE_VERIFICATION.json:10` (`source_commit_file_sha256`):**
-   - **Resolved:** Corrected to the exact 64-char SHA-256 of `N10/SOURCE_COMMIT` (`8fcc2c793c6608f61c2a1b5e6fb31d0f3c41c5e86a40b476039eabd9a919edbc`). Added recursive `[0-9a-f]{64}` validation and `logs/*.sha256` equality checks in `tests/test_v10q_release_decision.py`.
-3. **`LOW-1` — Inverted `dlopen` search-order description in `N10/PACKAGE_VERIFICATION.json`:**
-   - **Resolved:** Verified `cpp/cowork/companion_loader.cpp:180-192` (`try_load_nvrtc_candidate` checks `weaveode/libmosaic_nvrtc_fast.so` first and `mosaic_ode/libmosaic_nvrtc_fast.so` second, keeping only the first error in `err_buf`) and updated the note verbatim.
-4. **`LOW-2` — `README.md:13` phrasing (`22/22` negative controls caught vs `20` corruptions caught + `2` sub-threshold passing controls):**
-   - **Deferred intentionally** to the next doc-updating commit so `git diff 5dabb1d1f3d5544b1a93eb349749578e46044a69 -- README.md` stays empty for the packaged candidate. `RELEASE_DECISION.json` and `N03/NODE_CLOSEOUT.json` already report the exact `20/20 + 2/2` split.
-5. **`LOW-3` — Minor log/metadata provenance notes in `N10/`:**
-   - **Partially resolved now, remainder noted for future `N10` runs:** Persisted `N10/HOST_CHECK.json` (`loadavg` `9.78/14.04/14.41`, `0` competing GPU apps), clarified serial-arm (`158.791-193.186 ms`) vs overlap-arm (`155.889-186.426 ms`) `workspace_create` ranges in `RELEASE_DECISION.json`. Noted verbatim that `lifecycle_cp311.log` / `lifecycle_cp313.log` omit env-mutation and post-reinstall solve printouts, `build_cp311.log` / `build_cp313.log` omit `HEAD` headers (both postdate `5dabb1d` with 0 warnings/errors), `lifecycle_cp312_cpu.log` executed overflow/uninstall assertions silently without printing them, and `lifecycle_cp312_gpu.log` printed `nvrtc_backend=None` because `MosaicIvpResult` exposes `gpu_used` rather than `backend`.
-6. **`LOW-4` — Assertion blind spots in `tests/test_v10q_release_decision.py`:**
-   - **Resolved:** Added cross-checks against `N03/ORACLE_SUMMARY.json`, `N04/BATTERY.json`, `N05/DEVICE.json`, `N06/OVERLAP_CONTINUITY.json`, `N10/SOURCE_COMMIT`, `N10/logs/*.sha256`, `packaged_source_tree`, 100% `N10/SHA256SUMS` file coverage, and `validate_mosaic_v10q.main()` lock checksums.
+### Verified-Clean Highlights (Pass 2)
+- Frozen `SSOT_QUALIFICATION.json`, `benchmarks/qualification.py`, `v1.0`/`v1.0r`/`v1.0p`, `docs/ssot/mosaic-v1.0q-qualification-20261226/` (`11/11` OK), and `cuda/*.cu` untouched vs `7464e03`; `AGENTS.md` unstaged block preserved.
+- `ThreadJoinGuard` ordering, `26/26` `accumulate_work_counters_delta` fields matching `include/mosaic_ode/c_api.h:199-227`, `M1` 0-bit `RODAS5P_BANDED` schedule symmetry (`136` steps), `L2`–`L6` enforcement, `COLD_INIT_PROFILE.json` recomputed stats (`cudaGetDevice` `64.728 ms` + `first_ctx_cudaStreamCreate` `98.164 ms`, `99.88%–99.94%` primary context), `COST_DIAGNOSTIC_CONTENDED.json` (12 cells), and `OVERLAP_CONTINUITY.json` (`1,337` + `754` steps, `fa=0`) all independently confirmed.
+- `LOW-2` (`README.md:13`), `MEDIUM-1` (`.github/workflows/ci.yml` `fetch-depth: 0`), and `LOW-3` (`N10/logs/*` `SOURCE_COMMIT=2679b64...` headers + verbose lifecycle checks) confirmed resolved.
+- `38/38` `*sha256*` JSON fields in `N06/` & `N10/` valid 64 lowercase hex matching `N10/logs/*.sha256` (`source.zip` `d18725f3...` identical across all 4 packages); `N06/SHA256SUMS` (`6/6`) and `N10/SHA256SUMS` (`18/18`) 100% covered; empty `git diff 2679b64009b8729b9b0e197ad03ddf81c619da97` across packaged dirs.
 
-## Verified-Clean Highlights
-- Frozen `SSOT_QUALIFICATION.json`, `benchmarks/qualification.py`, `research/mosaic_v10{,r_promote,p_prodgrade}/`, and `docs/ssot/mosaic-v1.0q-qualification-20261226/` unchanged (`11/11` and `14/14` SHA256SUMS OK); `AGENTS.md` unstaged block preserved.
-- `v10q` `N01..N10` `SHA256SUMS` verified with 100% file coverage; `0` binary files committed in `eb55e39..5dabb1d`.
-- Consistent **`HOLD`** decision (`production_eligible: false`, no tag/main-merge/publish, historical `SCOPED_RC` preserved without inheritance, `false_acceptances=None` preserved, `0/360` cold confirmation processes run, `29,901/29,901` audited steps with `0` false acceptances).
-- `git diff 5dabb1d1f3d5544b1a93eb349749578e46044a69` across all packaged code/doc/CI directories is empty.
+---
+
+## Pass 1 — Prior Whole-Branch Final Release Audit (`eb55e39..5dabb1d` + initial `N10/`)
+
+- **Auditor Subagent:** `602ca416-84b6-49ea-8bc8-89b6aee9d187` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)
+- **Overall Verdict:** **`PASS_WITH_MINOR_NOTES`** (`CRITICAL: 0 | HIGH: 0 | MEDIUM: 2 | LOW: 4`)
+- **All findings now resolved across Commit 1 (`2679b64`) and Commit 2:** `MEDIUM-1` (shallow-clone CI guard + `fetch-depth: 0`), `MEDIUM-2` (64-hex `source_commit_file_sha256` + test), `LOW-1` (`companion_loader.cpp:180-192` search order), `LOW-2` (`README.md:13` `20/20 + 2/2` wording), `LOW-3` (persisted `HOST_CHECK.json`, serial/overlap `workspace_create` distinction, full `SOURCE_COMMIT` headers and verbose lifecycle logs across all 4 wheels), and `LOW-4` (`test_v10q_release_decision.py` cross-checks).

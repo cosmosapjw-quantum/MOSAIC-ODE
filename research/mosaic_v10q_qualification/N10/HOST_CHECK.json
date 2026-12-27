@@ -1,8 +1,8 @@
 {
-  "loadavg_1m": 9.78,
-  "loadavg_5m": 14.04,
-  "loadavg_15m": 14.41,
-  "loadavg_raw": "9.78 14.04 14.41 7/5333 946341",
+  "loadavg_1m": 9.34,
+  "loadavg_5m": 9.2,
+  "loadavg_15m": 11.4,
+  "loadavg_raw": "9.34 9.20 11.40 10/5463 1326256",
   "nproc": 24,
   "competing_gpu_apps": [],
   "competing_gpu_app_count": 0,

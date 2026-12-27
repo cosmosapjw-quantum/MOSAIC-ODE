@@ -1,9 +1,5 @@
-
-[notice] A new release of pip is available: 24.0 -> 26.3.1
-[notice] To update, run: python3.11 -m pip install --upgrade pip
-CP311_INSTALL1_OK shape=(1, 19) err=7.674e-11 file=/tmp/v10q_n10_v311/lib/python3.11/site-packages/mosaic_ode/__init__.py
-CP311_UNINSTALL_OK
-
-[notice] A new release of pip is available: 24.0 -> 26.3.1
-[notice] To update, run: python3.11 -m pip install --upgrade pip
-CP311_REINSTALL_OK
+=== CP311 CPU WHEEL LIFECYCLE (SOURCE_COMMIT=2679b64009b8729b9b0e197ad03ddf81c619da97) ===
+CP311 PRE_INSTALL_CLEAN_OK
+CP311 INSTALL1_OK shape=(1, 18) err=2.878e-11 env_mutated=False overflow_checked=[-1,2**64+8] false_acc=None file=/tmp/v10q_n10_v311/lib/python3.11/site-packages/mosaic_ode/__init__.py
+CP311 UNINSTALL_OK missing_modules=[mosaic_ode,weaveode]
+CP311 REINSTALL_OK err=2.878e-11
