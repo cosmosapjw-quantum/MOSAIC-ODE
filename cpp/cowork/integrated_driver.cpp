@@ -1729,6 +1729,12 @@ MosaicSolveResult solve_ivp_mosaic(
                 result.component_ns.workspace_create_ns += elapsed_ns(tw0);
             }
         }
+        if (config.require_gpu && !result.gpu_used) {
+            result.success = false;
+            result.status = MOSAIC_UNSUPPORTED_CAPABILITY;
+            result.error_message = "gpu='on' requested but GPU companion/workspace unavailable";
+            return result;
+        }
 
         const bool flag_w = (mask & MOSAIC_MOD_W) != 0u;
         const bool flag_e = (mask & MOSAIC_MOD_E) != 0u;

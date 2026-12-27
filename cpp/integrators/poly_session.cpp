@@ -76,7 +76,11 @@ namespace {
     const double eps = std::numeric_limits<double>::epsilon();
     const double t1 = t0 + span;
     const double req_tol = (spec.tol > 0.0 && std::isfinite(spec.tol)) ? spec.tol : 1.0e-13;
-    const double eff_t_tol = std::max(req_tol, 4.0 * eps * std::max({1.0, std::abs(t0), std::abs(t1)}));
+    const double min_fp64_tol = 4.0 * eps * std::max({1.0, std::abs(t0), std::abs(t1)});
+    if (min_fp64_tol >= 0.01 * std::max(1.0, span)) {
+        return MOSAIC_NUMERICAL_FAILURE;
+    }
+    const double eff_t_tol = std::max(req_tol, min_fp64_tol);
 
     double a = th_a;
     double b = th_b;
@@ -404,6 +408,7 @@ mosaic_status PolyAutoSession::configure(
     completed_ = false;
     stopped_ = false;
     terminal_event_triggered_ = false;
+    initial_events_checked_ = false;
     pending_switch_ = false;
     stop_status_ = MOSAIC_OK;
 
@@ -820,6 +825,115 @@ mosaic_status PolyAutoSession::advance_one_step(
         std::size_t found = 0;
         bool term_hit = false;
         double term_theta = 1.0;
+
+        // Check exact t0 root once on the very first step [schedule_.front(), t1].
+        if (!initial_events_checked_ && last_t0_ == schedule_.front()) {
+            initial_events_checked_ = true;
+            const double span0 = last_t1_ - last_t0_;
+            const double th_probe = 1.0 / static_cast<double>(config_.event_subintervals);
+            bool init_term_hit = false;
+            std::size_t init_found = 0;
+            for (std::size_t ei = 0; ei < event_specs_.size(); ++ei) {
+                const EventSpec &spec = event_specs_[ei];
+                double g0 = 0.0;
+                double t_init = last_t0_;
+                st = eval_event_at_theta(
+                    spec, last_t0_, span0, dim_, &PolyAutoSession::dense_eval_trampoline, this,
+                    0.0, scratch_y_.data(), &g0, &t_init);
+                if (st != MOSAIC_OK) {
+                    stopped_ = true;
+                    stop_status_ = st;
+                    *out_advance = SessionAdvance::Stopped;
+                    return st;
+                }
+                if (g0 == 0.0) {
+                    double outgoing = 0.0;
+                    double th_p = th_probe;
+                    for (int ps = 0; ps < 16; ++ps) {
+                        double t_probe = last_t0_;
+                        st = eval_event_at_theta(
+                            spec, last_t0_, span0, dim_, &PolyAutoSession::dense_eval_trampoline, this,
+                            th_p, scratch_y_best_.data(), &outgoing, &t_probe);
+                        if (st != MOSAIC_OK) {
+                            stopped_ = true;
+                            stop_status_ = st;
+                            *out_advance = SessionAdvance::Stopped;
+                            return st;
+                        }
+                        if (outgoing != 0.0) break;
+                        th_p *= 0.5;
+                        if (!(last_t0_ + th_p * span0 > last_t0_)) break;
+                    }
+                    if (spec.direction == 0 || static_cast<double>(spec.direction) * outgoing > 0.0) {
+                        // Re-evaluate state at theta=0.0 into scratch_y_ before recording.
+                        st = dense_eval_trampoline(this, 0.0, scratch_y_.data());
+                        if (st != MOSAIC_OK) {
+                            stopped_ = true;
+                            stop_status_ = st;
+                            *out_advance = SessionAdvance::Stopped;
+                            return st;
+                        }
+                        EventRecord rec{};
+                        rec.event_index = ei;
+                        rec.t = last_t0_;
+                        rec.direction_crossed = (outgoing > 0.0) ? +1 : ((outgoing < 0.0) ? -1 : 0);
+                        rec.terminal = spec.terminal;
+                        rec.g_val = g0;
+                        if (init_found < step_event_buf_.size()) {
+                            insert_event_chronological(
+                                step_event_buf_.data(), step_event_states_.data(), dim_,
+                                step_event_buf_.size(), &init_found, rec, scratch_y_.data());
+                        }
+                    }
+                }
+            }
+            for (std::size_t i = 0; i < init_found; ++i) {
+                const EventRecord &src = step_event_buf_[i];
+                if (event_count_ < config_.max_recorded_events) {
+                    const std::size_t dst_off = event_count_ * dim_;
+                    std::memcpy(
+                        event_states_.data() + dst_off,
+                        step_event_states_.data() + src.state_offset,
+                        dim_ * sizeof(double));
+                    EventRecord dst = src;
+                    dst.state_offset = dst_off;
+                    event_records_.push_back(dst);
+                    ++event_count_;
+                } else {
+                    ++dropped_events_;
+                }
+                if (src.terminal) {
+                    init_term_hit = true;
+                    terminal_event_record_ = src;
+                    terminal_event_record_.state_offset = 0;
+                    std::memcpy(
+                        terminal_event_state_.data(),
+                        step_event_states_.data() + src.state_offset,
+                        dim_ * sizeof(double));
+                    break;
+                }
+            }
+            if (init_term_hit) {
+                if (active_is_explicit()) {
+                    (void)explicit_sess_.truncate_to_event(terminal_event_record_.t, terminal_event_state_.data());
+                } else if (active_method_ == AutoActiveMethod::Bdf) {
+                    (void)bdf_ws_.truncate_to_event(terminal_event_record_.t, terminal_event_state_.data());
+                } else {
+                    (void)rodas_ws_.truncate_to_event(terminal_event_record_.t, terminal_event_state_.data());
+                }
+                t_ = terminal_event_record_.t;
+                std::memcpy(y_.data(), terminal_event_state_.data(), dim_ * sizeof(double));
+                has_last_step_ = false;
+                pending_switch_ = false;
+                completed_ = false;
+                terminal_event_triggered_ = true;
+                stopped_ = true;
+                stop_status_ = MOSAIC_OK;
+                *out_advance = SessionAdvance::Stopped;
+                return MOSAIC_OK;
+            }
+        }
+
         st = find_step_events(
             last_t0_, last_t1_, dim_,
             &PolyAutoSession::dense_eval_trampoline, this,

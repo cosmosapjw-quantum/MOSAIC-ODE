@@ -208,6 +208,7 @@ private:
     bool completed_{false};
     bool stopped_{false};
     bool terminal_event_triggered_{false};
+    bool initial_events_checked_{false};
     bool pending_switch_{false};
     AutoActiveMethod pending_target_method_{AutoActiveMethod::Tsit5};
     double pending_switch_h_{0.0};

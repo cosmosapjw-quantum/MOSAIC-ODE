@@ -1,0 +1,74 @@
+{
+  "t0_terminal_before_t_eval": {
+    "status": 1,
+    "t_shape": [
+      0
+    ],
+    "y_shape": [
+      1,
+      0
+    ],
+    "t_events": [
+      0.0
+    ],
+    "sol_t_max": 0.0
+  },
+  "t0_terminal_at_t_eval0": {
+    "status": 1,
+    "t": [
+      0.0
+    ],
+    "t_events": [
+      0.0
+    ],
+    "sol_0": [
+      2.0
+    ]
+  },
+  "t0_terminal_t_eval_none": {
+    "status": 1,
+    "t": [
+      0.0
+    ],
+    "y_shape": [
+      1,
+      1
+    ]
+  },
+  "t0_outgoing_probe_halving_root_at_1_8": {
+    "status": 0,
+    "t_events": [
+      0.0
+    ]
+  },
+  "large_t_150_default_tol_ok": {
+    "success": true,
+    "t_event": 150.0
+  },
+  "large_t_1e15_resolution_diagnostic": {
+    "success": false,
+    "status": -1
+  },
+  "nextafter_boundary_poly": {
+    "exact_match": true,
+    "max_err": 1.1102230246251565e-16
+  },
+  "nextafter_boundary_ast_jfnk": {
+    "exact_match": true,
+    "max_err": 5.551115123125783e-17
+  },
+  "tangential_even_multiplicity": {
+    "captured": false,
+    "contract": "NOT guaranteed by sign-change detector"
+  },
+  "function_only_derivative_calls": {
+    "derivative_calls": 0,
+    "njev": 0
+  },
+  "max_steps_exhaustion_prefix": {
+    "success": false,
+    "status": -1,
+    "prefix_len": 4,
+    "sol_is_none": true
+  }
+}

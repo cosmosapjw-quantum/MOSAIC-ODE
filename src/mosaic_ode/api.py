@@ -570,6 +570,8 @@ def _solve_jfnk_python(
             for _nit in range(12):
                 rhs_evals += 1
                 f_it = np.ascontiguousarray(fun(t_next, y_it), dtype=np.float64)
+                if f_it.shape != (dim,):
+                    raise ValueError(f"JFNK rhs returned shape {f_it.shape}, expected {(dim,)}")
                 if not np.all(np.isfinite(f_it)):
                     break
                 res_vec = y_it - psi - gamma_s * f_it
@@ -590,6 +592,8 @@ def _solve_jfnk_python(
                     y_cand = y_it + alpha * delta
                     rhs_evals += 1
                     f_cand = np.ascontiguousarray(fun(t_next, y_cand), dtype=np.float64)
+                    if f_cand.shape != (dim,):
+                        raise ValueError(f"JFNK rhs returned shape {f_cand.shape}, expected {(dim,)}")
                     if np.all(np.isfinite(f_cand)):
                         rw_cand = _wrms(y_cand - psi - gamma_s * f_cand, y_cur, y_cand)
                         if math.isfinite(rw_cand) and rw_cand < res_w:
@@ -605,6 +609,8 @@ def _solve_jfnk_python(
                 # Independent original discrete residual check before acceptance.
                 rhs_evals += 1
                 f_chk = np.ascontiguousarray(fun(t_next, y_it), dtype=np.float64)
+                if f_chk.shape != (dim,):
+                    raise ValueError(f"JFNK rhs returned shape {f_chk.shape}, expected {(dim,)}")
                 res_chk = _wrms(y_it - psi - gamma_s * f_chk, y_cur, y_it)
                 if use_bdf2:
                     omega = h / h_prev
@@ -628,9 +634,15 @@ def _solve_jfnk_python(
                             ev_fn = spec["fn"]
                             direc = spec["direction"]
                             grid = np.linspace(0.0, 1.0, 9)
-                            vals = [float(ev_fn(t_cur + s * h, _hermite(float(s), h, y_cur, f_cur, y_it, f_chk))) for s in grid]
-                            if not all(math.isfinite(v) for v in vals):
-                                raise ValueError("nonfinite JFNK event function")
+                            vals: list[float] = []
+                            for s in grid:
+                                ev_raw = ev_fn(t_cur + s * h, _hermite(float(s), h, y_cur, f_cur, y_it, f_chk))
+                                if np.ndim(ev_raw) != 0:
+                                    raise ValueError("JFNK event function must return a scalar")
+                                ev_v = float(ev_raw)
+                                if not math.isfinite(ev_v):
+                                    raise ValueError("nonfinite JFNK event function")
+                                vals.append(ev_v)
                             if accepted == 0 and vals[0] == 0.0:
                                 outgoing = next((v for v in vals[1:] if v != 0.0), 0.0)
                                 if direc == 0 or direc * outgoing > 0:
@@ -667,7 +679,8 @@ def _solve_jfnk_python(
                                             xtol=max(1e-13, spec["tol"] / h),
                                         )
                                     tr = t_cur + sr * h
-                                    if abs((tr - t_cur) - sr * h) > spec["tol"]:
+                                    min_fp64_tol = 4.0 * float(np.finfo(np.float64).eps) * max(1.0, abs(t_cur), abs(t_next))
+                                    if min_fp64_tol >= 0.01 * max(1.0, h) or abs((tr - t_cur) - sr * h) > spec["tol"]:
                                         raise ValueError("insufficient time resolution for JFNK event")
                                     yr = _hermite((tr - t_cur) / h, h, y_cur, f_cur, y_it, f_chk)
                                     hits.append((tr, ei, yr, spec["terminal"]))
@@ -684,6 +697,8 @@ def _solve_jfnk_python(
                                 y_stop = yr
                                 rhs_evals += 1
                                 f_stop = np.ascontiguousarray(fun(tr, yr), dtype=np.float64)
+                                if f_stop.shape != (dim,):
+                                    raise ValueError(f"JFNK rhs returned shape {f_stop.shape}, expected {(dim,)}")
                                 status = 1
                                 msg = "A termination event occurred."
 
@@ -901,6 +916,22 @@ def solve_ivp(
         if "B" not in seen:
             raise ValueError("module_flags must include base backbone 'B'")
 
+    # Reject cross-route kwargs fail-closed (zero silent ignores).
+    if case_id is not None and (fun is not None or rhs_expr is not None):
+        raise ValueError("case_id cannot be combined with fun or rhs_expr")
+    if case_id is None and lib_path is not None:
+        raise ValueError("lib_path is only supported in built-in case_id mode")
+    if rhs_expr is None and (nvrtc_lib_path is not None or cache_dir is not None):
+        raise ValueError("nvrtc_lib_path and cache_dir are only supported in rhs_expr mode")
+    if rhs_expr is None and (params is not None or stencil is not None):
+        raise ValueError("params and stencil are only supported in rhs_expr mode")
+    if norm_method != "LAWSON" and (lawson_blocks is not None or lawson_residual is not None):
+        raise ValueError("lawson_blocks and lawson_residual are only supported for method='LAWSON'")
+    if case_id is None and str(coupling_mode).strip().lower() not in ("shadow", "shadow_sidecar_verified"):
+        raise ValueError("coupling_mode is only supported in built-in case_id mode")
+    if prefer_bdf_for_stiff and (case_id is not None or rhs_expr is not None or norm_method in ("LAWSON", "JFNK")):
+        raise ValueError("prefer_bdf_for_stiff is only supported for callback AUTO/DOPRI5/TSIT5/RODAS5P/BDF polyalgorithm")
+
     # =========================================================================
     # Path 1: Built-in native PDE driver (fun is None, rhs_expr is None, case_id is set)
     # =========================================================================
@@ -910,7 +941,7 @@ def solve_ivp(
         if t_eval_arr is not None:
             expected_grid = np.linspace(t0, t_end, int(t_eval_arr.size), dtype=np.float64)
             if t_eval_arr.size < 2 or not np.allclose(
-                t_eval_arr, expected_grid, rtol=0.0, atol=1e-12 * max(1.0, abs(t_end - t0))
+                t_eval_arr, expected_grid, rtol=0.0, atol=1e-14 * max(1.0, abs(t_end - t0))
             ):
                 raise ValueError(
                     "built-in case_id mode only supports uniform t_eval spanning [t0, t_end] with >= 2 points"
@@ -954,6 +985,7 @@ def solve_ivp(
             lib_path=lib_path,
             derivative_policy=policy,
             coupling_mode=cm_native,
+            require_gpu=(norm_gpu == "on"),
         )
         counters = raw.get("counters", {})
         nfev, njev, nlu, deriv_calls = _derive_counts(counters)
@@ -1011,6 +1043,10 @@ def solve_ivp(
             raise ValueError("pass either fun or rhs_expr, not both")
         if event_specs:
             raise ValueError("events are not supported directly in rhs_expr mode")
+        if atol_vec is not None:
+            raise ValueError("vector atol is not supported in rhs_expr mode")
+        if has_provided_deriv:
+            raise ValueError("derivative callbacks are not supported in rhs_expr mode")
         expr_list = _normalize_rhs_expr(rhs_expr)
         mode, boundary, nx, ny = _normalize_stencil(stencil)
         params_arr = (
@@ -1073,6 +1109,7 @@ def solve_ivp(
             max_step=min(max_step_f, 1.0e30),
             nvrtc_lib_path=nvrtc_lib_path,
             cache_dir=cache_dir,
+            is_autonomous=bool(is_autonomous),
         )
         if not raw_expr["success"] and norm_gpu == "on":
             raise RuntimeError(raw_expr.get("error_message") or "NVRTC GPU solve failed")
@@ -1129,6 +1166,10 @@ def solve_ivp(
             raise ValueError("lawson_blocks must have shape (dim // 2, 2) with even dim")
         if event_specs:
             raise ValueError("events are not yet supported with method='LAWSON'")
+        if atol_vec is not None:
+            raise ValueError("vector atol is not supported in LAWSON mode")
+        if has_provided_deriv:
+            raise ValueError("derivative callbacks are not supported in LAWSON mode")
         if fun is not None and lawson_residual is not None:
             full_rhs = fun
             res_rhs = lawson_residual
@@ -1227,6 +1268,8 @@ def solve_ivp(
             "(use rhs_expr or built-in case_id with a GPU-enabled configuration)"
         )
     if norm_method == "JFNK":
+        if time_derivative is not None:
+            raise ValueError("time_derivative is not supported with method='JFNK'")
         return _solve_jfnk_python(
             fun,
             t0,
@@ -1246,6 +1289,8 @@ def solve_ivp(
             initial_step=init_step_f,
             max_step=max_step_f,
         )
+    if jvp is not None:
+        raise ValueError(f"jvp is only supported with method='JFNK' in solve_ivp (not {norm_method!r})")
 
     raw_poly = _native_core.solve_poly_session(
         method=norm_method,
@@ -1288,8 +1333,10 @@ def solve_ivp(
                 "requires time_derivative for non-autonomous ODEs (pass is_autonomous=True, "
                 "time_derivative=..., or derivative_policy='ALLOW_FD')"
             )
+        elif raw_poly["status"] == 2 and event_specs:
+            default_msg = "native status 2 (MOSAIC_NUMERICAL_FAILURE): integration or event time-resolution failure"
         msg = str(raw_poly.get("error_message", default_msg))
-    sol = _dense_from_native_dict(raw_poly, completed=ok) if dense_output else None
+    sol = _dense_from_native_dict(raw_poly, completed=ok) if (dense_output and ok) else None
     t_events_out = raw_poly.get("t_events") if event_specs else None
     y_events_out = raw_poly.get("y_events") if event_specs else None
 

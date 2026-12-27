@@ -1,0 +1,205 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N02",
+  "port": "api_contract",
+  "supported_methods": [
+    "AUTO",
+    "DOPRI5",
+    "TSIT5",
+    "RODAS5P",
+    "BDF",
+    "LAWSON",
+    "JFNK"
+  ],
+  "matrix_7x3": [
+    {
+      "method": "AUTO",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "AUTO",
+      "route": "rhs_expr",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "AUTO",
+      "route": "case_id",
+      "supported": true,
+      "success": true,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "DOPRI5",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "DOPRI5",
+      "route": "rhs_expr",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "DOPRI5",
+      "route": "case_id",
+      "supported": false,
+      "error": "ValueError: built-in case and coupling require method='RODAS5P' or AUTO"
+    },
+    {
+      "method": "TSIT5",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "TSIT5",
+      "route": "rhs_expr",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "TSIT5",
+      "route": "case_id",
+      "supported": false,
+      "error": "ValueError: built-in case and coupling require method='RODAS5P' or AUTO"
+    },
+    {
+      "method": "RODAS5P",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "RODAS5P",
+      "route": "rhs_expr",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "RODAS5P",
+      "route": "case_id",
+      "supported": true,
+      "success": true,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "BDF",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "BDF",
+      "route": "rhs_expr",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 3.3306690738754696e-16,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "BDF",
+      "route": "case_id",
+      "supported": false,
+      "error": "ValueError: built-in case and coupling require method='RODAS5P' or AUTO"
+    },
+    {
+      "method": "LAWSON",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 0.0,
+      "false_acceptances": null,
+      "gpu_used": false,
+      "note": "pure linear supports dense_output=True; nonlinear residual rejects dense_output=True"
+    },
+    {
+      "method": "LAWSON",
+      "route": "rhs_expr",
+      "supported": false,
+      "error": "ValueError: method='LAWSON' is not supported with rhs_expr"
+    },
+    {
+      "method": "LAWSON",
+      "route": "case_id",
+      "supported": false,
+      "error": "ValueError: built-in case and coupling require method='RODAS5P' or AUTO"
+    },
+    {
+      "method": "JFNK",
+      "route": "callable",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 0.0,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "JFNK",
+      "route": "rhs_expr",
+      "supported": true,
+      "success": true,
+      "dense_vs_grid_diff": 0.0,
+      "false_acceptances": null,
+      "gpu_used": false
+    },
+    {
+      "method": "JFNK",
+      "route": "case_id",
+      "supported": false,
+      "error": "ValueError: built-in case and coupling require method='RODAS5P' or AUTO"
+    }
+  ],
+  "rejections_enforced": {
+    "vector_atol_on_rhs_expr_and_lawson": "ValueError",
+    "deriv_callbacks_on_rhs_expr_and_lawson": "ValueError",
+    "time_derivative_on_jfnk": "ValueError",
+    "jvp_on_poly_routes": "ValueError",
+    "case_id_combined_with_fun_or_rhs_expr": "ValueError",
+    "cross_route_kwargs_lib_path_nvrtc_cache_params_stencil_lawson_coupling_prefer_bdf": "ValueError",
+    "case_id_gpu_on_missing_or_failed_companion": "RuntimeError (early abort before CPU fallback)",
+    "enforce_nonnegativity_outside_callback_poly": "ValueError",
+    "function_only_with_derivatives_or_implicit_method": "ValueError"
+  },
+  "caveats": [
+    "Sign-change Brent-Dekker event detector (8 subintervals/step) does NOT guarantee even-multiplicity tangential roots or root pairs narrower than h/8.",
+    "Step-edge exact zeros (gb == 0 at s == subintervals) are classified by the incoming sign only (carried as residual risk).",
+    "rhs_expr supports scalar atol only (vector atol rejected explicitly); is_autonomous forwarded to AST PolySession.",
+    "case_id mode supports uniform t_eval spanning [t0, t_end] (atol=1e-14*max(1,span)), scalar atol, no dense_output/events.",
+    "Pure linear LAWSON ignores step-control kwargs (rtol/atol/initial_step/max_step/max_steps) because propagation is exact matrix exponential.",
+    "Default event.tol=1e-13 clamps to max(req_tol, 4*eps*max(1,|t0|,|t1|)) for t > 112.59 while rejecting unresolvable intervals (4*eps*max >= 0.01*max(1,span), e.g. t~1e15)."
+  ]
+}

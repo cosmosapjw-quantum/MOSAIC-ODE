@@ -131,6 +131,7 @@ struct MosaicSolveConfig {
     double t0{0.0};
     double t_end{10.0};
     bool use_cold_gate{false};
+    bool require_gpu{false};
     double cold_init_ns_estimate{2.0e7};
     mosaic_derivative_policy derivative_policy{MOSAIC_DERIV_PROVIDED_ONLY};
     const char *explicit_companion_path{nullptr};

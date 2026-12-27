@@ -1,0 +1,21 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N02",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "port_emitted": "api_contract",
+  "port_path": "research/mosaic_v10q_qualification/N02/API_MATRIX.json",
+  "base_sha": "79b621cd7d29e03590dc8c2daa7d356f7f09806e",
+  "matrix_cells": 21,
+  "verification": {
+    "build_verify_ctest": "10/10 passed + dense_events_autoswitch rerun passed",
+    "build_cuda_verify_ctest": "24/24 passed + dense_events_autoswitch rerun passed",
+    "pytest_targeted": "60/60 passed on test_v10q_api_contract + test_jfnk_grid_contract after halving-probe fix (preceded by 86/87 across 6 files)"
+  },
+  "residual_risks": [
+    "Sign-change detector does not guarantee even-multiplicity tangential roots or root pairs narrower than h/8.",
+    "Step-edge gb==0 exact zeros are classified by incoming sign only.",
+    "PolyAutoSession runs the first step before evaluating initial t0 events.",
+    "cpython-311 and cpython-313 wheels must be freshly built from HEAD in M10Q-N10."
+  ]
+}

@@ -713,9 +713,20 @@ mosaic_status py_bridge_event(
         *ctx->had_py_error = true;
         return MOSAIC_CALLBACK_FAILURE;
     }
+    if (PyArray_Check(res) && PyArray_NDIM(reinterpret_cast<PyArrayObject *>(res)) > 0) {
+        Py_DECREF(res);
+        PyErr_SetString(PyExc_ValueError, "event callback must return a finite scalar");
+        *ctx->had_py_error = true;
+        return MOSAIC_CALLBACK_FAILURE;
+    }
     const double val = PyFloat_AsDouble(res);
     Py_DECREF(res);
     if (val == -1.0 && PyErr_Occurred()) {
+        *ctx->had_py_error = true;
+        return MOSAIC_CALLBACK_FAILURE;
+    }
+    if (!std::isfinite(val)) {
+        PyErr_SetString(PyExc_ValueError, "event callback returned non-finite value");
         *ctx->had_py_error = true;
         return MOSAIC_CALLBACK_FAILURE;
     }
@@ -1036,6 +1047,7 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
     double rescue_trigger_wrms = 0.0;
     int gmres_m = 0;
     int smw_max_rank = 0;
+    int require_gpu = 0;
     static char *kwlist[] = {
         const_cast<char *>("case_id"),
         const_cast<char *>("flags"),
@@ -1055,14 +1067,15 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
         const_cast<char *>("rescue_trigger_wrms"),
         const_cast<char *>("gmres_m"),
         const_cast<char *>("smw_max_rank"),
+        const_cast<char *>("require_gpu"),
         nullptr,
     };
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "|isdddOOKKzspOOsdii:solve_ivp_mosaic", kwlist,
+            args, kwargs, "|isdddOOKKzspOOsdiip:solve_ivp_mosaic", kwlist,
             &case_id, &flags_str, &rtol, &atol, &tau, &y0_obj, &t_span_obj,
             &n_outputs, &max_attempts, &lib_path, &policy_str, &use_cold_gate,
             &rhs_obj, &jac_obj, &coupling_str, &rescue_trigger_wrms,
-            &gmres_m, &smw_max_rank)) {
+            &gmres_m, &smw_max_rank, &require_gpu)) {
         return nullptr;
     }
 
@@ -1268,6 +1281,7 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
     cfg.t0 = t0;
     cfg.t_end = t_end;
     cfg.use_cold_gate = (use_cold_gate != 0);
+    cfg.require_gpu = (require_gpu != 0);
     cfg.derivative_policy = deriv_policy;
     cfg.explicit_companion_path = lib_path;
     cfg.coupling_mode = coupling_mode;
@@ -1609,19 +1623,21 @@ PolyRunOutput run_poly_session_core(
                 out.counters.rhs_evals += 2u;
                 hermite_ok = (sf0 == MOSAIC_OK && sf1 == MOSAIC_OK);
             }
-            if (dense_output && h_term > 0.0) {
-                out.dense_t0.push_back(prev_t);
+            if (dense_output) {
+                out.dense_t0.push_back(h_term > 0.0 ? prev_t : t_term);
                 out.dense_t1.push_back(t_term);
                 for (std::size_t k = 0; k < 6u; ++k) {
                     const double th = kChebNodes6[k];
-                    if (hermite_ok) {
+                    if (h_term > 0.0 && hermite_ok) {
                         eval_cubic_hermite(
                             th, h_term, dim, prev_y.data(), f_prev_term.data(),
                             y_term, f_curr_term.data(), seg_buf.data() + k * dim);
-                    } else {
+                    } else if (h_term > 0.0) {
                         for (std::size_t j = 0; j < dim; ++j) {
                             seg_buf[k * dim + j] = (1.0 - th) * prev_y[j] + th * y_term[j];
                         }
+                    } else {
+                        std::memcpy(seg_buf.data() + k * dim, y_term, dim * sizeof(double));
                     }
                 }
                 out.dense_nodes.insert(out.dense_nodes.end(), seg_buf.begin(), seg_buf.end());
@@ -1648,7 +1664,7 @@ PolyRunOutput run_poly_session_core(
                     }
                     ++eval_idx;
                 }
-            } else {
+            } else if (t_term > prev_t) {
                 out.t_out.push_back(t_term);
                 out.y_out.insert(out.y_out.end(), y_term, y_term + dim);
             }
@@ -1676,8 +1692,7 @@ PolyRunOutput run_poly_session_core(
                 }
             }
             if (has_t_eval) {
-                while (eval_idx < t_eval_len &&
-                       t_eval_ptr[eval_idx] <= s1 + 1.0e-15 * std::max(1.0, std::abs(t_end))) {
+                while (eval_idx < t_eval_len && t_eval_ptr[eval_idx] <= s1) {
                     const double tq = t_eval_ptr[eval_idx];
                     const double t_clamped = std::clamp(tq, s0, s1);
                     if (session.next_output_via_dense(t_clamped, eval_buf.data()) != MOSAIC_OK) {
@@ -2672,8 +2687,7 @@ bool solve_ast_jfnk_cpu(
                             h_y1.insert(h_y1.end(), y_it.begin(), y_it.end());
                             h_f1.insert(h_f1.end(), f_chk.begin(), f_chk.end());
                         }
-                        while (next_out < n_out &&
-                               t_sched[next_out] <= t_next + 1.0e-15 * std::max(1.0, std::fabs(t_end))) {
+                        while (next_out < n_out && t_sched[next_out] <= t_next) {
                             const double s = std::clamp((t_sched[next_out] - t_cur) / h, 0.0, 1.0);
                             eval_cubic_hermite(
                                 s, h, dim, y_cur.data(), f_cur.data(),
@@ -2735,6 +2749,7 @@ PyObject *py_solve_rhs_expr(PyObject *, PyObject *args, PyObject *kwargs) {
     double max_step = 1.0e30;
     const char *nvrtc_lib_path = nullptr;
     const char *cache_dir = nullptr;
+    int is_autonomous = 0;
 
     static char *kwlist[] = {
         const_cast<char *>("expressions"),
@@ -2757,14 +2772,15 @@ PyObject *py_solve_rhs_expr(PyObject *, PyObject *args, PyObject *kwargs) {
         const_cast<char *>("max_step"),
         const_cast<char *>("nvrtc_lib_path"),
         const_cast<char *>("cache_dir"),
+        const_cast<char *>("is_autonomous"),
         nullptr,
     };
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OOO|OssKKOsspsddKddzz:solve_rhs_expr", kwlist,
+            args, kwargs, "OOO|OssKKOsspsddKddzzp:solve_rhs_expr", kwlist,
             &expr_seq, &t_span_obj, &y0_obj, &params_obj, &mode_str, &bc_str,
             &grid_nx, &grid_ny, &t_sched_obj, &method_str, &gpu_str, &dense_output,
             &policy_str, &rtol, &atol, &max_steps, &initial_step, &max_step,
-            &nvrtc_lib_path, &cache_dir)) {
+            &nvrtc_lib_path, &cache_dir, &is_autonomous)) {
         return nullptr;
     }
 
@@ -3059,7 +3075,7 @@ PyObject *py_solve_rhs_expr(PyObject *, PyObject *args, PyObject *kwargs) {
             sys.abi_version = MOSAIC_ODE_ABI_VERSION;
             sys.dimension = dim;
             sys.system_scope = MOSAIC_SYSTEM_ODE_IDENTITY_MASS;
-            sys.is_autonomous = 0u;
+            sys.is_autonomous = is_autonomous ? 1u : 0u;
             sys.rhs = ast_vtable_rhs;
             if (deriv_policy != MOSAIC_DERIV_FORBIDDEN) {
                 sys.jvp = ast_vtable_jvp;
