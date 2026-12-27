@@ -1,0 +1,34 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N10",
+  "port": "release_decision",
+  "execution_state": "completed",
+  "outcome": "qualified_limited",
+  "release_decision": "HOLD",
+  "production_eligible": false,
+  "packaged_source_commit": "5dabb1d1f3d5544b1a93eb349749578e46044a69",
+  "packaged_source_tree": "a5474c81879c2bd78a0520c788c99a7d77d02f0f",
+  "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
+  "c9_auditor_id": "602ca416-84b6-49ea-8bc8-89b6aee9d187",
+  "c9_verdict": "PASS_WITH_MINOR_NOTES",
+  "c9_open_critical_high": 0,
+  "c9_medium_resolved": 2,
+  "c9_low_deferred_for_source_identity": [
+    "LOW-2: README.md:13 wording '22/22 negative controls caught' -> revise to '20/20 corruptions caught + 2/2 sub-threshold passing controls' on next doc/package commit."
+  ],
+  "artifacts": [
+    "research/mosaic_v10q_qualification/N10/SOURCE_COMMIT",
+    "research/mosaic_v10q_qualification/N10/HOST_CHECK.json",
+    "research/mosaic_v10q_qualification/N10/PACKAGE_VERIFICATION.json",
+    "research/mosaic_v10q_qualification/N10/RELEASE_DECISION.json",
+    "research/mosaic_v10q_qualification/N10/C9_REVIEW.md",
+    "research/mosaic_v10q_qualification/N10/NODE_CLOSEOUT.json",
+    "research/mosaic_v10q_qualification/N10/SHA256SUMS",
+    "research/mosaic_v10q_qualification/N10/logs/"
+  ],
+  "reproduction_commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B tools/validate_mosaic_v10q.py",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10q_release_decision.py",
+    "cd research/mosaic_v10q_qualification/N10 && sha256sum -c SHA256SUMS"
+  ]
+}

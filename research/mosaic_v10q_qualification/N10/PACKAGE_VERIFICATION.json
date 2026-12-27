@@ -1,0 +1,149 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N10",
+  "version": "0.2.0a0",
+  "source_commit": "5dabb1d1f3d5544b1a93eb349749578e46044a69",
+  "source_tree": "a5474c81879c2bd78a0520c788c99a7d77d02f0f",
+  "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
+  "source_identity_note": "All CPU/GPU wheels, source.zip, and source.bundle were built from clean commit 5dabb1d1f3d5544b1a93eb349749578e46044a69. git diff 5dabb1d1f3d5544b1a93eb349749578e46044a69 -- src/ include/ cpp/ cuda/ benchmarks/ CMakeLists.txt setup.py pyproject.toml VERSION README.md CHANGELOG.md .github/ scripts/ is empty; the final M10Q-N10 closeout commit adds only research/mosaic_v10q_qualification/N10/*, research/mosaic_v10q_qualification/EXECUTION_STATE.json, and tests/test_v10q_release_decision.py.",
+  "source_archive": {
+    "source_commit_file_sha256": "8fcc2c793c6608f61c2a1b5e6fb31d0f3c41c5e86a40b476039eabd9a919edbc",
+    "source_commit_file_bytes": 41,
+    "source_zip_sha256": "69b829d7c4147180e27057fdb5709a11d135fc362135d7e35854f4ddbebcbd62",
+    "source_zip_bytes": 1672206,
+    "source_zip_identical_across_cpu_and_gpu": true,
+    "cpu_source_bundle_sha256": "8d62e131f81cc374c8c926032babe1b030e0751bf247429b55098080c2ec1735",
+    "cpu_source_bundle_bytes": 1587754,
+    "gpu_source_bundle_sha256": "b669dc1f266073cffd8938cf3a989ca28c8c1a1ddad5cedc1b8125860b110af5",
+    "gpu_source_bundle_bytes": 1589575,
+    "bundle_verify_cpu": "OK (complete history, HEAD=5dabb1d1f3d5544b1a93eb349749578e46044a69)",
+    "bundle_verify_gpu": "OK (complete history, HEAD=5dabb1d1f3d5544b1a93eb349749578e46044a69)",
+    "bundle_recovery_clone_verified": true,
+    "bundle_recovery_clone_head": "5dabb1d1f3d5544b1a93eb349749578e46044a69"
+  },
+  "wheels": {
+    "cp312_cpu": {
+      "filename": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+      "sha256": "09abff4bf164cdb0251d4705d367a4fa4ed2ba0515d3d988ecae8e2f73aad90f",
+      "bytes": 2072567,
+      "so_members": ["weaveode/_native.cpython-312-x86_64-linux-gnu.so"],
+      "companion_count": 0,
+      "build_log": "research/mosaic_v10q_qualification/N10/logs/pkg_cpu_cp312.log",
+      "checksum_file": "research/mosaic_v10q_qualification/N10/logs/pkg_cpu_cp312.sha256",
+      "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp312_cpu.log",
+      "lifecycle_result": {
+        "pre_install_clean": true,
+        "import_env_mutated": false,
+        "install1_solve_ivp_err": 2.878e-11,
+        "install1_false_acceptances": null,
+        "invalid_dimension_overflow_error_checked": [-1, "2**64+8"],
+        "callable_gpu_on_raises_value_error": true,
+        "rhs_expr_gpu_auto_err": 3.404e-10,
+        "rhs_expr_gpu_on_raises_runtime_error": true,
+        "uninstall_removes_mosaic_ode_and_weaveode": true,
+        "reinstall_solve_ivp_err": 2.878e-11
+      }
+    },
+    "cp312_gpu": {
+      "filename": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+      "sha256": "cc70de4b83e7fde914bd6d5696daf352413289f40d779904158b981b5b3ad35c",
+      "bytes": 3977365,
+      "so_members": {
+        "mosaic_ode/libmosaic_cuda_fast.so": {
+          "bytes": 4869288,
+          "sha256": "bb15b49a3b49e9bbcd6da25ee80ca8dc4756c1987142b684f646684d3897a5e5",
+          "runpath": "$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cu13/lib",
+          "libtorch_needed": false,
+          "libnvrtc_needed": false,
+          "exported_symbol_count": 4,
+          "exported_symbols": [
+            "mosaic_get_fast_cuda_api_v1",
+            "mosaic_get_fast_cuda_pde_api_v1",
+            "mosaic_get_fast_cuda_traj_api_v1",
+            "mosaic_get_fast_cuda_vector_api_v1"
+          ]
+        },
+        "mosaic_ode/libmosaic_nvrtc_fast.so": {
+          "bytes": 186904,
+          "sha256": "4ecafbd6a09065c325003431d60862eae2fd25fd4ffd55c7b3c978b11ccbe701",
+          "runpath": "$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib:$ORIGIN/../nvidia/cu13/lib",
+          "libtorch_needed": false,
+          "libnvrtc_needed": true,
+          "exported_symbol_count": 1,
+          "exported_symbols": [
+            "mosaic_get_fast_cuda_nvrtc_api_v1"
+          ]
+        },
+        "mosaic_ode/libmosaic_gpu.so": {
+          "bytes": 539672,
+          "sha256": "165e4bd47eab180517cca03c938b37ea05df5b86caf52b07e00f10d92b253d32",
+          "runpath": "$ORIGIN/../torch/lib:$ORIGIN/../nvidia/cu13/lib:$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib",
+          "libtorch_needed": true,
+          "exported_symbol_count": 154,
+          "required_symbol_present": "mosaic_gpu_arena_probe"
+        },
+        "weaveode/_native.cpython-312-x86_64-linux-gnu.so": {
+          "bytes": 5408984,
+          "sha256": "4b5fc88ca4fa784261a8986913f98d5297ceb11200929fa52f8d6602beb5a377"
+        }
+      },
+      "companion_rebuild_provenance_note": "Rebuilt cleanly from source.zip of 5dabb1d (empty code diff since N05). libmosaic_nvrtc_fast.so is byte-identical to N05 (4ecafbd6...); libmosaic_gpu.so and libmosaic_cuda_fast.so carry fresh build-stage hashes vs N05 (61bc9ee2..., dce0db17...) from clean archive rebuild in a distinct mktemp path.",
+      "build_log": "research/mosaic_v10q_qualification/N10/logs/pkg_gpu_cp312.log",
+      "checksum_file": "research/mosaic_v10q_qualification/N10/logs/pkg_gpu_cp312.sha256",
+      "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp312_gpu.log",
+      "lifecycle_result": {
+        "pre_install_clean": true,
+        "import_env_mutated": false,
+        "companions_present_with_origin_runpath": true,
+        "mosaic_gpu_arena_probe_rc": 0,
+        "cuda_fast_abi_v1_rc": 0,
+        "nvrtc_fast_abi_v1_rc": 0,
+        "live_nvrtc_gpu_on_err": 2.878e-11,
+        "live_nvrtc_gpu_used": true,
+        "missing_companion_gpu_auto_cpu_fallback_err": 3.404e-10,
+        "missing_companion_gpu_on_raises_runtime_error": true,
+        "diagnostic_note_rhs_gpu_on_error_path": "When companions are missing, try_load_nvrtc_candidate (cpp/cowork/companion_loader.cpp:180-192) probes weaveode/libmosaic_nvrtc_fast.so first (origin_buf next to _native.*.so) and mosaic_ode/libmosaic_nvrtc_fast.so second (wheel_buf fallback), preserving only the first error in err_buf when both fail. Resolution works cleanly when companions are installed in mosaic_ode/.",
+        "uninstall_removes_mosaic_ode_weaveode_and_companions": true,
+        "stale_companions_after_uninstall": 0,
+        "reinstall_probe_rc": 0,
+        "reinstall_nvrtc_gpu_on_err": 2.878e-11
+      }
+    },
+    "cp311_cpu": {
+      "filename": "mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl",
+      "sha256": "92526b081e5aefec72557221fe5d2ba94f5357f98bf250d33a1c7f91024c2247",
+      "bytes": 2087586,
+      "build_log": "research/mosaic_v10q_qualification/N10/logs/build_cp311.log",
+      "checksum_file": "research/mosaic_v10q_qualification/N10/logs/cp311_wheel.sha256",
+      "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp311.log",
+      "lifecycle_result": {
+        "install1_solve_ivp_shape": [1, 19],
+        "install1_solve_ivp_err": 7.674e-11,
+        "uninstall_ok": true,
+        "reinstall_ok": true
+      }
+    },
+    "cp313_cpu": {
+      "filename": "mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl",
+      "sha256": "351db92845d1a6522ad861cf71157fa40d4ced3f3ea4d73ba9f5e7e02305c8ae",
+      "bytes": 2078002,
+      "build_log": "research/mosaic_v10q_qualification/N10/logs/build_cp313.log",
+      "checksum_file": "research/mosaic_v10q_qualification/N10/logs/cp313_wheel.sha256",
+      "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp313.log",
+      "lifecycle_result": {
+        "install1_solve_ivp_shape": [1, 19],
+        "install1_solve_ivp_err": 7.674e-11,
+        "uninstall_ok": true,
+        "reinstall_ok": true
+      }
+    }
+  },
+  "toolchain_detected": {
+    "nvcc": "13.5.79",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti (sm_86, 8192 MiB)",
+    "gpu_build_cxx": "GNU 13.3.0",
+    "python_versions_verified": ["3.11", "3.12", "3.13"],
+    "py312_wheel_isolation_method": "fresh venv symlinking non-mosaic_ode/non-weaveode/non-installer runtime deps from .venv; python -I executed from /tmp"
+  },
+  "temp_dirs_cleaned": true
+}

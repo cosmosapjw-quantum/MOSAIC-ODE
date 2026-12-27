@@ -1,0 +1,15 @@
+=== CP312 GPU WHEEL LIFECYCLE ===
+PRE_INSTALL_CLEAN_OK /tmp/v10q_n10_v312_gpu/bin/python
+Processing /tmp/v10q_n10_pkg_gpu/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
+Installing collected packages: mosaic-ode
+Successfully installed mosaic-ode-0.2.0a0
+CP312_GPU_INSTALL1_OK companions=['libmosaic_cuda_fast.so', 'libmosaic_gpu.so', 'libmosaic_nvrtc_fast.so'] probe=0 nvrtc_err=2.878e-11 nvrtc_backend=None nvrtc_gpu_used=True env_mutated=False
+MISSING_COMPANION_FALLBACK_OK auto_err=3.404e-10 gpu_on_err='/tmp/v10q_n10_v312_gpu/lib/python3.12/site-packages/weaveode/libmosaic_nvrtc_fast.so: cannot open shared object file: No such file or directory'
+Found existing installation: mosaic-ode 0.2.0a0
+Uninstalling mosaic-ode-0.2.0a0:
+  Successfully uninstalled mosaic-ode-0.2.0a0
+CP312_GPU_UNINSTALL_OK stale_companions=0
+Processing /tmp/v10q_n10_pkg_gpu/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
+Installing collected packages: mosaic-ode
+Successfully installed mosaic-ode-0.2.0a0
+CP312_GPU_REINSTALL_OK probe=0 nvrtc_err=2.878e-11

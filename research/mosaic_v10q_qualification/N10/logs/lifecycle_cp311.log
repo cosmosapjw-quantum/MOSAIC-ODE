@@ -1,0 +1,9 @@
+
+[notice] A new release of pip is available: 24.0 -> 26.3.1
+[notice] To update, run: python3.11 -m pip install --upgrade pip
+CP311_INSTALL1_OK shape=(1, 19) err=7.674e-11 file=/tmp/v10q_n10_v311/lib/python3.11/site-packages/mosaic_ode/__init__.py
+CP311_UNINSTALL_OK
+
+[notice] A new release of pip is available: 24.0 -> 26.3.1
+[notice] To update, run: python3.11 -m pip install --upgrade pip
+CP311_REINSTALL_OK

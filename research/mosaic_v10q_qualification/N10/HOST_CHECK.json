@@ -1,0 +1,13 @@
+{
+  "loadavg_1m": 9.78,
+  "loadavg_5m": 14.04,
+  "loadavg_15m": 14.41,
+  "loadavg_raw": "9.78 14.04 14.41 7/5333 946341",
+  "nproc": 24,
+  "competing_gpu_apps": [],
+  "competing_gpu_app_count": 0,
+  "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 96 MiB, 7760 MiB, 0 %",
+  "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+  "host_class": "shared_host",
+  "host_dedicated": false
+}
