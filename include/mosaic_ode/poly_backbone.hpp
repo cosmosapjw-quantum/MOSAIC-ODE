@@ -21,6 +21,31 @@ enum class StepControllerKind : std::uint8_t {
     PredictiveCapped = 2,
 };
 
+struct StepAuditRecord {
+    const char *method{nullptr};
+    std::uint64_t step_index{0};
+    std::size_t dim{0};
+    int order{0};
+    double t0{0.0};
+    double t1{0.0};
+    double h{0.0};
+    double rtol{0.0};
+    double atol{0.0};
+    double wrms_reported{0.0};
+    double backward_error_reported{0.0};
+    bool enforce_nonnegativity{false};
+    double nonneg_tol{0.0};
+    const double *atol_vec{nullptr};
+    const double *y0{nullptr};
+    const double *y1{nullptr};
+    const double *f0{nullptr};
+    const double *stages{nullptr};
+    const double *aux{nullptr};
+    const double *err_or_delta{nullptr};
+};
+
+using StepAuditCallback = void (*)(void *user_ctx, const StepAuditRecord &rec) noexcept;
+
 struct AdaptiveStepConfig {
     double atol{1.0e-9};
     double rtol{1.0e-6};
@@ -36,6 +61,8 @@ struct AdaptiveStepConfig {
     bool enforce_nonnegativity{false};
     double nonneg_tol{1.0e-14};
     bool unclipped_dense_schedule{false};
+    StepAuditCallback audit_cb{nullptr};
+    void *audit_ctx{nullptr};
 };
 
 struct SessionEpochs {
@@ -728,6 +755,7 @@ private:
     int order_{1};
     int order_lu_{0};
     int steps_at_order_{0};
+    int steps_since_jac_{0};
     int consecutive_failures_{0};
     bool jac_valid_{false};
     bool lu_valid_{false};

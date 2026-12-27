@@ -134,7 +134,8 @@ def test_closed_loop_live_coupling_telemetry():
 
     shadow_b = _run_driver("B", coupling="shadow")
     assert shadow_b["coupling_mode"] == "shadow_sidecar_verified"
-    assert shadow_b["false_acceptances"] == 0
+    assert shadow_b["false_acceptances"] is None
+    assert shadow_b["audit_kind"] == "not_run"
 
     b = _run_driver("B")
     bg = _run_driver("BG")
@@ -159,7 +160,8 @@ def test_closed_loop_live_coupling_telemetry():
     ):
         assert r["success"] is True, f"{name} failed"
         assert r["coupling_mode"] == "closed_loop_solver_coupled", f"{name} wrong coupling_mode"
-        assert r["false_acceptances"] == 0, f"{name} false acceptance!"
+        assert r["false_acceptances"] is None, f"{name} must not self-certify false_acceptances"
+        assert r["audit_kind"] == "not_run", f"{name} wrong audit_kind"
         assert r["counters"]["accepted_steps"] > 0
 
     assert b["companion_loaded"] is False

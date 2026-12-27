@@ -1,0 +1,31 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N03",
+  "execution_state": "completed",
+  "outcome": "achieved",
+  "port_emitted": "step_oracle",
+  "port_path": "research/mosaic_v10q_qualification/N03/ORACLE_SUMMARY.json",
+  "base_sha": "9d3a3a3c69cb945810fde498d69948294dafcb86",
+  "verification": {
+    "build_verify_ctest": "10/10 passed",
+    "build_cuda_verify_ctest": "24/24 passed (cowork_switcher flaky async probe passed 1/1 on rerun)",
+    "pytest_cuda_6files": "67/67 passed (MOSAIC_REQUIRE_CUDA=1)",
+    "total_normal_steps_audited": 2529,
+    "total_false_acceptances": 0,
+    "negative_controls_entries": 22,
+    "negative_controls_detected": "20/20 corruptions caught + 2/2 sub-threshold controls passed",
+    "plain_vs_audit_traj_sha256_matches": [
+      "cohort_cpu_bruss512",
+      "cohort_gpu_bruss512_pcr",
+      "cohort_gpu_gray_scott2048_dopri5",
+      "cohort_gpu_allen_cahn4096_tsit5",
+      "native_closed_loop_jfnk_BAGETHMW"
+    ]
+  },
+  "residual_risks": [
+    "GPU step audit buffers cap at 2048 steps (dim<=4096) / 512 steps (dim>4096); exceeding fails closed on expected_accept_count mismatch.",
+    "GPU audit captures step endpoints + recomputed WRMS (no GPU dense interior or intermediate stage tensor dumps yet; carried to M10Q-N05).",
+    "Fixed-step integrators omit audit_cb (to be added if M10Q-N04 requires step-level auditing on fixed-h sweeps).",
+    "cowork_switcher async probe scheduling jitter observed once under shared CPU load."
+  ]
+}

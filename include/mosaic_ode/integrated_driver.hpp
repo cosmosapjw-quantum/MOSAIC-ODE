@@ -138,6 +138,7 @@ struct MosaicSolveConfig {
     double rescue_trigger_wrms{0.0};
     int32_t gmres_m{0};
     int32_t smw_max_rank{0};
+    std::string audit_ledger_path;
 };
 
 struct MosaicSolveResult {

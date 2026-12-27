@@ -569,6 +569,15 @@ mosaic_status traj_erk2d_impl(
     double *traj_out,
     mosaic_traj_stats *stats_out,
     mosaic_work_counters *work) noexcept;
+mosaic_status traj_copy_audit_steps_impl(
+    void *handle,
+    uint64_t *out_total_steps,
+    uint64_t *out_copied_steps,
+    size_t *out_dim,
+    mosaic_traj_step_meta *meta_out,
+    double *y0_out,
+    double *y1_out,
+    uint64_t max_steps) noexcept;
 mosaic_status jfnk_workspace_create_impl(
     std::size_t max_dim,
     std::size_t max_krylov,
@@ -675,6 +684,19 @@ mosaic_status fast_cuda_jfnk_bdf_solve_host(
         y_out, f_out_opt, stats_out, work);
 }
 
+mosaic_status fast_cuda_traj_copy_audit_steps(
+    void *handle,
+    uint64_t *out_total_steps,
+    uint64_t *out_copied_steps,
+    size_t *out_dim,
+    mosaic_traj_step_meta *meta_out,
+    double *y0_out,
+    double *y1_out,
+    uint64_t max_steps) {
+    return mosaic_ode::gpu::traj_copy_audit_steps_impl(
+        handle, out_total_steps, out_copied_steps, out_dim, meta_out, y0_out, y1_out, max_steps);
+}
+
 }  // namespace
 
 extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
@@ -697,5 +719,6 @@ extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
     out->jfnk_workspace_create = &fast_cuda_jfnk_workspace_create;
     out->jfnk_workspace_destroy = &fast_cuda_jfnk_workspace_destroy;
     out->jfnk_bdf_solve_host = &fast_cuda_jfnk_bdf_solve_host;
+    out->copy_audit_steps_host = &fast_cuda_traj_copy_audit_steps;
     return MOSAIC_OK;
 }

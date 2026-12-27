@@ -1,5 +1,6 @@
 #include "mosaic_ode/integrated_driver.hpp"
 #include "mosaic_ode/poly_backbone.hpp"
+#include "mosaic_ode/step_audit_jsonl.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1984,15 +1985,24 @@ MosaicSolveResult solve_ivp_mosaic(
             std::size_t next_idx = 1u;
             std::uint64_t attempts = 0u;
             std::uint64_t accepted_count = 0u;
+            StepAuditJsonlWriter audit_writer;
+            if (!config.audit_ledger_path.empty()) {
+                if (!audit_writer.open(config.audit_ledger_path.c_str())) {
+                    result.status = MOSAIC_INVALID_ARGUMENT;
+                    result.error_message = "failed to open audit_ledger_path";
+                    return result;
+                }
+            }
+            // (shadow-sidecar path does not run closed-loop JFNK audit)
             std::uint64_t last_probe_step = 0u;
             bool eess_reset_needed = true;
             std::uint64_t last_rescue_step = 0u;
             bool have_rescued_this_step = false;
 
-            auto eval_bdf_wrms = [&](const double *y_cand, double gamma_s, const double *psi_v) noexcept -> double {
+            auto eval_bdf_wrms = [&](double t_eval_next, const double *y_cand, double gamma_s, const double *psi_v) noexcept -> double {
                 result.counters.rhs_evals += 1u;
                 result.counters.residual_evals += 1u;
-                if (sys.rhs(sys_ctx, t, y_cand, dim, f_verify_scratch.data()) != MOSAIC_OK) {
+                if (sys.rhs(sys_ctx, t_eval_next, y_cand, dim, f_verify_scratch.data()) != MOSAIC_OK) {
                     return std::numeric_limits<double>::infinity();
                 }
                 double dummy_l2 = 0.0;
@@ -2101,7 +2111,7 @@ MosaicSolveResult solve_ivp_mosaic(
                     if (wrc == MOSAIC_OK && all_finite(y_win_out.data() + dim, dim)) {
                         if (wstats.status == MOSAIC_OK) result.module_stats.window_converged += 1u;
                         const auto tv0 = SteadyClock::now();
-                        const double w_res = eval_bdf_wrms(y_win_out.data() + dim, gamma_s, psi.data());
+                        const double w_res = eval_bdf_wrms(std::min(t_end, t + h), y_win_out.data() + dim, gamma_s, psi.data());
                         result.component_ns.residual_verify_ns += elapsed_ns(tv0);
                         result.module_stats.residual_verifications += 1u;
                         result.module_stats.bdf1_candidates_verified += 1u;
@@ -2207,7 +2217,7 @@ MosaicSolveResult solve_ivp_mosaic(
                             const double *cand_ptr =
                                 eess_cands.data() + static_cast<std::size_t>(cidx) * dim;
                             const auto tv0 = SteadyClock::now();
-                            const double c_res = eval_bdf_wrms(cand_ptr, gamma_s, psi.data());
+                            const double c_res = eval_bdf_wrms(std::min(t_end, t + h), cand_ptr, gamma_s, psi.data());
                             result.component_ns.residual_verify_ns += elapsed_ns(tv0);
                             result.module_stats.residual_verifications += 1u;
                             result.module_stats.bdf1_candidates_verified += 1u;
@@ -2263,7 +2273,7 @@ MosaicSolveResult solve_ivp_mosaic(
                                     hres.max_residual <= hcfg.tol && all_finite(hom_out.data(), dim)) {
                                     result.module_stats.homotopy_converged += 1u;
                                     const auto tv0 = SteadyClock::now();
-                                    const double h_res = eval_bdf_wrms(hom_out.data(), gamma_s, psi.data());
+                                    const double h_res = eval_bdf_wrms(std::min(t_end, t + h), hom_out.data(), gamma_s, psi.data());
                                     result.component_ns.residual_verify_ns += elapsed_ns(tv0);
                                     result.module_stats.residual_verifications += 1u;
                                     result.module_stats.bdf1_candidates_verified += 1u;
@@ -2341,7 +2351,7 @@ MosaicSolveResult solve_ivp_mosaic(
                             result.module_stats.adapter_smw_fallbacks += hst.smw_fallbacks;
                             if (hrc == MOSAIC_OK && hst.converged != 0 && all_finite(y_half.data(), dim)) {
                                 const auto tv0 = SteadyClock::now();
-                                const double half_res = eval_bdf_wrms(y_half.data(), gamma_s, psi.data());
+                                const double half_res = eval_bdf_wrms(std::min(t_end, t + h), y_half.data(), gamma_s, psi.data());
                                 result.component_ns.residual_verify_ns += elapsed_ns(tv0);
                                 result.module_stats.residual_verifications += 1u;
                                 result.module_stats.bdf1_candidates_verified += 1u;
@@ -2497,6 +2507,15 @@ MosaicSolveResult solve_ivp_mosaic(
                 if (accept_step) {
                     const double t_prev = t;
                     const double t_next = std::min(t_end, t + h);
+                    if (audit_writer.is_open()) {
+                        audit_writer.write_jfnk(
+                            dim, use_bdf2 ? 2 : 1, t_prev, t_next, h,
+                            use_bdf2 ? h_nm1 : 0.0, use_bdf2,
+                            config.rtol, config.atol, lte_wrms, newton_tol,
+                            y_nm1.data(), y_nm2.data(), y_new.data(),
+                            f_nm1.data(), f_verify_scratch.data(), lte_buf.data(),
+                            (flag_h ? 1 : 0));
+                    }
                     // Cubic Hermite dense output (O(h^4), zero output-grid clipping shocks).
                     while (next_idx < config.n_outputs && result.t_grid[next_idx] <= t_next + 1.0e-15 * std::max(1.0, t_end)) {
                         const double t_obs = result.t_grid[next_idx];
@@ -2589,6 +2608,11 @@ MosaicSolveResult solve_ivp_mosaic(
             std::size_t next_idx = 1u;
             std::uint64_t attempts = 0u;
             std::uint64_t accepted_count = 0u;
+            if (!config.audit_ledger_path.empty()) {
+                result.status = MOSAIC_UNSUPPORTED_CAPABILITY;
+                result.error_message = "audit_ledger_path is only supported in closed-loop JFNK mode";
+                return result;
+            }
             std::uint64_t last_probe_step = 0u;
 
             // Initialize online adapter once if M active.

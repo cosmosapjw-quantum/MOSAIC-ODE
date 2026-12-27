@@ -28,6 +28,7 @@
 #define MOSAIC_TRAJ_FLAG_INJECT_PCR_FAILURE 1u
 #define MOSAIC_TRAJ_FLAG_FIXED_STEP 2u
 #define MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS 4u
+#define MOSAIC_TRAJ_FLAG_AUDIT_STEPS 8u
 
 #define MOSAIC_TRAJ_FALLBACK_NONE 0
 #define MOSAIC_TRAJ_FALLBACK_SINGULAR_BLOCK 1
@@ -172,6 +173,15 @@ typedef struct mosaic_jfnk_bdf_stats {
     int32_t reserved;
 } mosaic_jfnk_bdf_stats;
 
+typedef struct mosaic_traj_step_meta {
+    uint64_t step_id;
+    double t0;
+    double t1;
+    double h;
+    double wrms;
+    double bwd;
+} mosaic_traj_step_meta;
+
 typedef struct mosaic_fast_cuda_traj_api_v1 {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -224,7 +234,16 @@ typedef struct mosaic_fast_cuda_traj_api_v1 {
         double *f_out_opt,
         mosaic_jfnk_bdf_stats *stats_out,
         mosaic_work_counters *work);
-    void *reserved[5];
+    mosaic_status (*copy_audit_steps_host)(
+        void *handle,
+        uint64_t *out_total_steps,
+        uint64_t *out_copied_steps,
+        size_t *out_dim,
+        mosaic_traj_step_meta *meta_out,
+        double *y0_out,
+        double *y1_out,
+        uint64_t max_steps);
+    void *reserved[4];
 } mosaic_fast_cuda_traj_api_v1;
 
 #if defined(__cplusplus)

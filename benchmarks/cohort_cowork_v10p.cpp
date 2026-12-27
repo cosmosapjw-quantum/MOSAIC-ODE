@@ -31,6 +31,7 @@
 #include "mosaic_ode/companion_loader.hpp"
 #include "mosaic_ode/integrated_driver.hpp"
 #include "mosaic_ode/poly_backbone.hpp"
+#include "mosaic_ode/step_audit_jsonl.hpp"
 #include "mosaic_ode/trajectory_cuda_kernels.hpp"
 
 #include <unistd.h>
@@ -303,6 +304,7 @@ struct ArmTelemetry {
     std::string enabled_flags{"B"};
     std::string route;
     std::string kernel_family{"cpu"};
+    std::string traj_sha256;
     std::string error;
     mosaic_work_counters counters{};
 };
@@ -336,6 +338,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"cpu_fallback_rejected_steps\":%llu,"
         "\"gpu_error_fallbacks\":%llu,"
         "\"false_acceptances\":null,\"audited_accept_count\":0,\"audit_kind\":\"not_run\","
+        "\"traj_sha256\":\"%s\","
         "\"max_backward_error\":%.3e,"
         "\"cuda_sync_ns\":%llu,"
         "\"error\":\"%s\","
@@ -383,6 +386,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         static_cast<unsigned long long>(r.cpu_fallback_steps),
         static_cast<unsigned long long>(r.cpu_fallback_rejected_steps),
         static_cast<unsigned long long>(r.gpu_error_fallbacks),
+        json_escape(r.traj_sha256).c_str(),
         r.max_backward_error,
         static_cast<unsigned long long>(c.cuda_sync_ns),
         json_escape(r.error).c_str(),
@@ -429,12 +433,17 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     double *traj_out,
     mosaic_work_counters &counters_out,
     double &max_bwd_out,
-    std::string &err_out) {
+    std::string &err_out,
+    StepAuditJsonlWriter *audit_writer = nullptr) {
     std::memcpy(traj_out, y0, n * sizeof(double));
     AdaptiveStepConfig cfg{};
     cfg.rtol = rtol;
     cfg.atol = atol;
     cfg.max_attempts = kMaxAttempts;
+    if (audit_writer != nullptr && audit_writer->is_open()) {
+        cfg.audit_cb = StepAuditJsonlWriter::callback;
+        cfg.audit_ctx = audit_writer;
+    }
     max_bwd_out = 0.0;
 
     if (std::strcmp(route, "RODAS5P_BANDED") == 0) {
@@ -586,15 +595,17 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     Rodas5pWorkspace &rodas_fb_ws,
     PersistentExplicitSession &exp_fb_ws,
     double *traj_out,
-    ArmTelemetry &tel) {
+    ArmTelemetry &tel,
+    StepAuditJsonlWriter *audit_writer = nullptr) {
     mosaic_traj_stats st{};
     mosaic_work_counters wc{};
     mosaic_status rc = MOSAIC_INTERNAL_ERROR;
+    const bool want_audit = (audit_writer != nullptr && audit_writer->is_open());
 
     if (case_id < 2) {
         tel.kernel_family = "brusselator_1d_rodas5p_pcr";
         auto cfg = make_rodas_traj_cfg(n, kOutputs, rtol, atol);
-        cfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS;
+        cfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS | (want_audit ? MOSAIC_TRAJ_FLAG_AUDIT_STEPS : 0u);
         rc = tapi->rodas5p_brusselator_trajectory_host(
             traj_ws, &cfg, y0, t_grid.data(), traj_out, &st, &wc);
     } else {
@@ -612,7 +623,8 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
                                 : (method_id == MOSAIC_TRAJ_METHOD_TSIT5
                                        ? "allen_cahn_2d_tsit5_halo"
                                        : "allen_cahn_2d_dopri5_halo");
-        const auto cfg = make_erk_traj_cfg(model_id, method_id, side, n, kOutputs, rtol, atol);
+        auto cfg = make_erk_traj_cfg(model_id, method_id, side, n, kOutputs, rtol, atol);
+        if (want_audit) cfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
         rc = tapi->erk2d_trajectory_host(
             traj_ws, &cfg, y0, t_grid.data(), traj_out, &st, &wc);
     }
@@ -639,6 +651,40 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     if (traj_ok) {
         tel.gpu = true;
         tel.status = 0;
+        if (want_audit) {
+            if (tapi->copy_audit_steps_host == nullptr) {
+                tel.error = "GPU companion lacks copy_audit_steps_host";
+                tel.status = 3;
+                return false;
+            }
+            if (st.accepted_steps == 0u) {
+                tel.error = "GPU audit requested but accepted_steps == 0";
+                tel.status = 3;
+                return false;
+            }
+            std::vector<mosaic_traj_step_meta> metas(static_cast<std::size_t>(st.accepted_steps));
+            std::vector<double> ay0(static_cast<std::size_t>(st.accepted_steps) * n);
+            std::vector<double> ay1(static_cast<std::size_t>(st.accepted_steps) * n);
+            uint64_t total_st = 0u, copied_st = 0u;
+            std::size_t adim = 0u;
+            const mosaic_status cst = tapi->copy_audit_steps_host(
+                traj_ws, &total_st, &copied_st, &adim,
+                metas.data(), ay0.data(), ay1.data(), st.accepted_steps);
+            if (cst != MOSAIC_OK || adim != n || total_st != st.accepted_steps ||
+                copied_st != st.accepted_steps) {
+                tel.error = "GPU audit step capture truncated or failed";
+                tel.status = 3;
+                return false;
+            }
+            const char *mname = (case_id < 2) ? "RODAS5P" : (is_tsit5_route(route) ? "TSIT5" : "DOPRI5");
+            for (uint64_t si = 0u; si < copied_st; ++si) {
+                const auto &m = metas[static_cast<std::size_t>(si)];
+                audit_writer->write_minimal_step(
+                    mname, m.step_id, n, m.t0, m.t1, m.h, rtol, atol, m.wrms, m.bwd,
+                    ay0.data() + static_cast<std::size_t>(si) * n,
+                    ay1.data() + static_cast<std::size_t>(si) * n);
+            }
+        }
         return true;
     }
 
@@ -652,7 +698,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     const bool fb_ok = run_cpu_solve(
         case_id, n, route, rtol, atol, y0, t_grid,
         bctx, side_mut, sys, rodas_fb_ws, exp_fb_ws,
-        traj_out, fb_wc, fb_bwd, fb_err);
+        traj_out, fb_wc, fb_bwd, fb_err, audit_writer);
     mosaic_work_counters_accumulate(&tel.counters, &fb_wc);
     tel.counters.fallbacks += 1u;
     tel.cpu_fallback_steps += fb_wc.accepted_steps;
@@ -1231,6 +1277,10 @@ int run_warm_pairs(
                                   traj_a.data(), r.counters, r.max_backward_error, r.error);
         r.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
         r.status = r.success ? 0 : 3;
+        if (r.success) {
+            r.traj_sha256 = detail_sha256::compute_traj_sha256(
+                n, kOutputs, r.counters.accepted_steps, traj_a.data());
+        }
         return r;
     };
 
@@ -1246,6 +1296,10 @@ int run_warm_pairs(
             rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
             rodas_ws, exp_ws, traj_b.data(), r);
         r.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
+        if (r.success) {
+            r.traj_sha256 = detail_sha256::compute_traj_sha256(
+                n, kOutputs, r.counters.accepted_steps, traj_b.data());
+        }
         return r;
     };
 
@@ -1305,6 +1359,7 @@ int main(int argc, char **argv) {
     const char *route = nullptr;
     const char *lib_path = nullptr;
     const char *out_jsonl = nullptr;
+    const char *audit_ledger = nullptr;
     int case_id = -1;
     int blocks = 15;
     int warmups = 3;
@@ -1354,6 +1409,8 @@ int main(int argc, char **argv) {
             lib_path = argv[++i];
         } else if (std::strcmp(argv[i], "--out-jsonl") == 0 && i + 1 < argc) {
             out_jsonl = argv[++i];
+        } else if (std::strcmp(argv[i], "--audit-ledger") == 0 && i + 1 < argc) {
+            audit_ledger = argv[++i];
         } else if (std::strcmp(argv[i], "--ic-builtin") == 0) {
             ic_builtin = true;
         } else if (std::strcmp(argv[i], "--no-stdout-traj") == 0) {
@@ -1398,6 +1455,16 @@ int main(int argc, char **argv) {
     mosaic_system_vtable_v2 sys{};
     build_system_v2(case_id, n, bctx, side_mut, sys);
 
+    // Open optional audit ledger BEFORE cold_start so cold I/O never skews cold timer.
+    StepAuditJsonlWriter audit_writer;
+    if (audit_ledger != nullptr) {
+        if (!audit_writer.open(audit_ledger)) {
+            std::fprintf(stderr, "{\"error\":\"failed to open --audit-ledger\"}\n");
+            return 2;
+        }
+    }
+    StepAuditJsonlWriter *audit_ptr = audit_writer.is_open() ? &audit_writer : nullptr;
+
     // Cold A and B start after common input preparation, before trajectory
     // storage, session construction and (for B) routing/accelerator setup.
     const auto cold_start = SteadyClock::now();
@@ -1428,7 +1495,7 @@ int main(int argc, char **argv) {
         const auto t0 = is_cold ? cold_start : SteadyClock::now();
         tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                     bctx, side_mut, sys, rodas_ws, exp_ws,
-                                    traj.data(), tel.counters, tel.max_backward_error, tel.error);
+                                    traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
         tel.status = tel.success ? 0 : 3;
     } else if (is_cold) {
@@ -1478,14 +1545,14 @@ int main(int argc, char **argv) {
                     tel.success = run_gpu_traj_solve(
                         cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
                         rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
-                        rodas_ws, exp_ws, traj.data(), tel);
+                        rodas_ws, exp_ws, traj.data(), tel, audit_ptr);
                 } else {
                     tel.workspace_create_ns = elapsed_ns(tw0);
                     tel.gpu_error_fallbacks += 1u;
                     tel.fallback_triggered = 1;
                     tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                                 bctx, side_mut, sys, rodas_ws, exp_ws,
-                                                traj.data(), tel.counters, tel.max_backward_error, tel.error);
+                                                traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
                     tel.counters.fallbacks += 1u;
                     tel.status = tel.success ? 0 : 3;
                 }
@@ -1495,7 +1562,7 @@ int main(int argc, char **argv) {
                 tel.fallback_triggered = 1;
                 tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                             bctx, side_mut, sys, rodas_ws, exp_ws,
-                                            traj.data(), tel.counters, tel.max_backward_error, tel.error);
+                                            traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
                 tel.counters.fallbacks += 1u;
                 tel.status = tel.success ? 0 : 3;
             }
@@ -1505,7 +1572,7 @@ int main(int argc, char **argv) {
             tel.enabled_flags = "B";
             tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                         bctx, side_mut, sys, rodas_ws, exp_ws,
-                                        traj.data(), tel.counters, tel.max_backward_error, tel.error);
+                                        traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
             tel.status = tel.success ? 0 : 3;
         }
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
@@ -1519,6 +1586,7 @@ int main(int argc, char **argv) {
         tel.companion_load_ns = elapsed_ns(tl0);
         if (loaded != CompanionTier::FastCuda || cs.loader.traj_api() == nullptr) {
             tel.error = std::string("failed to load FastCuda TRAJ API: ") + cs.loader.last_error();
+            audit_writer.close();
             write_arm_json(stderr, tel);
             std::fputc('\n', stderr);
             return 3;
@@ -1532,6 +1600,7 @@ int main(int argc, char **argv) {
         if (cs.loader.traj_api()->workspace_create(max_r, max_e, kOutputs, &init_w, &cs.traj_ws) != MOSAIC_OK ||
             cs.traj_ws == nullptr) {
             tel.error = "traj workspace_create failed";
+            audit_writer.close();
             write_arm_json(stderr, tel);
             std::fputc('\n', stderr);
             return 3;
@@ -1546,6 +1615,7 @@ int main(int argc, char **argv) {
                                     rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
                                     rodas_ws, exp_ws, traj.data(), dummy)) {
                 tel.error = dummy.error;
+                audit_writer.close();
                 write_arm_json(stderr, tel);
                 std::fputc('\n', stderr);
                 return 3;
@@ -1555,12 +1625,17 @@ int main(int argc, char **argv) {
         tel.success = run_gpu_traj_solve(
             cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
             rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
-            rodas_ws, exp_ws, traj.data(), tel);
+            rodas_ws, exp_ws, traj.data(), tel, audit_ptr);
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
         mosaic_work_counters td_w{};
         cs.destroy(tel.teardown_ns, td_w);
     }
 
+    audit_writer.close();
+    if (tel.success) {
+        tel.traj_sha256 = detail_sha256::compute_traj_sha256(
+            n, kOutputs, tel.counters.accepted_steps, traj.data());
+    }
     write_arm_json(stderr, tel);
     std::fputc('\n', stderr);
     if (!tel.success) return 3;

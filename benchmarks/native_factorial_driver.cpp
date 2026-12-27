@@ -11,6 +11,7 @@
 // raw binary trajectory (101 * n FP64 doubles) on stdout.
 
 #include "mosaic_ode/integrated_driver.hpp"
+#include "mosaic_ode/step_audit_jsonl.hpp"
 
 #include <unistd.h>
 
@@ -102,7 +103,8 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         "\"seconds\":%.9f,"
         "\"gpu_used\":%s,"
         "\"companion_loaded\":%s,"
-        "\"false_acceptances\":%llu,"
+        "\"false_acceptances\":null,\"audited_accept_count\":0,\"audit_kind\":\"not_run\","
+        "\"traj_sha256\":\"%s\","
         "\"fallbacks\":%llu,"
         "\"component_ns\":{"
         "\"companion_load_ns\":%llu,"
@@ -216,7 +218,10 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         r.seconds,
         r.gpu_used ? "true" : "false",
         r.companion_loaded ? "true" : "false",
-        static_cast<unsigned long long>(r.false_acceptances),
+        r.success
+            ? mosaic_ode::detail_sha256::compute_traj_sha256(
+                  r.dim, r.n_outputs, c.accepted_steps, r.trajectory.data()).c_str()
+            : "",
         static_cast<unsigned long long>(c.fallbacks),
         static_cast<unsigned long long>(t.companion_load_ns),
         static_cast<unsigned long long>(t.workspace_create_ns),
@@ -315,6 +320,7 @@ int main(int argc, char **argv) {
     const char *flags = nullptr;
     const char *lib_path = nullptr;
     const char *coupling_str = "shadow";
+    const char *audit_ledger = nullptr;
     int case_id = -1;
     double tau = 0.0;
     double rtol = 0.0;
@@ -341,6 +347,8 @@ int main(int argc, char **argv) {
             lib_path = argv[++i];
         } else if (std::strcmp(argv[i], "--coupling") == 0 && i + 1 < argc) {
             coupling_str = argv[++i];
+        } else if (std::strcmp(argv[i], "--audit-ledger") == 0 && i + 1 < argc) {
+            audit_ledger = argv[++i];
         } else if (std::strcmp(argv[i], "--rescue-trigger") == 0 && i + 1 < argc) {
             if (!parse_double(argv[++i], rescue_trigger)) return 2;
         } else if (std::strcmp(argv[i], "--gmres-m") == 0 && i + 1 < argc) {
@@ -417,6 +425,7 @@ int main(int argc, char **argv) {
     cfg.rescue_trigger_wrms = rescue_trigger;
     cfg.gmres_m = static_cast<int32_t>(gmres_m);
     cfg.smw_max_rank = static_cast<int32_t>(smw_max_rank);
+    if (audit_ledger != nullptr) cfg.audit_ledger_path = audit_ledger;
 
     const auto result = mosaic_ode::solve_ivp_mosaic(cfg, y0_ptr, y0_len);
     emit_json_telemetry(result, tau, rtol, atol);

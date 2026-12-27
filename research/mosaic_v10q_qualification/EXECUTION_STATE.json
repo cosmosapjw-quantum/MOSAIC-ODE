@@ -2,12 +2,12 @@
   "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
   "dag_status": "IN_PROGRESS",
   "ready_nodes": [
-    "M10Q-N02",
-    "M10Q-N03"
+    "M10Q-N02"
   ],
-  "next_node": "M10Q-N03",
+  "next_node": "M10Q-N02",
   "available_ports": {
-    "build_identity": "research/mosaic_v10q_qualification/N01/BUILD.json"
+    "build_identity": "research/mosaic_v10q_qualification/N01/BUILD.json",
+    "step_oracle": "research/mosaic_v10q_qualification/N03/ORACLE_SUMMARY.json"
   },
   "nodes": {
     "M10Q-N01": {
@@ -19,8 +19,8 @@
       "outcome": null
     },
     "M10Q-N03": {
-      "execution_state": "ready",
-      "outcome": null
+      "execution_state": "completed",
+      "outcome": "achieved"
     },
     "M10Q-N04": {
       "execution_state": "planned",

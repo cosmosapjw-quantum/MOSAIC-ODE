@@ -403,7 +403,11 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
     double *__restrict__ stage_rhs,
     double *__restrict__ u_stages,
     Mat2 *__restrict__ alpha_lvl,
-    Mat2 *__restrict__ beta_lvl) {
+    Mat2 *__restrict__ beta_lvl,
+    mosaic_traj_step_meta *__restrict__ audit_meta,
+    double *__restrict__ audit_y0,
+    double *__restrict__ audit_y1,
+    uint64_t audit_cap) {
     __shared__ Mat2 s_L[kTrajSmemPcrMaxBlocks];
     __shared__ Mat2 s_U[kTrajSmemPcrMaxBlocks];
     __shared__ Mat2 s_Dinv[kTrajSmemPcrMaxBlocks];
@@ -897,6 +901,17 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
                 ++out_j;
             }
             __syncthreads();
+            if (audit_meta != nullptr && s_ctrl.accepted_steps < audit_cap) {
+                const uint64_t slot = s_ctrl.accepted_steps;
+                for (std::size_t k = static_cast<std::size_t>(i); k < n; k += kTrajBlockSize) {
+                    audit_y0[slot * n + k] = y_cur[k];
+                    audit_y1[slot * n + k] = y_nxt[k];
+                }
+                if (i == 0) {
+                    audit_meta[slot] = {slot, t_cur, t_new, h_eff, wrms, s_bwd};
+                }
+                __syncthreads();
+            }
             if (i == 0) {
                 s_ctrl.attempts += 1u;
                 s_ctrl.accepted_steps += 1u;
@@ -1016,7 +1031,11 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
     double *wrms_lo_p,  // gridCap
     int *or_part,       // 2 * gridCap
     double *scalars,    // [bwd, max_r, wrms]
-    int *flags_buf) {   // [bad, has_inf]
+    int *flags_buf,     // [bad, has_inf]
+    mosaic_traj_step_meta *__restrict__ audit_meta,
+    double *__restrict__ audit_y0,
+    double *__restrict__ audit_y1,
+    uint64_t audit_cap) {
     __shared__ double s_max0[kTrajNumWarps];
     __shared__ double s_max1[kTrajNumWarps];
     __shared__ double s_max2[kTrajNumWarps];
@@ -1550,6 +1569,17 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
 
         std::size_t out_j = c.next_out_idx;
         if (accepted) {
+            if (audit_meta != nullptr && c.accepted_steps < audit_cap) {
+                const uint64_t slot = c.accepted_steps;
+                for (std::size_t k = tid; k < n; k += stride) {
+                    audit_y0[slot * n + k] = y_cur[k];
+                    audit_y1[slot * n + k] = y_nxt[k];
+                }
+                if (tid == 0u) {
+                    const double bwd_s = *reinterpret_cast<volatile double *>(&scalars[0]);
+                    audit_meta[slot] = {slot, t_cur, t_new, h_eff, wrms, bwd_s};
+                }
+            }
             while (out_j < p.n_outputs && t_sched[out_j] <= t_new) {
                 const double t_q = t_sched[out_j];
                 double *dst = traj_out + out_j * n;
@@ -1738,7 +1768,11 @@ __global__ void erk2d_traj_kernel(
     double *wrms_lo_p,
     int *or_part,
     double *scalars,  // [max_r, wrms]
-    int *flags_buf) { // [bad, has_inf]
+    int *flags_buf,   // [bad, has_inf]
+    mosaic_traj_step_meta *__restrict__ audit_meta,
+    double *__restrict__ audit_y0,
+    double *__restrict__ audit_y1,
+    uint64_t audit_cap) {
     __shared__ double s_tile_u[kTrajHaloTile * kTrajHaloTile];
     __shared__ double s_tile_v[kIsGrayScott ? (kTrajHaloTile * kTrajHaloTile) : 1];
     __shared__ double s_max0[kTrajNumWarps];
@@ -2052,6 +2086,16 @@ __global__ void erk2d_traj_kernel(
 
         std::size_t out_j = c.next_out_idx;
         if (accepted) {
+            if (audit_meta != nullptr && c.accepted_steps < audit_cap) {
+                const uint64_t slot = c.accepted_steps;
+                for (std::size_t k = tid; k < dim; k += stride) {
+                    audit_y0[slot * dim + k] = y_cur[k];
+                    audit_y1[slot * dim + k] = y_nxt[k];
+                }
+                if (tid == 0u) {
+                    audit_meta[slot] = {slot, t_cur, t_new, h_eff, wrms, 0.0};
+                }
+            }
             while (out_j < p.n_outputs && t_sched[out_j] <= t_new) {
                 const double t_q = t_sched[out_j];
                 double *dst = traj_out + out_j * dim;
@@ -2400,6 +2444,14 @@ struct TrajectoryDeviceWorkspaceState {
     int *d_or_part{};
     double *d_scalars{};
     int *d_flags_buf{};
+    // Opt-in step audit side buffers (allocated lazily ONLY on MOSAIC_TRAJ_FLAG_AUDIT_STEPS).
+    mosaic_traj_step_meta *d_audit_meta{};
+    double *d_audit_y0{};
+    double *d_audit_y1{};
+    std::uint64_t audit_cap{0u};
+    std::size_t audit_dim_alloc{0u};
+    std::uint64_t last_audit_total_steps{0u};
+    std::size_t last_audit_dim{0u};
 
     std::uint64_t arena_fp{};
     std::vector<std::uintptr_t> initial_ptrs;
@@ -2482,6 +2534,11 @@ struct TrajectoryDeviceWorkspaceState {
         dfree(d_or_part);
         dfree(d_scalars);
         dfree(d_flags_buf);
+        dfree(d_audit_meta);
+        dfree(d_audit_y0);
+        dfree(d_audit_y1);
+        audit_cap = 0u;
+        audit_dim_alloc = 0u;
         if (stream != nullptr) {
             (void)cudaStreamDestroy(stream);
             stream = nullptr;
@@ -2653,6 +2710,71 @@ public:
         return st_->current_ptrs() == st_->initial_ptrs;
     }
 
+    mosaic_status ensure_audit_buffers(std::size_t dim) noexcept {
+        const std::uint64_t want_cap = (dim <= 4096u) ? 2048u : 512u;
+        if (st_->d_audit_meta != nullptr && st_->audit_dim_alloc >= dim && st_->audit_cap >= want_cap) {
+            return MOSAIC_OK;
+        }
+        auto dfree = [](auto *&ptr) {
+            if (ptr != nullptr) {
+                (void)cudaFree(ptr);
+                ptr = nullptr;
+            }
+        };
+        dfree(st_->d_audit_meta);
+        dfree(st_->d_audit_y0);
+        dfree(st_->d_audit_y1);
+        st_->audit_cap = 0u;
+        st_->audit_dim_alloc = 0u;
+        const std::size_t vec_bytes = static_cast<std::size_t>(want_cap) * dim * sizeof(double);
+        if (cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_meta),
+                       static_cast<std::size_t>(want_cap) * sizeof(mosaic_traj_step_meta)) != cudaSuccess ||
+            cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_y0), vec_bytes) != cudaSuccess ||
+            cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_y1), vec_bytes) != cudaSuccess) {
+            dfree(st_->d_audit_meta);
+            dfree(st_->d_audit_y0);
+            dfree(st_->d_audit_y1);
+            return MOSAIC_RESOURCE_EXHAUSTED;
+        }
+        st_->audit_cap = want_cap;
+        st_->audit_dim_alloc = dim;
+        return MOSAIC_OK;
+    }
+
+    mosaic_status copy_audit_steps(
+        uint64_t *out_total_steps,
+        uint64_t *out_copied_steps,
+        size_t *out_dim,
+        mosaic_traj_step_meta *meta_out,
+        double *y0_out,
+        double *y1_out,
+        uint64_t max_steps) noexcept {
+        if (out_total_steps == nullptr || out_copied_steps == nullptr || out_dim == nullptr) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        *out_total_steps = st_->last_audit_total_steps;
+        *out_dim = st_->last_audit_dim;
+        const uint64_t avail = std::min<uint64_t>(st_->last_audit_total_steps, st_->audit_cap);
+        const uint64_t to_copy = std::min<uint64_t>(avail, max_steps);
+        *out_copied_steps = to_copy;
+        if (to_copy == 0u || st_->d_audit_meta == nullptr || st_->last_audit_dim == 0u) {
+            return MOSAIC_OK;
+        }
+        if (meta_out == nullptr || y0_out == nullptr || y1_out == nullptr) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        const std::size_t vec_bytes =
+            static_cast<std::size_t>(to_copy) * st_->last_audit_dim * sizeof(double);
+        if (cudaMemcpy(meta_out, st_->d_audit_meta,
+                       static_cast<std::size_t>(to_copy) * sizeof(mosaic_traj_step_meta),
+                       cudaMemcpyDeviceToHost) != cudaSuccess ||
+            cudaMemcpy(y0_out, st_->d_audit_y0, vec_bytes, cudaMemcpyDeviceToHost) != cudaSuccess ||
+            cudaMemcpy(y1_out, st_->d_audit_y1, vec_bytes, cudaMemcpyDeviceToHost) != cudaSuccess) {
+            return MOSAIC_INTERNAL_ERROR;
+        }
+        return MOSAIC_OK;
+    }
+
     mosaic_status run_rodas5p_brusselator(
         const mosaic_traj_rodas5p_config &cfg,
         const double *y0_in,
@@ -2662,6 +2784,8 @@ public:
         mosaic_work_counters &work) noexcept {
         stats_out = {};
         stats_out.status = MOSAIC_INVALID_ARGUMENT;
+        st_->last_audit_total_steps = 0u;
+        st_->last_audit_dim = 0u;
         if (st_->max_dim_rodas == 0u || traj_out == nullptr ||
             cfg.dim < 2u || (cfg.dim & 1u) != 0u || cfg.dim > st_->max_dim_rodas ||
             !valid_schedule(t_sched_in, cfg.n_outputs) || cfg.n_outputs > st_->max_outputs ||
@@ -2724,6 +2848,22 @@ public:
         kp.controller_kind = cfg.controller_kind;
 
         // 1 persistent / cooperative kernel launch.
+        const bool want_audit_r = (cfg.flags & MOSAIC_TRAJ_FLAG_AUDIT_STEPS) != 0u;
+        mosaic_traj_step_meta *r_ameta = nullptr;
+        double *r_ay0 = nullptr;
+        double *r_ay1 = nullptr;
+        uint64_t r_acap = 0u;
+        if (want_audit_r) {
+            const mosaic_status ast = ensure_audit_buffers(n);
+            if (ast != MOSAIC_OK) {
+                drain_stream_on_error(st_->stream, &work);
+                return ast;
+            }
+            r_ameta = st_->d_audit_meta;
+            r_ay0 = st_->d_audit_y0;
+            r_ay1 = st_->d_audit_y1;
+            r_acap = st_->audit_cap;
+        }
         if (nb <= static_cast<std::size_t>(kTrajSmemPcrMaxBlocks)) {
             stats_out.cooperative_launch = 0;
             stats_out.grid_blocks = 1;
@@ -2731,7 +2871,8 @@ public:
                 kp, st_->d_rodas_tab, st_->d_in_pack, st_->d_out_pack,
                 st_->d_y_buf[0], st_->d_y_buf[1], st_->d_f0,
                 st_->d_stage_state, st_->d_stage_rhs, st_->d_u_stages,
-                st_->d_alpha_lvl, st_->d_beta_lvl);
+                st_->d_alpha_lvl, st_->d_beta_lvl,
+                r_ameta, r_ay0, r_ay1, r_acap);
         } else {
             const int needed = static_cast<int>((nb + kTrajBlockSize - 1u) / kTrajBlockSize);
             const bool use_coop = (st_->coop_supported != 0 && st_->max_coop_rodas_blocks >= 2 && needed >= 2);
@@ -2749,7 +2890,8 @@ public:
                     &st_->d_pcr_rhs[0], &st_->d_pcr_rhs[1],
                     &st_->d_rodas_ctrl, &st_->d_red_part,
                     &st_->d_wrms_hi, &st_->d_wrms_lo,
-                    &st_->d_or_part, &st_->d_scalars, &st_->d_flags_buf
+                    &st_->d_or_part, &st_->d_scalars, &st_->d_flags_buf,
+                    &r_ameta, &r_ay0, &r_ay1, &r_acap
                 };
                 if (cudaLaunchCooperativeKernel(
                         reinterpret_cast<const void *>(rodas5p_brusselator_traj_coop_kernel<true>),
@@ -2769,7 +2911,8 @@ public:
                     st_->d_pcr_rhs[0], st_->d_pcr_rhs[1],
                     st_->d_rodas_ctrl, st_->d_red_part,
                     st_->d_wrms_hi, st_->d_wrms_lo,
-                    st_->d_or_part, st_->d_scalars, st_->d_flags_buf);
+                    st_->d_or_part, st_->d_scalars, st_->d_flags_buf,
+                    r_ameta, r_ay0, r_ay1, r_acap);
             }
         }
         work.cuda_kernel_launches += 1u;
@@ -2805,6 +2948,8 @@ public:
         stats_out.max_backward_error = summary->max_backward_error;
         stats_out.last_wrms = summary->last_wrms;
         stats_out.accepted_steps = summary->accepted_steps;
+        st_->last_audit_total_steps = (want_audit_r) ? summary->accepted_steps : 0u;
+        st_->last_audit_dim = (want_audit_r) ? n : 0u;
         stats_out.rejected_steps = summary->rejected_steps;
         stats_out.rhs_evals = summary->rhs_evals;
         stats_out.linear_factorizations = summary->linear_factorizations;
@@ -2855,6 +3000,8 @@ public:
         mosaic_work_counters &work) noexcept {
         stats_out = {};
         stats_out.status = MOSAIC_INVALID_ARGUMENT;
+        st_->last_audit_total_steps = 0u;
+        st_->last_audit_dim = 0u;
         const bool is_gs = (cfg.model_id == MOSAIC_TRAJ_MODEL_GRAY_SCOTT_2D);
         const bool is_ac = (cfg.model_id == MOSAIC_TRAJ_MODEL_ALLEN_CAHN_2D);
         if (st_->max_dim_erk2d == 0u || traj_out == nullptr ||
@@ -2926,6 +3073,22 @@ public:
         stats_out.grid_blocks = grid;
 
         // 1 persistent / cooperative kernel launch.
+        const bool want_audit_e = (cfg.flags & MOSAIC_TRAJ_FLAG_AUDIT_STEPS) != 0u;
+        mosaic_traj_step_meta *e_ameta = nullptr;
+        double *e_ay0 = nullptr;
+        double *e_ay1 = nullptr;
+        uint64_t e_acap = 0u;
+        if (want_audit_e) {
+            const mosaic_status ast = ensure_audit_buffers(dim);
+            if (ast != MOSAIC_OK) {
+                drain_stream_on_error(st_->stream, &work);
+                return ast;
+            }
+            e_ameta = st_->d_audit_meta;
+            e_ay0 = st_->d_audit_y0;
+            e_ay1 = st_->d_audit_y1;
+            e_acap = st_->audit_cap;
+        }
         if (use_coop) {
             const void *fn = is_gs
                                  ? reinterpret_cast<const void *>(erk2d_traj_kernel<true, true>)
@@ -2935,7 +3098,8 @@ public:
                 &st_->d_y_buf[0], &st_->d_y_buf[1], &st_->d_stage_state,
                 &st_->d_u_stages, &st_->d_erk_ctrl, &st_->d_red_part,
                 &st_->d_wrms_hi, &st_->d_wrms_lo,
-                &st_->d_or_part, &st_->d_scalars, &st_->d_flags_buf
+                &st_->d_or_part, &st_->d_scalars, &st_->d_flags_buf,
+                &e_ameta, &e_ay0, &e_ay1, &e_acap
             };
             if (cudaLaunchCooperativeKernel(fn, dim3(static_cast<unsigned int>(grid)),
                                             dim3(kTrajBlockSize), args, 0,
@@ -2949,14 +3113,16 @@ public:
                 st_->d_y_buf[0], st_->d_y_buf[1], st_->d_stage_state,
                 st_->d_u_stages, st_->d_erk_ctrl, st_->d_red_part,
                 st_->d_wrms_hi, st_->d_wrms_lo,
-                st_->d_or_part, st_->d_scalars, st_->d_flags_buf);
+                st_->d_or_part, st_->d_scalars, st_->d_flags_buf,
+                e_ameta, e_ay0, e_ay1, e_acap);
         } else {
             erk2d_traj_kernel<false, false><<<1, kTrajBlockSize, 0, st_->stream>>>(
                 kp, st_->d_in_pack, st_->d_out_pack,
                 st_->d_y_buf[0], st_->d_y_buf[1], st_->d_stage_state,
                 st_->d_u_stages, st_->d_erk_ctrl, st_->d_red_part,
                 st_->d_wrms_hi, st_->d_wrms_lo,
-                st_->d_or_part, st_->d_scalars, st_->d_flags_buf);
+                st_->d_or_part, st_->d_scalars, st_->d_flags_buf,
+                e_ameta, e_ay0, e_ay1, e_acap);
         }
         work.cuda_kernel_launches += 1u;
         stats_out.launch_count = 1u;
@@ -2991,6 +3157,8 @@ public:
         stats_out.max_backward_error = 0.0;
         stats_out.last_wrms = summary->last_wrms;
         stats_out.accepted_steps = summary->accepted_steps;
+        st_->last_audit_total_steps = (want_audit_e) ? summary->accepted_steps : 0u;
+        st_->last_audit_dim = (want_audit_e) ? dim : 0u;
         stats_out.rejected_steps = summary->rejected_steps;
         stats_out.rhs_evals = summary->rhs_evals;
         stats_out.linear_factorizations = 0u;
@@ -3092,6 +3260,20 @@ mosaic_status traj_erk2d_impl(
     }
     return static_cast<TrajectoryDeviceWorkspace *>(handle)->run_erk2d(
         *cfg, y0_in, t_sched_in, traj_out, *stats_out, *work);
+}
+
+mosaic_status traj_copy_audit_steps_impl(
+    void *handle,
+    uint64_t *out_total_steps,
+    uint64_t *out_copied_steps,
+    size_t *out_dim,
+    mosaic_traj_step_meta *meta_out,
+    double *y0_out,
+    double *y1_out,
+    uint64_t max_steps) noexcept {
+    if (handle == nullptr) return MOSAIC_INVALID_ARGUMENT;
+    return static_cast<TrajectoryDeviceWorkspace *>(handle)->copy_audit_steps(
+        out_total_steps, out_copied_steps, out_dim, meta_out, y0_out, y1_out, max_steps);
 }
 
 }  // namespace mosaic_ode::gpu

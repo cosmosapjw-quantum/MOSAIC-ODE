@@ -8,6 +8,7 @@
 #include "mosaic_ode/poly_backbone.hpp"
 #include "mosaic_ode/poly_session.hpp"
 #include "mosaic_ode/rhs_ast.hpp"
+#include "mosaic_ode/step_audit_jsonl.hpp"
 #include "mosaic_ode/work_model.hpp"
 #include "weaveode/c_api.h"
 
@@ -1818,6 +1819,7 @@ PyObject *py_solve_poly_session(PyObject *, PyObject *args, PyObject *kwargs) {
     double nonneg_tol = 1.0e-14;
     int prefer_bdf = 0;
     unsigned long long max_dense_dim = 256ULL;
+    const char *audit_ledger = nullptr;
 
     static char *kwlist[] = {
         const_cast<char *>("method"),
@@ -1842,15 +1844,16 @@ PyObject *py_solve_poly_session(PyObject *, PyObject *args, PyObject *kwargs) {
         const_cast<char *>("nonneg_tol"),
         const_cast<char *>("prefer_bdf_for_stiff"),
         const_cast<char *>("max_dense_dim"),
+        const_cast<char *>("audit_ledger"),
         nullptr,
     };
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "sOOO|OpOdOOOOOpsKddpdpK:solve_poly_session", kwlist,
+            args, kwargs, "sOOO|OpOdOOOOOpsKddpdpKz:solve_poly_session", kwlist,
             &method_str, &rhs_obj, &t_span_obj, &y0_obj,
             &t_eval_obj, &dense_output, &events_obj, &rtol, &atol_obj,
             &jac_obj, &jac_banded_obj, &jvp_obj, &dt_obj, &is_autonomous,
             &policy_str, &max_steps, &initial_step, &max_step,
-            &enforce_nonneg, &nonneg_tol, &prefer_bdf, &max_dense_dim)) {
+            &enforce_nonneg, &nonneg_tol, &prefer_bdf, &max_dense_dim, &audit_ledger)) {
         return nullptr;
     }
     if (!PyCallable_Check(rhs_obj)) {
@@ -2074,10 +2077,25 @@ PyObject *py_solve_poly_session(PyObject *, PyObject *args, PyObject *kwargs) {
     sys.jvp = has_jvp ? py_bridge_jvp : nullptr;
     sys.time_derivative = has_dt ? py_bridge_dt : nullptr;
 
+    mosaic_ode::StepAuditJsonlWriter audit_writer;
+    if (audit_ledger != nullptr && audit_ledger[0] != '\0') {
+        if (!audit_writer.open(audit_ledger)) {
+            Py_XDECREF(ev_seq);
+            Py_XDECREF(t_eval_arr_obj);
+            Py_XDECREF(atol_arr_obj);
+            Py_DECREF(y0_arr_obj);
+            PyErr_SetString(PyExc_OSError, "failed to open audit_ledger file");
+            return nullptr;
+        }
+        pcfg.adaptive.audit_cb = mosaic_ode::StepAuditJsonlWriter::callback;
+        pcfg.adaptive.audit_ctx = &audit_writer;
+    }
+
     PolyRunOutput out = run_poly_session_core(
         sys, &cb_ctx, deriv_policy, y0_ptr, dim, t0, t_end,
         t_eval_ptr, t_eval_len, dense_output != 0, ev_specs, pcfg,
         atol_vec_ptr, &cb_ctx.had_py_error);
+    audit_writer.close();
 
     Py_XDECREF(ev_seq);
     Py_XDECREF(t_eval_arr_obj);

@@ -1,0 +1,198 @@
+{
+  "01_missing_step_id": {
+    "detected": true,
+    "false_acceptances": 0,
+    "step_id_set_exact_match": false,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "missing_step_ids"
+    ]
+  },
+  "02_duplicate_step_id": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": false,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "duplicate_step_id"
+    ]
+  },
+  "03_non_monotonic_time": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "time_step_h_mismatch",
+      "non_monotonic_time"
+    ]
+  },
+  "04_sign_flip_y1": {
+    "detected": true,
+    "false_acceptances": 2,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "rk_state_mismatch",
+      "state_discontinuity"
+    ]
+  },
+  "05_nan_state": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "nonfinite_or_invalid_time_state"
+    ]
+  },
+  "06_wrms_reported_above_1": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "reported_wrms_exceeds_gate"
+    ]
+  },
+  "06_wrms_reported_below_1_passes": {
+    "detected_false_accept": false,
+    "passed": true
+  },
+  "07_jfnk_unconverged_original_residual": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "jfnk_original_residual_exceeds_tol",
+      "jfnk_lte_exceeds_one"
+    ]
+  },
+  "08_nonnegativity_violation": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "nonnegativity_violation",
+      "rk_state_mismatch"
+    ]
+  },
+  "09_corrupted_dense_rk_stage": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "rk_dense_stage_corrupted"
+    ]
+  },
+  "10a_homotopy_branch_discontinuity": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "homotopy_branch_discontinuity"
+    ]
+  },
+  "10b_homotopy_branch_sign_omitted": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "homotopy_branch_sign_missing"
+    ]
+  },
+  "11_swapped_step_id_order": {
+    "detected": true,
+    "false_acceptances": 2,
+    "step_id_set_exact_match": false,
+    "step_id_order_exact_match": false,
+    "reasons": [
+      "step_id_out_of_order",
+      "step_id_out_of_order"
+    ]
+  },
+  "12a_time_gap": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "time_gap_between_steps"
+    ]
+  },
+  "12b_state_jump": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "state_discontinuity",
+      "rk_state_mismatch",
+      "rk_dense_stage_corrupted"
+    ]
+  },
+  "12c_t1_ne_t0_plus_h": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "time_step_h_mismatch"
+    ]
+  },
+  "13_recomputed_wrms_above_1_masked_by_report": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "rk_wrms_exceeds_one"
+    ]
+  },
+  "13_recomputed_wrms_below_1_passes": {
+    "detected_false_accept": false,
+    "passed": true
+  },
+  "14a_jfnk_forged_newton_tol": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "jfnk_newton_tol_forged",
+      "jfnk_lte_exceeds_one"
+    ]
+  },
+  "14b_jfnk_bdf2_step0_no_history": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "jfnk_bdf2_without_history"
+    ]
+  },
+  "14c_omitted_wrms_reported": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "wrms_reported_missing"
+    ]
+  },
+  "14d_inflated_nonneg_tol": {
+    "detected": true,
+    "false_acceptances": 1,
+    "step_id_set_exact_match": true,
+    "step_id_order_exact_match": true,
+    "reasons": [
+      "nonneg_tol_inflated"
+    ]
+  }
+}

@@ -1573,6 +1573,30 @@ mosaic_status Rodas5pWorkspace::advance_one_step(
             has_last_step_ = true;
             base_deriv_valid_ = false;
 
+            if (config_.audit_cb != nullptr) {
+                StepAuditRecord rec{};
+                rec.method = "RODAS5P";
+                rec.step_index = counters_.accepted_steps - 1u;
+                rec.dim = dim_;
+                rec.order = 5;
+                rec.t0 = last_t0_;
+                rec.t1 = last_t1_;
+                rec.h = last_h_;
+                rec.rtol = config_.rtol;
+                rec.atol = config_.atol;
+                rec.wrms_reported = err_norm;
+                rec.backward_error_reported = last_backward_error_;
+                rec.enforce_nonnegativity = config_.enforce_nonnegativity;
+                rec.nonneg_tol = config_.nonneg_tol;
+                rec.atol_vec = atol_vec_.data();
+                rec.y0 = y_step_base_.data();
+                rec.y1 = y_.data();
+                rec.f0 = f0_.data();
+                rec.stages = u_stages_.data();
+                rec.err_or_delta = u_stages_.data() + 7 * dim_;
+                config_.audit_cb(config_.audit_ctx, rec);
+            }
+
             double factor = config_.max_factor;
             if (err_norm > 0.0) {
                 const double f_i = std::clamp(
@@ -1758,6 +1782,30 @@ mosaic_status Rodas5pWorkspace::advance_to(
             has_last_step_ = true;
             base_deriv_valid_ = false;
 
+            if (config_.audit_cb != nullptr) {
+                StepAuditRecord rec{};
+                rec.method = "RODAS5P";
+                rec.step_index = counters_.accepted_steps - 1u;
+                rec.dim = dim_;
+                rec.order = 5;
+                rec.t0 = last_t0_;
+                rec.t1 = last_t1_;
+                rec.h = last_h_;
+                rec.rtol = config_.rtol;
+                rec.atol = config_.atol;
+                rec.wrms_reported = err_norm;
+                rec.backward_error_reported = last_backward_error_;
+                rec.enforce_nonnegativity = config_.enforce_nonnegativity;
+                rec.nonneg_tol = config_.nonneg_tol;
+                rec.atol_vec = atol_vec_.data();
+                rec.y0 = y_step_base_.data();
+                rec.y1 = y_.data();
+                rec.f0 = f0_.data();
+                rec.stages = u_stages_.data();
+                rec.err_or_delta = u_stages_.data() + 7 * dim_;
+                config_.audit_cb(config_.audit_ctx, rec);
+            }
+
             double factor = config_.max_factor;
             if (err_norm > 0.0) {
                 const double f_i = std::clamp(
@@ -1886,6 +1934,30 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
             last_h_ = t_new - t_;
             has_last_step_ = true;
             base_deriv_valid_ = false;
+
+            if (config_.audit_cb != nullptr) {
+                StepAuditRecord rec{};
+                rec.method = "RODAS5P";
+                rec.step_index = counters_.accepted_steps - 1u;
+                rec.dim = dim_;
+                rec.order = 5;
+                rec.t0 = last_t0_;
+                rec.t1 = last_t1_;
+                rec.h = last_h_;
+                rec.rtol = config_.rtol;
+                rec.atol = config_.atol;
+                rec.wrms_reported = err_norm;
+                rec.backward_error_reported = last_backward_error_;
+                rec.enforce_nonnegativity = config_.enforce_nonnegativity;
+                rec.nonneg_tol = config_.nonneg_tol;
+                rec.atol_vec = atol_vec_.data();
+                rec.y0 = y_step_base_.data();
+                rec.y1 = y_.data();
+                rec.f0 = f0_.data();
+                rec.stages = u_stages_.data();
+                rec.err_or_delta = u_stages_.data() + 7 * dim_;
+                config_.audit_cb(config_.audit_ctx, rec);
+            }
 
             double factor = config_.max_factor;
             if (err_norm > 0.0) {

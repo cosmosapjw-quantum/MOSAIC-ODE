@@ -420,6 +420,7 @@ def _solve_jfnk_python(
     max_steps: int,
     initial_step: float,
     max_step: float,
+    audit_ledger: str | None = None,
 ) -> OdeResult:
     """Matrix-free FP64 BDF1/BDF2 Newton-GMRES/JFNK with original discrete residual gating."""
     if policy == "forbidden":
@@ -536,193 +537,232 @@ def _solve_jfnk_python(
             + (s3 - s2) * h_s * f1s
         )
 
-    while t_cur < t_end and not terminal_hit:
-        if attempts >= max_steps:
-            status = -1
-            msg = "Maximum number of JFNK step attempts reached."
-            break
-        attempts += 1
-        h = min(h_cur, max_step, t_end - t_cur)
-        if not (h >= 1e-15 and t_cur + h > t_cur):
-            status = -1
-            msg = "Step size underflow in JFNK."
-            break
-        t_next = t_end if (t_cur + h >= t_end) else (t_cur + h)
-        h = t_next - t_cur
-        use_bdf2 = has_bdf2 and h <= 2.0 * h_prev
-        if use_bdf2:
-            omega = h / h_prev
-            c_bdf = (1.0 + omega) / (1.0 + 2.0 * omega)
-            gamma_s = c_bdf * h
-            psi = ((1.0 + omega) ** 2 / (1.0 + 2.0 * omega)) * y_cur - (omega * omega / (1.0 + 2.0 * omega)) * y_prev
-            y_guess = y_cur + omega * (y_cur - y_prev)
-        else:
-            gamma_s = h
-            psi = y_cur
-            y_guess = y_cur + h * f_cur
-
-        y_it = y_guess.copy()
-        converged = False
-        f_it = f_cur
-        for _nit in range(12):
-            rhs_evals += 1
-            f_it = np.ascontiguousarray(fun(t_next, y_it), dtype=np.float64)
-            if not np.all(np.isfinite(f_it)):
+    audit_fp = open(audit_ledger, "w", encoding="utf-8") if audit_ledger is not None else None
+    try:
+        while t_cur < t_end and not terminal_hit:
+            if attempts >= max_steps:
+                status = -1
+                msg = "Maximum number of JFNK step attempts reached."
                 break
-            res_vec = y_it - psi - gamma_s * f_it
-            res_w = _wrms(res_vec, y_cur, y_it)
-            if not math.isfinite(res_w):
+            attempts += 1
+            h = min(h_cur, max_step, t_end - t_cur)
+            if not (h >= 1e-15 and t_cur + h > t_cur):
+                status = -1
+                msg = "Step size underflow in JFNK."
                 break
-            if res_w <= newton_tol:
-                converged = True
-                break
-            jv_op = _make_jvp_fn(t_next, y_it, f_it)
-            lin_op = LinearOperator((dim, dim), matvec=lambda v, op=jv_op, g=gamma_s: v - g * op(v), dtype=np.float64)
-            delta, info = gmres(lin_op, -res_vec, rtol=1e-4, atol=0.0, restart=min(dim, 20), maxiter=5)
-            if info != 0 or not np.all(np.isfinite(delta)):
-                break
-            alpha = 1.0
-            improved = False
-            while alpha >= 0.125:
-                y_cand = y_it + alpha * delta
-                rhs_evals += 1
-                f_cand = np.ascontiguousarray(fun(t_next, y_cand), dtype=np.float64)
-                if np.all(np.isfinite(f_cand)):
-                    rw_cand = _wrms(y_cand - psi - gamma_s * f_cand, y_cur, y_cand)
-                    if math.isfinite(rw_cand) and rw_cand < res_w:
-                        y_it = y_cand
-                        f_it = f_cand
-                        improved = True
-                        break
-                alpha *= 0.5
-            if not improved:
-                break
-
-        if converged:
-            # Independent original discrete residual check before acceptance.
-            rhs_evals += 1
-            f_chk = np.ascontiguousarray(fun(t_next, y_it), dtype=np.float64)
-            res_chk = _wrms(y_it - psi - gamma_s * f_chk, y_cur, y_it)
+            t_next = t_end if (t_cur + h >= t_end) else (t_cur + h)
+            h = t_next - t_cur
+            use_bdf2 = has_bdf2 and h <= 2.0 * h_prev
             if use_bdf2:
                 omega = h / h_prev
-                yp = y_cur + h * f_cur + omega * omega * (y_prev - y_cur + h_prev * f_cur)
-                lte = ((1.0 + omega) / (2.0 + 3.0 * omega)) * (y_it - yp)
+                c_bdf = (1.0 + omega) / (1.0 + 2.0 * omega)
+                gamma_s = c_bdf * h
+                psi = ((1.0 + omega) ** 2 / (1.0 + 2.0 * omega)) * y_cur - (omega * omega / (1.0 + 2.0 * omega)) * y_prev
+                y_guess = y_cur + omega * (y_cur - y_prev)
             else:
-                lte = 0.5 * (y_it - (y_cur + h * f_cur))
-            lte_w = _wrms(lte, y_cur, y_it)
-            if math.isfinite(res_chk) and res_chk <= newton_tol and math.isfinite(lte_w) and lte_w <= 1.0:
-                max_res_wrms = max(max_res_wrms, res_chk)
-                t_stop = t_next
-                y_stop = y_it
-                f_stop = f_chk
-                # Minimal event scan on cubic Hermite interpolant.
-                if event_specs:
-                    from scipy.optimize import brentq
+                gamma_s = h
+                psi = y_cur
+                y_guess = y_cur + h * f_cur
 
-                    earliest_term: float | None = None
-                    hits: list[tuple[float, int, np.ndarray, bool]] = []
-                    for ei, spec in enumerate(event_specs):
-                        ev_fn = spec["fn"]
-                        direc = spec["direction"]
-                        grid = np.linspace(0.0, 1.0, 9)
-                        vals = [float(ev_fn(t_cur + s * h, _hermite(float(s), h, y_cur, f_cur, y_it, f_chk))) for s in grid]
-                        if not all(math.isfinite(v) for v in vals):
-                            raise ValueError("nonfinite JFNK event function")
-                        if accepted == 0 and vals[0] == 0.0:
-                            outgoing = next((v for v in vals[1:] if v != 0.0), 0.0)
-                            if direc == 0 or direc * outgoing > 0:
-                                hits.append((t_cur, ei, y_cur.copy(), spec["terminal"]))
-                        for k in range(8):
-                            va, vb = vals[k], vals[k + 1]
-                            dir_crossed = 0
-                            exact_at_b = False
-                            if va < 0.0 < vb:
-                                dir_crossed = 1
-                            elif va > 0.0 > vb:
-                                dir_crossed = -1
-                            elif va != 0.0 and vb == 0.0:
-                                if k + 1 < 8:
-                                    vc = vals[k + 2]
-                                    if va < 0.0 < vc:
-                                        dir_crossed = 1
-                                        exact_at_b = True
-                                    elif va > 0.0 > vc:
-                                        dir_crossed = -1
-                                        exact_at_b = True
-                                else:
-                                    dir_crossed = 1 if va < 0.0 else -1
-                                    exact_at_b = True
-                            if dir_crossed != 0 and (direc == 0 or direc == dir_crossed):
-                                if exact_at_b:
-                                    sr = float(grid[k + 1])
-                                else:
-                                    sa, sb = float(grid[k]), float(grid[k + 1])
-                                    sr = brentq(
-                                        lambda s, fn=ev_fn: float(fn(t_cur + s * h, _hermite(s, h, y_cur, f_cur, y_it, f_chk))),
-                                        sa,
-                                        sb,
-                                        xtol=max(1e-13, spec["tol"] / h),
-                                    )
-                                tr = t_cur + sr * h
-                                if abs((tr - t_cur) - sr * h) > spec["tol"]:
-                                    raise ValueError("insufficient time resolution for JFNK event")
-                                yr = _hermite((tr - t_cur) / h, h, y_cur, f_cur, y_it, f_chk)
-                                hits.append((tr, ei, yr, spec["terminal"]))
-                    hits.sort(key=lambda item: (item[0], item[1]))
-                    for tr, ei, yr, is_term in hits:
-                        if earliest_term is not None and tr > earliest_term:
+            y_it = y_guess.copy()
+            converged = False
+            f_it = f_cur
+            for _nit in range(12):
+                rhs_evals += 1
+                f_it = np.ascontiguousarray(fun(t_next, y_it), dtype=np.float64)
+                if not np.all(np.isfinite(f_it)):
+                    break
+                res_vec = y_it - psi - gamma_s * f_it
+                res_w = _wrms(res_vec, y_cur, y_it)
+                if not math.isfinite(res_w):
+                    break
+                if res_w <= newton_tol:
+                    converged = True
+                    break
+                jv_op = _make_jvp_fn(t_next, y_it, f_it)
+                lin_op = LinearOperator((dim, dim), matvec=lambda v, op=jv_op, g=gamma_s: v - g * op(v), dtype=np.float64)
+                delta, info = gmres(lin_op, -res_vec, rtol=1e-4, atol=0.0, restart=min(dim, 20), maxiter=5)
+                if info != 0 or not np.all(np.isfinite(delta)):
+                    break
+                alpha = 1.0
+                improved = False
+                while alpha >= 0.125:
+                    y_cand = y_it + alpha * delta
+                    rhs_evals += 1
+                    f_cand = np.ascontiguousarray(fun(t_next, y_cand), dtype=np.float64)
+                    if np.all(np.isfinite(f_cand)):
+                        rw_cand = _wrms(y_cand - psi - gamma_s * f_cand, y_cur, y_cand)
+                        if math.isfinite(rw_cand) and rw_cand < res_w:
+                            y_it = y_cand
+                            f_it = f_cand
+                            improved = True
                             break
-                        t_events[ei].append(tr)
-                        y_events[ei].append(yr)
-                        if is_term:
-                            earliest_term = tr
-                            terminal_hit = True
-                            t_stop = tr
-                            y_stop = yr
-                            rhs_evals += 1
-                            f_stop = np.ascontiguousarray(fun(tr, yr), dtype=np.float64)
-                            status = 1
-                            msg = "A termination event occurred."
+                    alpha *= 0.5
+                if not improved:
+                    break
 
-                if dense_output:
-                    # The event and samples use this full-step cubic. A new
-                    # Hermite fit to the terminal state changes earlier values.
-                    seg_t0.append(t_cur)
-                    seg_t1.append(t_next)
-                    seg_y0.append(y_cur.copy())
-                    seg_f0.append(f_cur.copy())
-                    seg_y1.append(y_it.copy())
-                    seg_f1.append(f_chk.copy())
+            if converged:
+                # Independent original discrete residual check before acceptance.
+                rhs_evals += 1
+                f_chk = np.ascontiguousarray(fun(t_next, y_it), dtype=np.float64)
+                res_chk = _wrms(y_it - psi - gamma_s * f_chk, y_cur, y_it)
+                if use_bdf2:
+                    omega = h / h_prev
+                    yp = y_cur + h * f_cur + omega * omega * (y_prev - y_cur + h_prev * f_cur)
+                    lte = ((1.0 + omega) / (2.0 + 3.0 * omega)) * (y_it - yp)
+                else:
+                    lte = 0.5 * (y_it - (y_cur + h * f_cur))
+                lte_w = _wrms(lte, y_cur, y_it)
+                if math.isfinite(res_chk) and res_chk <= newton_tol and math.isfinite(lte_w) and lte_w <= 1.0:
+                    max_res_wrms = max(max_res_wrms, res_chk)
+                    t_stop = t_next
+                    y_stop = y_it
+                    f_stop = f_chk
+                    # Minimal event scan on cubic Hermite interpolant.
+                    if event_specs:
+                        from scipy.optimize import brentq
 
-                if t_eval is not None:
-                    # The next representable time above t_stop belongs to the
-                    # next step. Advance the cursor only for emitted samples.
-                    while eval_idx < t_eval.size and float(t_eval[eval_idx]) <= t_stop:
-                        tq = float(t_eval[eval_idx])
-                        s = max(0.0, min(1.0, (tq - t_cur) / h))
-                        ts_out.append(tq)
-                        ys_out.append(_hermite(s, h, y_cur, f_cur, y_it, f_chk))
-                        eval_idx += 1
-                elif t_stop > t_cur:
-                    ts_out.append(t_stop)
-                    ys_out.append(y_stop.copy())
+                        earliest_term: float | None = None
+                        hits: list[tuple[float, int, np.ndarray, bool]] = []
+                        for ei, spec in enumerate(event_specs):
+                            ev_fn = spec["fn"]
+                            direc = spec["direction"]
+                            grid = np.linspace(0.0, 1.0, 9)
+                            vals = [float(ev_fn(t_cur + s * h, _hermite(float(s), h, y_cur, f_cur, y_it, f_chk))) for s in grid]
+                            if not all(math.isfinite(v) for v in vals):
+                                raise ValueError("nonfinite JFNK event function")
+                            if accepted == 0 and vals[0] == 0.0:
+                                outgoing = next((v for v in vals[1:] if v != 0.0), 0.0)
+                                if direc == 0 or direc * outgoing > 0:
+                                    hits.append((t_cur, ei, y_cur.copy(), spec["terminal"]))
+                            for k in range(8):
+                                va, vb = vals[k], vals[k + 1]
+                                dir_crossed = 0
+                                exact_at_b = False
+                                if va < 0.0 < vb:
+                                    dir_crossed = 1
+                                elif va > 0.0 > vb:
+                                    dir_crossed = -1
+                                elif va != 0.0 and vb == 0.0:
+                                    if k + 1 < 8:
+                                        vc = vals[k + 2]
+                                        if va < 0.0 < vc:
+                                            dir_crossed = 1
+                                            exact_at_b = True
+                                        elif va > 0.0 > vc:
+                                            dir_crossed = -1
+                                            exact_at_b = True
+                                    else:
+                                        dir_crossed = 1 if va < 0.0 else -1
+                                        exact_at_b = True
+                                if dir_crossed != 0 and (direc == 0 or direc == dir_crossed):
+                                    if exact_at_b:
+                                        sr = float(grid[k + 1])
+                                    else:
+                                        sa, sb = float(grid[k]), float(grid[k + 1])
+                                        sr = brentq(
+                                            lambda s, fn=ev_fn: float(fn(t_cur + s * h, _hermite(s, h, y_cur, f_cur, y_it, f_chk))),
+                                            sa,
+                                            sb,
+                                            xtol=max(1e-13, spec["tol"] / h),
+                                        )
+                                    tr = t_cur + sr * h
+                                    if abs((tr - t_cur) - sr * h) > spec["tol"]:
+                                        raise ValueError("insufficient time resolution for JFNK event")
+                                    yr = _hermite((tr - t_cur) / h, h, y_cur, f_cur, y_it, f_chk)
+                                    hits.append((tr, ei, yr, spec["terminal"]))
+                        hits.sort(key=lambda item: (item[0], item[1]))
+                        for tr, ei, yr, is_term in hits:
+                            if earliest_term is not None and tr > earliest_term:
+                                break
+                            t_events[ei].append(tr)
+                            y_events[ei].append(yr)
+                            if is_term:
+                                earliest_term = tr
+                                terminal_hit = True
+                                t_stop = tr
+                                y_stop = yr
+                                rhs_evals += 1
+                                f_stop = np.ascontiguousarray(fun(tr, yr), dtype=np.float64)
+                                status = 1
+                                msg = "A termination event occurred."
 
-                y_prev = y_cur
-                h_prev = h
-                has_bdf2 = True
-                y_cur = y_stop
-                f_cur = f_stop
-                t_cur = t_stop
-                accepted += 1
-                exp = (1.0 / 3.0) if use_bdf2 else 0.5
-                factor = 3.0 if lte_w == 0.0 else max(0.2, min(3.0, 0.9 * (lte_w ** (-exp))))
+                    if dense_output:
+                        # The event and samples use this full-step cubic. A new
+                        # Hermite fit to the terminal state changes earlier values.
+                        seg_t0.append(t_cur)
+                        seg_t1.append(t_next)
+                        seg_y0.append(y_cur.copy())
+                        seg_f0.append(f_cur.copy())
+                        seg_y1.append(y_it.copy())
+                        seg_f1.append(f_chk.copy())
+
+                    if t_eval is not None:
+                        # The next representable time above t_stop belongs to the
+                        # next step. Advance the cursor only for emitted samples.
+                        while eval_idx < t_eval.size and float(t_eval[eval_idx]) <= t_stop:
+                            tq = float(t_eval[eval_idx])
+                            s = max(0.0, min(1.0, (tq - t_cur) / h))
+                            ts_out.append(tq)
+                            ys_out.append(_hermite(s, h, y_cur, f_cur, y_it, f_chk))
+                            eval_idx += 1
+                    elif t_stop > t_cur:
+                        ts_out.append(t_stop)
+                        ys_out.append(y_stop.copy())
+
+                    if audit_fp is not None:
+                        import json as _json
+                        rec = {
+                            "step_id": int(accepted),
+                            "method": "JFNK",
+                            "dim": int(dim),
+                            "order": 2 if use_bdf2 else 1,
+                            "t0": float(t_cur),
+                            "t1": float(t_next),
+                            "t_stop": float(t_stop),
+                            "h": float(h),
+                            "h_prev": float(h_prev) if use_bdf2 else 0.0,
+                            "use_bdf2": bool(use_bdf2),
+                            "rtol": float(rtol),
+                            "atol": float(atol_scalar),
+                            "wrms_reported": float(lte_w),
+                            "res_wrms_reported": float(res_chk),
+                            "newton_tol": float(newton_tol),
+                            "y0": [float(v) for v in y_cur],
+                            "y_prev": [float(v) for v in y_prev],
+                            "y1": [float(v) for v in y_it],
+                            "f0": [float(v) for v in f_cur],
+                            "f1": [float(v) for v in f_chk],
+                            "err_or_delta": [float(v) for v in lte],
+                            "enforce_nonnegativity": False,
+                            "nonneg_tol": 0.0,
+                        }
+                        if atol_vec is not None:
+                            rec["atol_vec"] = [float(v) for v in atol_vec]
+                        audit_fp.write(_json.dumps(rec) + "\n")
+
+                    y_prev = y_cur
+                    h_prev = h
+                    has_bdf2 = True
+                    y_cur = y_stop
+                    f_cur = f_stop
+                    t_cur = t_stop
+                    accepted += 1
+                    exp = (1.0 / 3.0) if use_bdf2 else 0.5
+                    factor = 3.0 if lte_w == 0.0 else max(0.2, min(3.0, 0.9 * (lte_w ** (-exp))))
+                    h_cur = h * factor
+                    continue
+                factor = max(0.2, min(0.5, 0.9 * (lte_w ** (-0.5)))) if (math.isfinite(lte_w) and lte_w > 0.0) else 0.5
                 h_cur = h * factor
-                continue
-            factor = max(0.2, min(0.5, 0.9 * (lte_w ** (-0.5)))) if (math.isfinite(lte_w) and lte_w > 0.0) else 0.5
-            h_cur = h * factor
-        else:
-            h_cur = 0.5 * h
+            else:
+                h_cur = 0.5 * h
 
+    except BaseException:
+        if audit_fp is not None:
+            audit_fp.close()
+        raise
+    if audit_fp is not None:
+        audit_fp.close()
     success = status in (0, 1)
     t_arr = np.asarray(ts_out, dtype=np.float64)
     y_arr = np.vstack(ys_out).T if ys_out else np.empty((dim, 0), dtype=np.float64)

@@ -154,6 +154,7 @@ mosaic_status BdfNordsieckWorkspace::configure(
     last_order_ = order_;
     order_lu_ = 0;
     steps_at_order_ = 0;
+    steps_since_jac_ = 0;
     consecutive_failures_ = 0;
     jac_valid_ = false;
     lu_valid_ = false;
@@ -310,6 +311,7 @@ mosaic_status BdfNordsieckWorkspace::refresh_jacobian(
     has_jac_inf_norm_ = true;
     jac_valid_ = true;
     lu_valid_ = false;
+    steps_since_jac_ = 0;
     return MOSAIC_OK;
 }
 
@@ -486,17 +488,18 @@ mosaic_status BdfNordsieckWorkspace::solve_newton_corrector(
 
         const double step_norm = compute_wrms(d_step_.data(), Z_.data(), y_iter_.data());
         if (!std::isfinite(step_norm)) return MOSAIC_NUMERICAL_FAILURE;
-        if (step_norm <= newton_tol) {
-            *out_delta_wrms = compute_wrms(delta_.data(), Z_.data(), y_iter_.data());
-            return MOSAIC_OK;
-        }
-        if (iter > 0) {
+        if (iter == 0) {
+            if (step_norm <= (steps_since_jac_ == 0 ? newton_tol : 0.5 * newton_tol)) {
+                *out_delta_wrms = compute_wrms(delta_.data(), Z_.data(), y_iter_.data());
+                return MOSAIC_OK;
+            }
+        } else {
             const double rate = step_norm / std::max(1.0e-300, prev_step_norm);
             if (rate >= 1.0) {
                 return MOSAIC_NUMERICAL_FAILURE;
             }
             const double est_err = (rate / (1.0 - rate)) * step_norm;
-            if (est_err <= newton_tol) {
+            if (step_norm <= newton_tol && est_err <= newton_tol) {
                 *out_delta_wrms = compute_wrms(delta_.data(), Z_.data(), y_iter_.data());
                 return MOSAIC_OK;
             }
@@ -662,6 +665,7 @@ mosaic_status BdfNordsieckWorkspace::step_fixed_order(double h) noexcept {
     last_h_ = h;
     has_last_step_ = true;
     init_deriv_ready_ = true;
+    ++steps_since_jac_;
     t_ += h;
     tx.commit_accepted();
     return MOSAIC_OK;
@@ -738,6 +742,9 @@ mosaic_status BdfNordsieckWorkspace::step_adaptive_once(
     if (!need_lu && h_lu_ > 0.0) {
         const double ratio = h_cur_ / h_lu_;
         if (ratio < 0.7 || ratio > 1.3) need_lu = true;
+    }
+    if (steps_since_jac_ >= 20) {
+        jac_valid_ = false;
     }
     if (!jac_valid_) {
         const mosaic_status jst = refresh_jacobian(t_, Z_.data(), invoker);
@@ -856,8 +863,34 @@ mosaic_status BdfNordsieckWorkspace::step_adaptive_once(
         tx.commit_accepted();
         t_ = last_t1_;
         ++steps_at_order_;
+        ++steps_since_jac_;
         consecutive_failures_ = 0;
         *out_accepted = true;
+
+        if (config_.adaptive.audit_cb != nullptr) {
+            StepAuditRecord rec{};
+            rec.method = "BDF";
+            rec.step_index = counters_.accepted_steps - 1u;
+            rec.dim = dim_;
+            rec.order = last_order_;
+            rec.t0 = last_t0_;
+            rec.t1 = last_t1_;
+            rec.h = last_h_;
+            rec.rtol = config_.adaptive.rtol;
+            rec.atol = config_.adaptive.atol;
+            rec.wrms_reported = err_norm;
+            rec.backward_error_reported = 0.0;
+            rec.enforce_nonnegativity = config_.adaptive.enforce_nonnegativity;
+            rec.nonneg_tol = config_.adaptive.nonneg_tol;
+            rec.atol_vec = atol_vec_.data();
+            rec.y0 = last_y0_.data();
+            rec.y1 = last_Z_.data();
+            rec.f0 = last_f0_.data();
+            rec.stages = last_Z_.data();
+            rec.aux = Z_pred_.data();
+            rec.err_or_delta = delta_.data();
+            config_.adaptive.audit_cb(config_.adaptive.audit_ctx, rec);
+        }
 
         if (clipped) {
             // Restore unclipped step proposal on sliver landing when step was short.
