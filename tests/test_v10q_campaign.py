@@ -6,11 +6,18 @@ import copy
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from benchmarks.calibrate_v10r_policy import canonical_policy_sha256
 from benchmarks.qualification import CELLS
-from benchmarks.run_v10q_campaign import join_and_assess_v10q_campaign
+from benchmarks.run_v10q_campaign import (
+    COHORT_BIN,
+    CUDA_LIB,
+    _execute_timed_arm_and_audit,
+    check_campaign_readiness,
+    join_and_assess_v10q_campaign,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 N09_DIR = ROOT / "research/mosaic_v10q_qualification/N09"
@@ -133,15 +140,93 @@ def test_n09_join_accepts_valid_campaign_and_rejects_r7_counterexamples() -> Non
     w_unmatch[0]["B"]["l2"] = w_unmatch[0]["A"]["l2"] * 2.0
     assert join_and_assess_v10q_campaign(cold, w_unmatch, policy, host_start=h_ok, host_end=h_ok)["passed"] is False
 
+    # 9. Pass 4 LOW-2 & LOW-3 strict type/null guards
+    p_bool = {"schema_version": 1, "admissible_cells": True}
+    p_bool["policy_sha256"] = canonical_policy_sha256(p_bool)
+    assert join_and_assess_v10q_campaign(cold, warm, p_bool, host_start=h_ok, host_end=h_ok)["passed"] is False
+
+    for mut_fn in (
+        lambda w: w[0].__setitem__("warmups", 3.0),
+        lambda w: w[0]["A"].__setitem__("outputs", 101.0),
+        lambda w: w[0]["A"].__setitem__("gpu", True),
+        lambda w: w[0].__setitem__("A", None),
+        lambda w: w[0].__setitem__("cell", 123),
+        lambda w: w.__setitem__(0, "not-a-dict"),
+    ):
+        w_bad = copy.deepcopy(warm)
+        mut_fn(w_bad)
+        assert join_and_assess_v10q_campaign(cold, w_bad, policy, host_start=h_ok, host_end=h_ok)["passed"] is False
+
+
+def test_n09_readiness_handles_non_dict_and_bool_admissible_cells(tmp_path: Path) -> None:
+    p_list = tmp_path / "list.json"
+    p_list.write_text(json.dumps(["bad"]), encoding="utf-8")
+    r_list = check_campaign_readiness(p_list)
+    assert "invalid_N07_POLICY_not_dict" in r_list["blockers"]
+    assert r_list["eligible_to_launch_360_cold"] is False
+
+    p_bool_obj = {"schema_version": 1, "admissible_cells": True}
+    p_bool_obj["policy_sha256"] = canonical_policy_sha256(p_bool_obj)
+    p_bool = tmp_path / "bool.json"
+    p_bool.write_text(json.dumps(p_bool_obj), encoding="utf-8")
+    r_bool = check_campaign_readiness(p_bool)
+    assert "invalid_admissible_cells_type" in r_bool["blockers"]
+    assert r_bool["policy_admissible_cell_count"] == 0
+    assert r_bool["eligible_to_launch_360_cold"] is False
+
+
+def test_n09_cal_only_execute_timed_arm_and_audit_smoke() -> None:
+    if not COHORT_BIN.is_file() or not CUDA_LIB.is_file():
+        pytest.skip("cohort binary or CUDA companion lib unavailable")
+    ref = np.load(ROOT / "build-verify/references-v10r-cal/cal-0-Radau.npy", allow_pickle=False)
+    cache: dict = {}
+    arm_a = _execute_timed_arm_and_audit(
+        binary=COHORT_BIN,
+        cuda_lib=CUDA_LIB,
+        phase="cold",
+        arm="A",
+        case_id=0,
+        is_cal_case=True,
+        route="RODAS5P_BANDED",
+        rtol=1e-4,
+        atol=1e-6,
+        ref=ref,
+        replay_cache=cache,
+    )
+    arm_b = _execute_timed_arm_and_audit(
+        binary=COHORT_BIN,
+        cuda_lib=CUDA_LIB,
+        phase="cold",
+        arm="B",
+        case_id=0,
+        is_cal_case=True,
+        route="RODAS5P_BANDED",
+        rtol=1e-4,
+        atol=1e-6,
+        cold_mode="serial-gpu",
+        ref=ref,
+        replay_cache=cache,
+    )
+    for rec in (arm_a, arm_b):
+        assert rec["complete"] is True and rec["outputs"] == 101
+        assert rec["empty_cache"] is True
+        assert rec["audit_kind"] == "independent_fp64_replay"
+        assert rec["audited_accept_count"] == rec["counters"]["accepted_steps"] > 0
+        assert type(rec["false_acceptances"]) is int and rec["false_acceptances"] == 0
+        assert len(rec["plain_traj_sha256"]) == 64
+        assert rec["plain_traj_sha256"] == rec["audit_traj_sha256"]
+    assert arm_a["gpu"] is False
+    assert arm_b["gpu"] is True
+
 
 def test_n09_readiness_artifact_keeps_zero_cold_runs() -> None:
     path = N09_DIR / "CAMPAIGN_READINESS.json"
     if not path.is_file():
         pytest.skip("N09 readiness not written yet")
     rep = json.loads(path.read_text(encoding="utf-8"))
-    assert rep["runner_ready_for_dedicated_host"] is False
+    assert rep["runner_ready_for_dedicated_host"] is True
     assert rep["join_gate_ready_for_dedicated_host"] is True
-    assert rep["live_launcher_implemented"] is False
+    assert rep["live_launcher_implemented"] is True
     assert rep["eligible_to_launch_360_cold"] is False
     assert rep["cold_360_processes_executed"] == 0
     assert rep["warm_180_pairs_executed"] == 0

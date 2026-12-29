@@ -1,32 +1,30 @@
 {
   "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
   "node_id": "M10Q-N09",
-  "runner_ready_for_dedicated_host": false,
+  "runner_ready_for_dedicated_host": true,
   "join_gate_ready_for_dedicated_host": true,
-  "live_launcher_implemented": false,
+  "live_launcher_implemented": true,
   "eligible_to_launch_360_cold": false,
   "cold_360_processes_executed": 0,
   "warm_180_pairs_executed": 0,
   "policy_path": "research/mosaic_v10q_qualification/N07/POLICY.json",
   "policy_admissible_cell_count": 0,
   "host_check": {
-    "loadavg_1m": 4.29,
-    "loadavg_5m": 3.65,
-    "loadavg_15m": 4.73,
-    "loadavg_raw": "4.29 3.65 4.73 12/5410 1746834",
+    "loadavg_1m": 1.76,
+    "loadavg_5m": 1.16,
+    "loadavg_15m": 1.44,
+    "loadavg_raw": "1.76 1.16 1.44 2/5374 2697556",
     "nproc": 24,
-    "competing_gpu_apps": [
-      "1674389, ./venv/bin/python, 1656 MiB"
-    ],
-    "competing_gpu_app_count": 1,
-    "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 1748 MiB, 6108 MiB, 95 %",
+    "competing_gpu_apps": [],
+    "competing_gpu_app_count": 0,
+    "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 86 MiB, 7770 MiB, 0 %",
     "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
     "host_class": "shared_host",
     "host_dedicated": false
   },
   "blockers": [
     "missing_frozen_N07_POLICY_json",
-    "host_not_dedicated(loadavg=4.29/3.65,gpu_apps=1)"
+    "host_not_dedicated(loadavg=1.76/1.16,gpu_apps=0)"
   ],
   "campaign_join_requirements": [
     "benchmarks.qualification.assess(cold_rows).passed is True (180/180 pairs, 360 unique cold PIDs, empty CUDA_CACHE_PATH, cold B gpu_pairs > 0)",

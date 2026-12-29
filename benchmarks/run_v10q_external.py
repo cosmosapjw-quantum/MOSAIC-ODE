@@ -15,31 +15,40 @@ Strict invariants:
 
 from __future__ import annotations
 
+import os
+
+for _thr_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_thr_var, "1")
+
 import argparse
 import json
-import os
+import math
 import shutil
-import statistics
 import subprocess
-import time
+import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import scipy
-from scipy.integrate import solve_ivp
 
 from benchmarks.calibrate_v10q_cost import CAL_SPECS, check_disjoint_refs, check_host
 from benchmarks.calibrate_v10r_policy import _error_ok, canonical_policy_sha256
 from benchmarks.qualification import errors, matching
-from benchmarks.reaction_reference import problem
+from benchmarks.reaction_reference import CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 N07_DIR = ROOT / "research/mosaic_v10q_qualification/N07"
 N08_DIR = ROOT / "research/mosaic_v10q_qualification/N08"
 COHORT_BIN = ROOT / "build-cuda-verify/mosaic_cohort_cowork_v10p"
+CUDA_LIB = ROOT / "build-cuda-verify/libmosaic_cuda_fast.so"
 CAL_REF_DIR = ROOT / "build-verify/references-v10r-cal"
+CONFIRM_REF_DIR = ROOT / "build-verify/references"
 TARGETS = (1e-4, 1e-6, 1e-8)
+BOOTSTRAP_SEED = 20261214
+BOOTSTRAP_DRAWS = 10000
+VALID_COLD_MODES = ("serial-gpu", "overlap-cowork", "cpu-abstain")
 
 COMPARATORS = (
     "scipy_radau",
@@ -111,6 +120,17 @@ def probe_comparators() -> dict[str, dict[str, Any]]:
     }
 
 
+def _single_thread_env(*, extra: dict[str, str] | None = None) -> dict[str, str]:
+    env = dict(os.environ)
+    for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        env[k] = "1"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONPATH"] = f"{ROOT / 'src'}:{ROOT}"
+    if extra:
+        env.update(extra)
+    return env
+
+
 def _run_mosaic_cpu_cal(cid: int, route: str, rtol: float, atol: float) -> tuple[float, np.ndarray]:
     cmd = [
         str(COHORT_BIN),
@@ -122,11 +142,7 @@ def _run_mosaic_cpu_cal(cid: int, route: str, rtol: float, atol: float) -> tuple
         "--atol", f"{atol:.16g}",
         "--cold-mode", "cpu-abstain",
     ]
-    env = dict(os.environ)
-    env["OPENBLAS_NUM_THREADS"] = "1"
-    env["OMP_NUM_THREADS"] = "1"
-    env["MKL_NUM_THREADS"] = "1"
-    proc = subprocess.run(cmd, capture_output=True, env=env, timeout=120, check=False)
+    proc = subprocess.run(cmd, capture_output=True, env=_single_thread_env(), timeout=120, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"mosaic cpu failed cid={cid} route={route}: {proc.stderr.decode('utf-8', 'replace')}")
     meta = json.loads(proc.stderr.decode("utf-8"))
@@ -135,33 +151,301 @@ def _run_mosaic_cpu_cal(cid: int, route: str, rtol: float, atol: float) -> tuple
     return float(meta["seconds"]), traj
 
 
-def _run_scipy_cal(method: str, model: str, dim: int, rtol: float, atol: float) -> tuple[float, np.ndarray, int]:
+def _run_mosaic_cold_confirm(
+    cid: int, route: str, rtol: float, atol: float, cold_mode: str
+) -> tuple[float, np.ndarray, dict[str, Any]]:
+    if cold_mode not in VALID_COLD_MODES:
+        raise ValueError(f"invalid cold_mode: {cold_mode!r}")
+    cache_dir = Path(tempfile.mkdtemp(prefix="v10q_ext_cuda_cache_"))
+    try:
+        cmd = [
+            str(COHORT_BIN),
+            "--arm", "B",
+            "--phase", "cold",
+            "--case", str(cid),
+            "--ic-builtin",
+            "--route", route,
+            "--rtol", f"{rtol:.16g}",
+            "--atol", f"{atol:.16g}",
+            "--cold-mode", cold_mode,
+        ]
+        if cold_mode != "cpu-abstain":
+            cmd += ["--lib", str(CUDA_LIB)]
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            env=_single_thread_env(extra={"CUDA_CACHE_PATH": str(cache_dir)}),
+            timeout=120,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"mosaic confirm failed cid={cid} route={route} mode={cold_mode}: "
+                f"{proc.stderr.decode('utf-8', 'replace')}"
+            )
+        meta = json.loads(proc.stderr.decode("utf-8"))
+        dim = int(CASES[cid][1])
+        traj = np.frombuffer(proc.stdout, dtype=np.float64).reshape(101, dim)
+        return float(meta["seconds"]), traj, meta
+    finally:
+        shutil.rmtree(cache_dir, ignore_errors=True)
+
+
+_SCIPY_SUBPROC_CODE = """
+import json, sys, time
+import numpy as np
+from scipy.integrate import solve_ivp
+from benchmarks.reaction_reference import problem
+
+method, ref_model, dim_s, rtol_s, atol_s = sys.argv[1:6]
+dim = int(dim_s)
+rtol = float(rtol_s)
+atol = float(atol_s)
+y0, rhs, pattern, t_grid = problem(ref_model, dim)
+kw = {"jac_sparsity": pattern} if method == "Radau" else {}
+t0 = time.perf_counter()
+sol = solve_ivp(rhs, (0.0, float(t_grid[-1])), y0, method=method, t_eval=t_grid[1:], rtol=rtol, atol=atol, **kw)
+elapsed = time.perf_counter() - t0
+if not sol.success or sol.y.shape != (dim, 100):
+    raise RuntimeError(f"SciPy {method} failed: {sol.message}")
+traj = np.vstack((y0, sol.y.T)).astype(np.float64, copy=False)
+sys.stderr.write(json.dumps({"seconds": float(elapsed), "nfev": int(sol.nfev)}) + "\\n")
+sys.stdout.buffer.write(traj.tobytes())
+sys.stdout.buffer.flush()
+"""
+
+
+def _run_scipy_subproc(method: str, model: str, dim: int, rtol: float, atol: float) -> tuple[float, np.ndarray, int]:
     ref_model = model.replace("_1d", "").replace("_2d", "")
-    y0, rhs, pattern, t_grid = problem(ref_model, dim)
-    kw: dict[str, Any] = {}
-    if method == "Radau":
-        kw["jac_sparsity"] = pattern
-    t0 = time.perf_counter()
-    sol = solve_ivp(rhs, (0.0, float(t_grid[-1])), y0, method=method, t_eval=t_grid[1:], rtol=rtol, atol=atol, **kw)
-    elapsed = time.perf_counter() - t0
-    if not sol.success or sol.y.shape != (dim, 100):
-        raise RuntimeError(f"SciPy {method} failed: {sol.message}")
-    traj = np.vstack((y0, sol.y.T))
-    return float(elapsed), traj, int(sol.nfev)
+    cmd = [sys.executable, "-B", "-c", _SCIPY_SUBPROC_CODE, method, ref_model, str(dim), f"{rtol:.16g}", f"{atol:.16g}"]
+    proc = subprocess.run(cmd, capture_output=True, env=_single_thread_env(), timeout=120, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"SciPy subprocess {method} failed (model={ref_model} dim={dim}): "
+            f"{proc.stderr.decode('utf-8', 'replace')}"
+        )
+    meta = json.loads(proc.stderr.decode("utf-8").strip().splitlines()[-1])
+    traj = np.frombuffer(proc.stdout, dtype=np.float64).reshape(101, dim)
+    return float(meta["seconds"]), traj, int(meta["nfev"])
 
 
-def verify_policy_for_external(policy_path: Path) -> tuple[bool, str | None]:
+def _run_scipy_cal(method: str, model: str, dim: int, rtol: float, atol: float) -> tuple[float, np.ndarray, int]:
+    return _run_scipy_subproc(method, model, dim, rtol, atol)
+
+
+def verify_policy_for_external(
+    policy_path: Path, *, require_cell_routes: bool = False
+) -> tuple[bool, str | None]:
     if not policy_path.is_file():
         return False, "missing_frozen_N07_POLICY_json"
     try:
         pol = json.loads(policy_path.read_text(encoding="utf-8"))
     except Exception as exc:
         return False, f"unreadable_policy_json:{exc}"
+    if not isinstance(pol, dict):
+        return False, "invalid_policy_json_not_object"
     if canonical_policy_sha256(pol) != pol.get("policy_sha256"):
         return False, "corrupt_N07_POLICY_sha256"
-    if not pol.get("admissible_cells"):
+    ac = pol.get("admissible_cells")
+    if ac is None or ac == []:
         return False, "policy_has_zero_admissible_cells"
+    if not isinstance(ac, list) or not all(isinstance(x, str) and bool(x) for x in ac):
+        return False, "invalid_admissible_cells_type"
+    if require_cell_routes:
+        cr = pol.get("cell_routes")
+        expected_keys = {f"{cid}:{tau:.0e}" for cid in range(4) for tau in TARGETS}
+        if not isinstance(cr, dict) or not expected_keys <= set(cr.keys()):
+            return False, "missing_or_incomplete_cell_routes"
+        for k in expected_keys:
+            spec = cr.get(k)
+            if not isinstance(spec, dict):
+                return False, "missing_or_incomplete_cell_routes"
+            route = spec.get("route")
+            rtol = spec.get("rtol")
+            atol = spec.get("atol")
+            mode = spec.get("preferred_cold_mode")
+            if (
+                not (isinstance(route, str) and bool(route))
+                or not (type(rtol) in (int, float) and math.isfinite(rtol) and rtol > 0.0)
+                or not (type(atol) in (int, float) and math.isfinite(atol) and atol > 0.0)
+                or mode not in VALID_COLD_MODES
+            ):
+                return False, "missing_or_incomplete_cell_routes"
     return True, None
+
+
+def _bootstrap_speed_ratio(log_ratios: list[float]) -> tuple[float, list[float]]:
+    arr = np.asarray(log_ratios, dtype=np.float64)
+    mean_log = float(np.mean(arr))
+    rng = np.random.Generator(np.random.PCG64(BOOTSTRAP_SEED))
+    idx = rng.integers(0, len(arr), size=(BOOTSTRAP_DRAWS, len(arr)))
+    draws = np.exp(arr[idx].mean(axis=1))
+    lo, hi = np.percentile(draws, [2.5, 97.5], method="linear")
+    return float(math.exp(mean_log)), [float(lo), float(hi)]
+
+
+def run_dedicated_confirmation_external_matrix(
+    policy: dict[str, Any],
+    host_start: dict[str, Any],
+    disjoint_info: dict[str, Any],
+    *,
+    pairs: int = 15,
+    ref_dir: Path = CONFIRM_REF_DIR,
+) -> dict[str, Any]:
+    comparators = probe_comparators()
+    policy_sha = canonical_policy_sha256(policy)
+    rows: list[dict[str, Any]] = []
+    for cid, (model, dim) in enumerate(CASES):
+        ref = np.load(ref_dir / f"{cid}-Radau.npy", allow_pickle=False)
+        bdf = np.load(ref_dir / f"{cid}-BDF.npy", allow_pickle=False)
+        dis = errors(bdf, ref)
+        for tau in TARGETS:
+            spec = policy["cell_routes"][f"{cid}:{tau:.0e}"]
+            route = str(spec["route"])
+            m_rtol = float(spec["rtol"])
+            m_atol = float(spec["atol"])
+            cold_mode = str(spec["preferred_cold_mode"])
+            for comp in COMPARATORS:
+                cinfo = comparators[comp]
+                base_row: dict[str, Any] = {
+                    "comparator": comp,
+                    "case_id": cid,
+                    "model": model,
+                    "dim": dim,
+                    "tau": tau,
+                    "mosaic_route": route,
+                    "mosaic_rtol": m_rtol,
+                    "mosaic_atol": m_atol,
+                    "mosaic_cold_mode": cold_mode,
+                    "disagreement_l2_wrms": [float(d) for d in dis],
+                    "dedicated_15_ab_ba_pairs": False,
+                    "speed_ratio": None,
+                    "speed_ratio_ci95": None,
+                    "speed_ratio_definition": "comparator_seconds / mosaic_seconds (>1 means MOSAIC faster)",
+                }
+                if not cinfo["available"]:
+                    base_row["status"] = "unavailable"
+                    base_row["reason"] = cinfo["missing_reason"]
+                    rows.append(base_row)
+                    continue
+                if comp not in ("scipy_radau", "scipy_dop853"):
+                    base_row["status"] = "unavailable"
+                    base_row["reason"] = "adapter_not_enabled_for_v10q_confirmation"
+                    rows.append(base_row)
+                    continue
+                method = "Radau" if comp == "scipy_radau" else "DOP853"
+                try:
+                    c_rtol = None
+                    c_atol = None
+                    for k in range(7):
+                        cand_rtol = tau * (0.1 ** k)
+                        cand_atol = cand_rtol / 100.0
+                        _cs, c_traj, _nfev = _run_scipy_subproc(method, model, dim, cand_rtol, cand_atol)
+                        if _error_ok(tau, errors(c_traj, ref), dis):
+                            c_rtol = cand_rtol
+                            c_atol = cand_atol
+                            break
+                    if c_rtol is None or c_atol is None:
+                        base_row.update({
+                            "status": "failed",
+                            "reason": "comparator_tolerance_sweep_unmet",
+                        })
+                        rows.append(base_row)
+                        continue
+                    raw_pairs: list[dict[str, Any]] = []
+                    log_ratios: list[float] = []
+                    all_strict = True
+                    all_target_ok = True
+                    for b in range(pairs):
+                        order = "AB" if b % 2 == 0 else "BA"
+                        if b % 2 == 0:
+                            m_s, m_traj, m_meta = _run_mosaic_cold_confirm(cid, route, m_rtol, m_atol, cold_mode)
+                            c_s, c_traj, c_nfev = _run_scipy_subproc(method, model, dim, c_rtol, c_atol)
+                        else:
+                            c_s, c_traj, c_nfev = _run_scipy_subproc(method, model, dim, c_rtol, c_atol)
+                            m_s, m_traj, m_meta = _run_mosaic_cold_confirm(cid, route, m_rtol, m_atol, cold_mode)
+                        m_err = errors(m_traj, ref)
+                        c_err = errors(c_traj, ref)
+                        strict = bool(
+                            matching(tau, m_err[0], c_err[0], dis[0])
+                            and matching(tau, m_err[1], c_err[1], dis[1])
+                        )
+                        tok = bool(_error_ok(tau, m_err, dis) and _error_ok(tau, c_err, dis))
+                        all_strict &= strict
+                        all_target_ok &= tok
+                        log_ratios.append(math.log(c_s) - math.log(m_s))
+                        raw_pairs.append({
+                            "block": b,
+                            "order": order,
+                            "mosaic_seconds": round(m_s, 6),
+                            "mosaic_gpu": bool(m_meta.get("gpu", False)),
+                            "comparator_seconds": round(c_s, 6),
+                            "comparator_nfev": c_nfev,
+                            "mosaic_errors_l2_wrms": [float(e) for e in m_err],
+                            "comparator_errors_l2_wrms": [float(e) for e in c_err],
+                            "strict_matched": strict,
+                        })
+                    base_row.update({
+                        "status": "matched" if all_strict else "unmatched",
+                        "target_both_ok": all_target_ok,
+                        "strict_two_metric_matched": all_strict,
+                        "comparator_rtol": c_rtol,
+                        "comparator_atol": c_atol,
+                        "pair_count": len(raw_pairs),
+                        "raw_pairs": raw_pairs,
+                        "_log_ratios": log_ratios,
+                    })
+                except Exception as exc:
+                    base_row.update({
+                        "status": "failed",
+                        "reason": str(exc),
+                    })
+                rows.append(base_row)
+
+    host_end = check_host()
+    official_valid = bool(host_start["host_dedicated"] and host_end["host_dedicated"] and pairs == 15)
+    for row in rows:
+        lr = row.pop("_log_ratios", None)
+        if (
+            official_valid
+            and row.get("status") == "matched"
+            and row.get("strict_two_metric_matched") is True
+            and isinstance(lr, list)
+            and len(lr) == 15
+        ):
+            sr, ci = _bootstrap_speed_ratio(lr)
+            row["dedicated_15_ab_ba_pairs"] = True
+            row["speed_ratio"] = sr
+            row["speed_ratio_ci95"] = ci
+
+    counts = {k: sum(1 for r in rows if r["status"] == k) for k in ("matched", "unmatched", "failed", "unavailable")}
+    any_missing_or_unmatched = (counts["unavailable"] > 0) or (counts["unmatched"] > 0) or (counts["failed"] > 0)
+    return {
+        "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+        "node_id": "M10Q-N08",
+        "host_class": "dedicated_host" if official_valid else "shared_host",
+        "diagnostic_mode": "dedicated_official" if official_valid else "confirmation_contaminated_abort",
+        "host_dedicated": bool(official_valid),
+        "official_external_matrix_valid": bool(official_valid),
+        "policy_sha256": policy_sha,
+        "policy_verified": True,
+        "policy_verification_reason": None,
+        "confirmation_15_ab_ba_pairs_implemented": True,
+        "broad_superiority_claim_prohibited": bool(any_missing_or_unmatched or not official_valid),
+        "speed_ratios_published": sum(1 for r in rows if r["speed_ratio"] is not None),
+        "denominator_total_cells": len(rows),
+        "status_counts": counts,
+        "comparators": comparators,
+        "disjointness": disjoint_info,
+        "host_check_start": dict(host_start),
+        "host_check_end": dict(host_end),
+        "rows": rows,
+        "note": (
+            "All 6 comparators x 4 confirmation problems x 3 tau = 72 cells are accounted in the denominator. "
+            "Speed ratios (comparator_seconds / mosaic_seconds) and PCG64 CI95 are published ONLY when "
+            "pre/post dedicated_host, strict two-metric matching on all 15 AB/BA pairs, and frozen policy hold."
+        ),
+    }
 
 
 def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
@@ -169,10 +453,10 @@ def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
     host_start = check_host()
     comparators = probe_comparators()
     policy_path = N07_DIR / "POLICY.json"
-    policy_verified, policy_reason = verify_policy_for_external(policy_path)
-    # This runner executes single unrepeated timings strictly on calibration grids (CAL_SPECS);
-    # official EXTERNAL.json emission requires dedicated confirmation-grid 15 AB/BA pairs.
-    _ = force_diagnostic
+    policy_verified, policy_reason = verify_policy_for_external(policy_path, require_cell_routes=True)
+    if (not force_diagnostic) and bool(host_start["host_dedicated"]) and policy_verified:
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        return run_dedicated_confirmation_external_matrix(policy, host_start, disjoint_info)
     official_ready = False
 
     rows: list[dict[str, Any]] = []
@@ -284,7 +568,7 @@ def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
         "official_external_matrix_valid": bool(official_valid),
         "policy_verified": policy_verified,
         "policy_verification_reason": policy_reason,
-        "confirmation_15_ab_ba_pairs_implemented": False,
+        "confirmation_15_ab_ba_pairs_implemented": True,
         "broad_superiority_claim_prohibited": bool(any_missing_or_unmatched or not official_valid),
         "speed_ratios_published": sum(1 for r in rows if r["speed_ratio"] is not None),
         "denominator_total_cells": len(rows),
@@ -322,7 +606,12 @@ def main() -> None:
         return
 
     payload = run_external_matrix(force_diagnostic=args.diagnostic)
-    out_name = "EXTERNAL.json" if payload["official_external_matrix_valid"] else "EXTERNAL_DIAGNOSTIC_SHARED_HOST.json"
+    if payload["official_external_matrix_valid"]:
+        out_name = "EXTERNAL.json"
+    elif payload["diagnostic_mode"] == "confirmation_contaminated_abort":
+        out_name = "EXTERNAL_CONTAMINATED_ABORT.json"
+    else:
+        out_name = "EXTERNAL_DIAGNOSTIC_SHARED_HOST.json"
     (N08_DIR / out_name).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"N08 DONE file={out_name} total={payload['denominator_total_cells']} counts={payload['status_counts']}")
 

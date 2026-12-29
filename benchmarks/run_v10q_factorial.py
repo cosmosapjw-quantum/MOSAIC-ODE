@@ -221,6 +221,30 @@ def maybe_freeze_policy(
         for c in cost["cells"]
         if c.get("admission", {}).get("cell_admissible") is True
     ]
+    cell_routes: dict[str, dict[str, Any]] = {}
+    for c in cost["cells"]:
+        if all(k in c for k in ("cal_case", "tau", "route", "rtol", "atol")):
+            adm = c.get("admission", {})
+            ser_ok = adm.get("empirical_serial_admissible") is True and adm.get("holdout_pi95_serial_admissible") is True
+            ovl_ok = adm.get("empirical_overlap_admissible") is True and adm.get("holdout_pi95_overlap_admissible") is True
+            if ser_ok:
+                pref = "serial-gpu"
+            elif ovl_ok:
+                pref = "overlap-cowork"
+            elif adm.get("cell_admissible") is True:
+                pref = "serial-gpu" if adm.get("empirical_serial_admissible") is True else "overlap-cowork"
+            else:
+                pref = "cpu-abstain"
+            key = f"{int(c['cal_case'])}:{float(c['tau']):.0e}"
+            cell_routes[key] = {
+                "cal_cell_id": str(c["cell_id"]),
+                "case_id": int(c["cal_case"]),
+                "route": str(c["route"]),
+                "rtol": float(c["rtol"]),
+                "atol": float(c["atol"]),
+                "admissible": bool(adm.get("cell_admissible", False)),
+                "preferred_cold_mode": pref,
+            }
     policy = {
         "schema_version": 1,
         "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
@@ -237,6 +261,8 @@ def maybe_freeze_policy(
         "bootstrap_seed": BOOTSTRAP_SEED,
         "bootstrap_draws": BOOTSTRAP_DRAWS,
     }
+    if cell_routes:
+        policy["cell_routes"] = cell_routes
     policy["policy_sha256"] = canonical_policy_sha256(policy)
     out_path = out_dir / "POLICY.json"
     out_path.write_text(json.dumps(policy, indent=2, sort_keys=True) + "\n", encoding="utf-8")

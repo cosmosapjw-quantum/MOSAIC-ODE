@@ -2503,9 +2503,22 @@ MosaicSolveResult solve_ivp_mosaic(
                 }
                 if (inject_stale && !stale_fault_injected_once && !flag_w && !flag_h) {
                     stale_fault_injected_once = true;
-                    result.module_stats.aux_proposals_rejected += 1u;
-                    result.module_stats.adapter_rollbacks += 1u;
-                    result.counters.fallbacks += 1u;
+                    std::vector<double> y_stale_cand(y_start.begin(), y_start.end());
+                    for (std::size_t i = 0; i < dim; ++i) y_stale_cand[i] += 10.0;
+                    const auto tv0 = SteadyClock::now();
+                    const double stale_res = eval_bdf_wrms(
+                        std::min(t_end, t + h), y_stale_cand.data(), gamma_s, psi.data());
+                    result.component_ns.residual_verify_ns += elapsed_ns(tv0);
+                    result.module_stats.residual_verifications += 1u;
+                    result.module_stats.bdf1_candidates_verified += 1u;
+                    if (std::isfinite(stale_res) && stale_res < r_start_wrms) {
+                        std::memcpy(y_start.data(), y_stale_cand.data(), dim * sizeof(double));
+                        r_start_wrms = stale_res;
+                    } else {
+                        result.module_stats.aux_proposals_rejected += 1u;
+                        result.module_stats.adapter_rollbacks += 1u;
+                        result.counters.fallbacks += 1u;
+                    }
                 }
                 if (!used_gpu_jfnk) {
                     step_st = cpu_jfnk_bdf_solve(

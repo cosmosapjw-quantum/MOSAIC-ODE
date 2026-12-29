@@ -113,3 +113,70 @@ def test_n07_maybe_freeze_policy_gates(tmp_path: Path) -> None:
     assert pol["admissible_cells"] == ["cal-3:1e-04"]
     assert pol["abstaining_cells"] == ["cal-0:1e-04"]
     assert len(pol["policy_sha256"]) == 64
+
+    # Enriched policy with cell_routes derived strictly from calibration COST.json
+    enriched_cost = tmp_path / "COST_ENRICHED.json"
+    enriched_cost.write_text(
+        json.dumps({
+            "official_cost_calibration_valid": True,
+            "host_dedicated": True,
+            "cost_envelope_margin": 0.8,
+            "admissible_cell_count": 1,
+            "cells": [
+                {
+                    "cell_id": "cal-3:1e-04",
+                    "cal_case": 3,
+                    "tau": 1e-4,
+                    "route": "DOPRI5_DENSE",
+                    "rtol": 1e-5,
+                    "atol": 1e-7,
+                    "admission": {
+                        "cell_admissible": True,
+                        "empirical_serial_admissible": True,
+                        "holdout_pi95_serial_admissible": True,
+                    },
+                },
+                {
+                    "cell_id": "cal-0:1e-04",
+                    "cal_case": 0,
+                    "tau": 1e-4,
+                    "route": "RODAS5P_BANDED",
+                    "rtol": 1e-4,
+                    "atol": 1e-6,
+                    "admission": {"cell_admissible": False},
+                },
+            ],
+        }),
+        encoding="utf-8",
+    )
+    out_enr = maybe_freeze_policy(tmp_path, cost_path=enriched_cost, factorial_summary=fac_ok, host_dedicated=True)
+    assert out_enr is not None and out_enr.is_file()
+    pol_enr = json.loads(out_enr.read_text(encoding="utf-8"))
+    assert pol_enr["cell_routes"]["3:1e-04"]["preferred_cold_mode"] == "serial-gpu"
+    assert pol_enr["cell_routes"]["0:1e-04"]["preferred_cold_mode"] == "cpu-abstain"
+
+
+def test_n07_stale_cache_without_w_or_h_verifies_and_rejects_candidate() -> None:
+    if not DRIVER.exists():
+        pytest.skip(f"{DRIVER} not built")
+    cmd = [
+        str(DRIVER),
+        "--flags", "B",
+        "--cal-case", "0",
+        "--tau", "1e-4",
+        "--rtol", "1e-6",
+        "--atol", "1e-8",
+        "--coupling", "closed-loop",
+        "--inject-fault", "stale_cache",
+        "--ic-builtin",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+    meta = json.loads(proc.stderr.decode("utf-8"))
+    ms = meta["module_stats"]
+    assert meta["success"] is True and meta["outputs"] == 101
+    assert ms["residual_verifications"] >= 1
+    assert ms["bdf1_candidates_verified"] >= 1
+    assert ms["aux_proposals_rejected"] >= 1
+    assert ms["adapter_rollbacks"] >= 1
+    assert meta["counters"]["fallbacks"] >= 1
