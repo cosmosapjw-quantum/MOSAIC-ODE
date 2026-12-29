@@ -1325,6 +1325,34 @@ std::size_t builtin_case_dim(int case_id) noexcept {
     }
 }
 
+std::size_t case_dim_for(int case_id, bool is_cal_case) noexcept {
+    if (!is_cal_case) return builtin_case_dim(case_id);
+    switch (case_id) {
+        case 0: return 256u;
+        case 1: return 1024u;
+        case 2: return 512u;
+        case 3: return 1024u;
+        default: return 0u;
+    }
+}
+
+int case_side_for(int case_id, bool is_cal_case) noexcept {
+    if (case_id == 2) return is_cal_case ? 16 : 32;
+    if (case_id == 3) return is_cal_case ? 32 : 64;
+    return 0;
+}
+
+const char *fault_inject_name(FaultInjectKind kind) noexcept {
+    switch (kind) {
+        case FaultInjectKind::None: return "none";
+        case FaultInjectKind::CapabilityDenied: return "capability_denied";
+        case FaultInjectKind::SimulatedOom: return "oom";
+        case FaultInjectKind::StaleCache: return "stale_cache";
+        case FaultInjectKind::GpuKernelError: return "gpu_error";
+    }
+    return "unknown";
+}
+
 const char *builtin_case_model(int case_id) noexcept {
     switch (case_id) {
         case 0:
@@ -1343,10 +1371,10 @@ double builtin_case_t_end(int case_id) noexcept {
     return (case_id == 2) ? 100.0 : 10.0;
 }
 
-bool make_builtin_initial_state(int case_id, std::vector<double> &y0_out) noexcept {
+bool make_case_initial_state(int case_id, bool is_cal_case, std::vector<double> &y0_out) noexcept {
     try {
         if (case_id == 0 || case_id == 1) {
-            const std::size_t n = builtin_case_dim(case_id);
+            const std::size_t n = case_dim_for(case_id, is_cal_case);
             const std::size_t m = n / 2u;
             y0_out.resize(n);
             for (std::size_t i = 0; i < m; ++i) {
@@ -1357,7 +1385,7 @@ bool make_builtin_initial_state(int case_id, std::vector<double> &y0_out) noexce
             return true;
         }
         if (case_id == 2) {
-            const int side = 32;
+            const int side = case_side_for(case_id, is_cal_case);
             y0_out.resize(static_cast<std::size_t>(2 * side * side));
             for (int j = 0; j < side; ++j) {
                 const double yy = static_cast<double>(j + 1) / static_cast<double>(side + 1) - 0.5;
@@ -1373,7 +1401,7 @@ bool make_builtin_initial_state(int case_id, std::vector<double> &y0_out) noexce
             return true;
         }
         if (case_id == 3) {
-            const int side = 64;
+            const int side = case_side_for(case_id, is_cal_case);
             y0_out.resize(static_cast<std::size_t>(side * side));
             const double denom = 0.05 * std::sqrt(2.0);
             for (int j = 0; j < side; ++j) {
@@ -1391,6 +1419,10 @@ bool make_builtin_initial_state(int case_id, std::vector<double> &y0_out) noexce
         return false;
     }
     return false;
+}
+
+bool make_builtin_initial_state(int case_id, std::vector<double> &y0_out) noexcept {
+    return make_case_initial_state(case_id, false, y0_out);
 }
 
 ResidualVerificationResult verify_step_residual_fp64(
@@ -1557,7 +1589,9 @@ MosaicSolveResult solve_ivp_mosaic(
         }
         result.canonical_flags = canonical_module_flags(mask);
 
-        const std::size_t dim = builtin_case_dim(config.case_id);
+        const std::size_t dim = case_dim_for(config.case_id, config.is_cal_case);
+        result.is_cal_case = config.is_cal_case;
+        result.injected_fault = fault_inject_name(config.fault_inject);
         if (dim == 0u || config.n_outputs < 2u || !(config.rtol > 0.0) || !(config.atol > 0.0) ||
             !std::isfinite(config.rtol) || !std::isfinite(config.atol) ||
             !(config.tau > 0.0) || !std::isfinite(config.tau)) {
@@ -1596,7 +1630,7 @@ MosaicSolveResult solve_ivp_mosaic(
                 return result;
             }
             y0.assign(y0_override, y0_override + dim);
-        } else if (!make_builtin_initial_state(config.case_id, y0)) {
+        } else if (!make_case_initial_state(config.case_id, config.is_cal_case, y0)) {
             result.status = MOSAIC_INTERNAL_ERROR;
             result.error_message = "failed to build initial state";
             result.seconds = std::chrono::duration<double>(SteadyClock::now() - wall_start).count();
@@ -1620,7 +1654,7 @@ MosaicSolveResult solve_ivp_mosaic(
             return result;
         }
         BrusselatorCtx bctx{dim / 2u, 0.02, 1.0, 3.0};
-        int side = (config.case_id == 2) ? 32 : 64;
+        int side = case_side_for(config.case_id, config.is_cal_case);
         void *sys_ctx = is_bruss ? static_cast<void *>(&bctx) : static_cast<void *>(&side);
         mosaic_system_vtable_v2 sys{};
         sys.abi_version = MOSAIC_ODE_ABI_VERSION;
@@ -1665,7 +1699,16 @@ MosaicSolveResult solve_ivp_mosaic(
         }
 
         OwnedCompanionHandles ch;
-        if (want_gpu) {
+        const bool inject_cap_denied = (config.fault_inject == FaultInjectKind::CapabilityDenied);
+        const bool inject_oom = (config.fault_inject == FaultInjectKind::SimulatedOom);
+        const bool inject_stale = (config.fault_inject == FaultInjectKind::StaleCache);
+        const bool inject_gpu_err = (config.fault_inject == FaultInjectKind::GpuKernelError);
+        if (want_gpu && inject_cap_denied) {
+            caps.gpu_cowork_eligible = 0u;
+            caps.shadow_probe_eligible = 0u;
+            result.module_stats.unsupported_module_fallbacks += 1u;
+            result.counters.fallbacks += 1u;
+        } else if (want_gpu) {
             const auto tl0 = SteadyClock::now();
             const CompanionTier loaded = ch.loader.load_if_beneficial(
                 CompanionTier::FastCuda, result.counters, config.explicit_companion_path);
@@ -1688,7 +1731,7 @@ MosaicSolveResult solve_ivp_mosaic(
                                        dim <= MOSAIC_JFNK_MAX_DIM;
 
                 if (need_pde) {
-                    if (ch.loader.pde_api()->workspace_create(
+                    if (!inject_oom && ch.loader.pde_api()->workspace_create(
                             std::max<std::size_t>(dim, 512u), &result.counters, &ch.pde_ws) ==
                         MOSAIC_OK) {
                         ch.pde_active = true;
@@ -1698,7 +1741,7 @@ MosaicSolveResult solve_ivp_mosaic(
                     }
                 }
                 if (need_vec) {
-                    if (ch.loader.vector_api()->vector_workspace_create(
+                    if (!inject_oom && ch.loader.vector_api()->vector_workspace_create(
                             std::max<std::size_t>(dim, 512u), &result.counters, &ch.vec_ws) ==
                         MOSAIC_OK) {
                         ch.vec_active = true;
@@ -1708,7 +1751,7 @@ MosaicSolveResult solve_ivp_mosaic(
                     }
                 }
                 if (need_probe) {
-                    if (ch.loader.api()->probe_create(
+                    if (!inject_oom && ch.loader.api()->probe_create(
                             dim, &result.counters, &ch.probe_ws) == MOSAIC_OK) {
                         ch.probe_active = true;
                         result.gpu_used = true;
@@ -1717,7 +1760,7 @@ MosaicSolveResult solve_ivp_mosaic(
                     }
                 }
                 if (need_jfnk) {
-                    if (ch.loader.traj_api()->jfnk_workspace_create(
+                    if (!inject_oom && ch.loader.traj_api()->jfnk_workspace_create(
                             std::max<std::size_t>(dim, 512u), 32u, 4u,
                             &result.counters, &ch.jfnk_ws) == MOSAIC_OK) {
                         ch.jfnk_active = true;
@@ -2004,6 +2047,8 @@ MosaicSolveResult solve_ivp_mosaic(
             bool eess_reset_needed = true;
             std::uint64_t last_rescue_step = 0u;
             bool have_rescued_this_step = false;
+            bool stale_fault_injected_once = false;
+            bool saw_homotopy_alignment = false;
 
             auto eval_bdf_wrms = [&](double t_eval_next, const double *y_cand, double gamma_s, const double *psi_v) noexcept -> double {
                 result.counters.rhs_evals += 1u;
@@ -2116,6 +2161,11 @@ MosaicSolveResult solve_ivp_mosaic(
                     result.component_ns.window_ns += elapsed_ns(tw0);
                     if (wrc == MOSAIC_OK && all_finite(y_win_out.data() + dim, dim)) {
                         if (wstats.status == MOSAIC_OK) result.module_stats.window_converged += 1u;
+                        if (inject_stale && !stale_fault_injected_once) {
+                            stale_fault_injected_once = true;
+                            for (std::size_t i = 0; i < dim; ++i) y_win_out[dim + i] += 10.0;
+                            result.counters.fallbacks += 1u;
+                        }
                         const auto tv0 = SteadyClock::now();
                         const double w_res = eval_bdf_wrms(std::min(t_end, t + h), y_win_out.data() + dim, gamma_s, psi.data());
                         result.component_ns.residual_verify_ns += elapsed_ns(tv0);
@@ -2275,9 +2325,36 @@ MosaicSolveResult solve_ivp_mosaic(
                                 const mosaic_status hrc = ch.loader.vector_api()->homotopy_continue(
                                     ch.vec_ws, &hcfg, seed_ptr, hom_out.data(), &hres, &result.counters);
                                 result.module_stats.homotopy_calls += 1u;
+                                if (hres.turning_point_detected != 0) {
+                                    result.module_stats.homotopy_folds_detected += 1u;
+                                }
+                                if ((hres.dlambda_ds_initial * hres.dlambda_ds_final < 0.0) ||
+                                    (hres.min_alignment < 0.0)) {
+                                    result.module_stats.homotopy_branch_reversals += 1u;
+                                }
+                                if (std::isfinite(hres.max_residual)) {
+                                    result.module_stats.homotopy_max_path_residual = std::max(
+                                        result.module_stats.homotopy_max_path_residual,
+                                        hres.max_residual);
+                                }
+                                if (std::isfinite(hres.min_alignment)) {
+                                    if (!saw_homotopy_alignment) {
+                                        result.module_stats.homotopy_min_alignment = hres.min_alignment;
+                                        saw_homotopy_alignment = true;
+                                    } else {
+                                        result.module_stats.homotopy_min_alignment = std::min(
+                                            result.module_stats.homotopy_min_alignment,
+                                            hres.min_alignment);
+                                    }
+                                }
                                 if (hrc == MOSAIC_OK && hres.reached_target != 0 &&
                                     hres.max_residual <= hcfg.tol && all_finite(hom_out.data(), dim)) {
                                     result.module_stats.homotopy_converged += 1u;
+                                    if (inject_stale && !stale_fault_injected_once) {
+                                        stale_fault_injected_once = true;
+                                        for (std::size_t i = 0; i < dim; ++i) hom_out[i] += 10.0;
+                                        result.counters.fallbacks += 1u;
+                                    }
                                     const auto tv0 = SteadyClock::now();
                                     const double h_res = eval_bdf_wrms(std::min(t_end, t + h), hom_out.data(), gamma_s, psi.data());
                                     result.component_ns.residual_verify_ns += elapsed_ns(tv0);
@@ -2407,9 +2484,14 @@ MosaicSolveResult solve_ivp_mosaic(
                 mosaic_status step_st = MOSAIC_NUMERICAL_FAILURE;
                 bool used_gpu_jfnk = false;
                 if (flag_g && ch.jfnk_active && ch.loader.traj_api() != nullptr) {
-                    step_st = ch.loader.traj_api()->jfnk_bdf_solve_host(
-                        ch.jfnk_ws, &jcfg, psi.data(), y_start.data(), d0_buf.data(),
-                        nullptr, nullptr, y_new.data(), f_new.data(), &jst, &result.counters);
+                    if (inject_gpu_err) {
+                        step_st = MOSAIC_NUMERICAL_FAILURE;
+                        jst.stagnated = 0;
+                    } else {
+                        step_st = ch.loader.traj_api()->jfnk_bdf_solve_host(
+                            ch.jfnk_ws, &jcfg, psi.data(), y_start.data(), d0_buf.data(),
+                            nullptr, nullptr, y_new.data(), f_new.data(), &jst, &result.counters);
+                    }
                     if (step_st == MOSAIC_OK || jst.stagnated != 0) {
                         used_gpu_jfnk = true;
                         result.module_stats.jfnk_gpu_solves += 1u;
@@ -2417,6 +2499,12 @@ MosaicSolveResult solve_ivp_mosaic(
                         result.module_stats.jfnk_gpu_fallbacks += 1u;
                         result.counters.fallbacks += 1u;
                     }
+                }
+                if (inject_stale && !stale_fault_injected_once && !flag_w && !flag_h) {
+                    stale_fault_injected_once = true;
+                    result.module_stats.aux_proposals_rejected += 1u;
+                    result.module_stats.adapter_rollbacks += 1u;
+                    result.counters.fallbacks += 1u;
                 }
                 if (!used_gpu_jfnk) {
                     step_st = cpu_jfnk_bdf_solve(

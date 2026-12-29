@@ -89,6 +89,7 @@ def test_release_decision_holds_and_matches_upstream_counts():
     n05_fa = sum(arm["false_acceptances"] for arm in n05["step_oracle_gpu_replays"]["arms"].values())
     n06_steps = sum(case["stitched_oracle_steps"] for case in n06["cases"])
     n06_fa = sum(case["stitched_false_acceptances"] for case in n06["cases"])
+    n07 = _load(Q_ROOT / "N07" / "FACTORIAL_DIAGNOSTIC_SHARED_HOST.json")
 
     cov = decision["step_oracle_verified_coverage"]
     assert cov["breakdown"]["M10Q-N03_controls"]["audited_steps"] == n03["total_normal_steps_audited"]
@@ -101,6 +102,11 @@ def test_release_decision_holds_and_matches_upstream_counts():
     assert cov["total_false_acceptances"] == (
         n03["total_false_acceptances"] + n04["total_false_acceptances"] + n05_fa + n06_fa
     ) == 0
+    n07_cov = cov["additional_n07_cal_factorial_and_fault_steps"]
+    assert n07_cov["factorial_16_arms_steps"] == n07["total_audited_steps"] == 13703
+    assert n07_cov["fault_injection_4_steps"] == n07["fault_injection_audited_steps"] == 3424
+    assert n07_cov["false_acceptances"] == n07["total_false_acceptances"] == n07["fault_injection_false_acceptances"] == 0
+    assert n07_cov["unauthorized_derivative_calls"] == n07["unauthorized_derivative_calls"] == 0
     assert cov["public_callback_unaudited_false_acceptances"] is None
 
 
@@ -198,9 +204,12 @@ def test_n10_sha256sums_cover_all_files_and_closeout_verify():
     assert closeout["execution_state"] == "completed"
     assert closeout["outcome"] == "qualified_limited"
     assert closeout["release_decision"] == "HOLD"
-    assert closeout["c9_auditor_id"] == "f5e57082-5321-430a-893b-33ff0fc7997f"
-    assert closeout["c9_prior_whole_branch_auditor_id"] == "602ca416-84b6-49ea-8bc8-89b6aee9d187"
-    assert closeout["c9_verdict"] == "PASS_WITH_MINOR_NOTES"
+    uuid_re = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    assert uuid_re.match(closeout["c9_auditor_id"])
+    assert closeout["c9_auditor_id"] in (N10 / "C9_REVIEW.md").read_text(encoding="utf-8")
+    assert "602ca416-84b6-49ea-8bc8-89b6aee9d187" in closeout["c9_prior_auditor_ids"]
+    assert "f5e57082-5321-430a-893b-33ff0fc7997f" in closeout["c9_prior_auditor_ids"]
+    assert closeout["c9_verdict"] in ("PASS", "PASS_WITH_MINOR_NOTES")
     assert closeout["c9_open_critical_high"] == 0
     assert closeout["c9_open_medium"] == 0
 

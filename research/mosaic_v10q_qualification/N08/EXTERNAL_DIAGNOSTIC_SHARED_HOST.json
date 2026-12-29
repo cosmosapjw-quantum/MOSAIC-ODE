@@ -1,0 +1,1847 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N08",
+  "host_class": "shared_host",
+  "diagnostic_mode": "shared_cpu_diagnostic",
+  "host_dedicated": false,
+  "official_external_matrix_valid": false,
+  "broad_superiority_claim_prohibited": true,
+  "speed_ratios_published": 0,
+  "denominator_total_cells": 72,
+  "status_counts": {
+    "matched": 2,
+    "unmatched": 22,
+    "failed": 0,
+    "unavailable": 48
+  },
+  "comparators": {
+    "scipy_radau": {
+      "available": true,
+      "version": "1.18.1",
+      "license": "BSD-3-Clause",
+      "linear_algebra": "dense/sparse SuperLU (scipy.sparse.linalg)",
+      "derivative_permission": "finite_diff_with_jac_sparsity",
+      "missing_reason": null
+    },
+    "scipy_dop853": {
+      "available": true,
+      "version": "1.18.1",
+      "license": "BSD-3-Clause",
+      "linear_algebra": "explicit (none)",
+      "derivative_permission": "function_only",
+      "missing_reason": null
+    },
+    "sundials_cvode": {
+      "available": false,
+      "version": null,
+      "license": "BSD-3-Clause",
+      "linear_algebra": "dense/band/SPGMR/SPBCGS/SPTFQMR",
+      "derivative_permission": "provided_or_fd",
+      "missing_reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    "hairer_radau5": {
+      "available": false,
+      "version": null,
+      "license": "BSD-2-Clause / original academic",
+      "linear_algebra": "dense/band LU (Fortran)",
+      "derivative_permission": "provided_or_fd",
+      "missing_reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    "diffsol": {
+      "available": false,
+      "version": null,
+      "license": "MIT",
+      "linear_algebra": "nalgebra/faer/Sundials/CUDA",
+      "derivative_permission": "ad_or_provided",
+      "missing_reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    "vigilode": {
+      "available": false,
+      "version": "local_repo_present_unlinked_not_packaged",
+      "license": "internal_research",
+      "linear_algebra": "polyalgorithmic Rust/CUDA",
+      "derivative_permission": "provided_or_function_only",
+      "missing_reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    }
+  },
+  "disjointness": {
+    "cal_ref_dir": "build-verify/references-v10r-cal",
+    "confirm_ref_dir": "build-verify/references",
+    "cal_ref_sha256": {
+      "cal-0-BDF.npy": "5561bbe6a414c9d7a66b2d76d28bf41b79a525875bb17669c5ee43448046d1d9",
+      "cal-0-Radau.npy": "1e88a9a051317e732766d4b4a295769b72dcf62ba8b447084b1f3cb0e34c32ff",
+      "cal-1-BDF.npy": "5873e6f1a3faf3384bfdf3a273a42e10359bacf38f35eb922f75e15ee89ab8f6",
+      "cal-1-Radau.npy": "fbed7f048fc6733a1a6f154b9def218f7a18aae8254c2c0a8b03f68be78b6226",
+      "cal-2-BDF.npy": "b058655dd038b026cd0db98d74be1007ac1c94600a4b4e8a40992dc7f1f38c00",
+      "cal-2-Radau.npy": "9a8c8ada3cce64dab064a970a1e06e83716694ee0bb78a39f8d7299433d4af61",
+      "cal-3-BDF.npy": "08565b8b3089672680ea04dc87c2f07a4f14405c259125fa5a1032936f5b394d",
+      "cal-3-Radau.npy": "0fae8053777220fdc2616e88f0e7a8e96bae0a24aa177351d4a5150deada9ec2"
+    },
+    "confirm_ref_sha256_disjoint_checked": true,
+    "sha_overlap_count": 0,
+    "v10p_warm_timings_read": false,
+    "bdf2_jfnk_cost_substituted": false
+  },
+  "host_check_start": {
+    "loadavg_1m": 19.9,
+    "loadavg_5m": 18.6,
+    "loadavg_15m": 18.39,
+    "loadavg_raw": "19.90 18.60 18.39 10/5408 1570630",
+    "nproc": 24,
+    "competing_gpu_apps": [
+      "1473290, ./venv/bin/python, 1634 MiB"
+    ],
+    "competing_gpu_app_count": 1,
+    "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 1726 MiB, 6130 MiB, 96 %",
+    "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+    "host_class": "shared_host",
+    "host_dedicated": false
+  },
+  "host_check_end": {
+    "loadavg_1m": 13.78,
+    "loadavg_5m": 16.87,
+    "loadavg_15m": 17.79,
+    "loadavg_raw": "13.78 16.87 17.79 8/5417 1576296",
+    "nproc": 24,
+    "competing_gpu_apps": [
+      "1473290, ./venv/bin/python, 1658 MiB",
+      "1576235, /home/cosmosapjw/MOSAIC-ODE/build-cuda-verify/mosaic_native_factorial_driver, 170 MiB"
+    ],
+    "competing_gpu_app_count": 2,
+    "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 1923 MiB, 5933 MiB, 99 %",
+    "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+    "host_class": "shared_host",
+    "host_dedicated": false
+  },
+  "rows": [
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "matched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": true,
+      "comparator_rtol": 0.0001,
+      "comparator_seconds_single_diag": 0.053749,
+      "mosaic_seconds_single_diag": 0.007701,
+      "comparator_nfev": 389,
+      "comparator_errors_l2_wrms": [
+        5.9944116143326965e-06,
+        1.4408556664270518e-05
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000002e-06,
+      "comparator_seconds_single_diag": 0.479361,
+      "mosaic_seconds_single_diag": 0.007701,
+      "comparator_nfev": 25334,
+      "comparator_errors_l2_wrms": [
+        7.610480367457246e-06,
+        1.6558129233956185e-05
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.619011363119093e-06,
+        1.619265979319866e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-06,
+      "comparator_seconds_single_diag": 0.095629,
+      "mosaic_seconds_single_diag": 0.007532,
+      "comparator_nfev": 1082,
+      "comparator_errors_l2_wrms": [
+        4.1426133883407244e-08,
+        1.0767910089393799e-07
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000002e-08,
+      "comparator_seconds_single_diag": 0.461542,
+      "mosaic_seconds_single_diag": 0.007532,
+      "comparator_nfev": 25370,
+      "comparator_errors_l2_wrms": [
+        7.481266651316742e-08,
+        1.474674987713497e-07
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4192136056450738e-07,
+        2.7270539127632896e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-08,
+      "comparator_seconds_single_diag": 0.209197,
+      "mosaic_seconds_single_diag": 0.019431,
+      "comparator_nfev": 3245,
+      "comparator_errors_l2_wrms": [
+        3.386762509130671e-10,
+        7.146973768706406e-10
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000003e-11,
+      "comparator_seconds_single_diag": 0.515047,
+      "mosaic_seconds_single_diag": 0.019431,
+      "comparator_nfev": 27890,
+      "comparator_errors_l2_wrms": [
+        7.801321162283434e-11,
+        1.9443655856276726e-10
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 0,
+      "model": "brusselator_1d",
+      "dim": 256,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2027390491133737e-09,
+        2.7492224200070436e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.501314592324987e-11,
+        8.9917391393827e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "matched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": true,
+      "comparator_rtol": 0.0001,
+      "comparator_seconds_single_diag": 0.121469,
+      "mosaic_seconds_single_diag": 0.028012,
+      "comparator_nfev": 392,
+      "comparator_errors_l2_wrms": [
+        6.256862741299284e-06,
+        1.6362107513402773e-05
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000002e-06,
+      "comparator_seconds_single_diag": 10.198246,
+      "mosaic_seconds_single_diag": 0.028012,
+      "comparator_nfev": 395510,
+      "comparator_errors_l2_wrms": [
+        7.3392782325137755e-06,
+        1.36547174569483e-05
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        5.61632100473517e-06,
+        1.6196291874812963e-05
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-06,
+      "comparator_seconds_single_diag": 0.239776,
+      "mosaic_seconds_single_diag": 0.029896,
+      "comparator_nfev": 1082,
+      "comparator_errors_l2_wrms": [
+        3.877837998868835e-08,
+        6.311237604024178e-08
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000002e-08,
+      "comparator_seconds_single_diag": 10.014803,
+      "mosaic_seconds_single_diag": 0.029896,
+      "comparator_nfev": 395498,
+      "comparator_errors_l2_wrms": [
+        7.393485059043799e-08,
+        1.4077013778840535e-07
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        1.4169860034473223e-07,
+        2.720263312904936e-07
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-08,
+      "comparator_seconds_single_diag": 0.434841,
+      "mosaic_seconds_single_diag": 0.085533,
+      "comparator_nfev": 3242,
+      "comparator_errors_l2_wrms": [
+        3.480674290726218e-10,
+        8.597901161237113e-10
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000002e-10,
+      "comparator_seconds_single_diag": 9.722903,
+      "mosaic_seconds_single_diag": 0.085533,
+      "comparator_nfev": 395546,
+      "comparator_errors_l2_wrms": [
+        7.729641552657243e-10,
+        1.6078117305935936e-09
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 1,
+      "model": "brusselator_1d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "RODAS5P_BANDED",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        1.2024524678020396e-09,
+        2.74803468812384e-09
+      ],
+      "disagreement_l2_wrms": [
+        4.4837936483819596e-11,
+        8.96513801953233e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        3.530349922179569e-05,
+        4.26493343228154e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 0.0001,
+      "comparator_seconds_single_diag": 0.058339,
+      "mosaic_seconds_single_diag": 0.001163,
+      "comparator_nfev": 135,
+      "comparator_errors_l2_wrms": [
+        2.46890608463705e-06,
+        5.216162029794759e-06
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        3.530349922179569e-05,
+        4.26493343228154e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 0.0001,
+      "comparator_seconds_single_diag": 0.003092,
+      "mosaic_seconds_single_diag": 0.001163,
+      "comparator_nfev": 104,
+      "comparator_errors_l2_wrms": [
+        9.20743930785658e-06,
+        2.2624247979614313e-05
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        3.530349922179569e-05,
+        4.26493343228154e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        3.530349922179569e-05,
+        4.26493343228154e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        3.530349922179569e-05,
+        4.26493343228154e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 0.0001,
+      "mosaic_errors_l2_wrms": [
+        3.530349922179569e-05,
+        4.26493343228154e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        3.737048692766128e-07,
+        4.316239851222701e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-06,
+      "comparator_seconds_single_diag": 0.103803,
+      "mosaic_seconds_single_diag": 0.001462,
+      "comparator_nfev": 357,
+      "comparator_errors_l2_wrms": [
+        1.598127182323888e-08,
+        4.4388253518264935e-08
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        3.737048692766128e-07,
+        4.316239851222701e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-06,
+      "comparator_seconds_single_diag": 0.004098,
+      "mosaic_seconds_single_diag": 0.001462,
+      "comparator_nfev": 149,
+      "comparator_errors_l2_wrms": [
+        1.2927307265745707e-07,
+        5.290753067765026e-07
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        3.737048692766128e-07,
+        4.316239851222701e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        3.737048692766128e-07,
+        4.316239851222701e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        3.737048692766128e-07,
+        4.316239851222701e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        3.737048692766128e-07,
+        4.316239851222701e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-08,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        6.328193633966843e-10,
+        1.1222663362527758e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-08,
+      "comparator_seconds_single_diag": 0.149302,
+      "mosaic_seconds_single_diag": 0.00246,
+      "comparator_nfev": 1024,
+      "comparator_errors_l2_wrms": [
+        1.8000025362810063e-10,
+        4.3265644965700055e-10
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-08,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        6.328193633966843e-10,
+        1.1222663362527758e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-08,
+      "comparator_seconds_single_diag": 0.006577,
+      "mosaic_seconds_single_diag": 0.00246,
+      "comparator_nfev": 233,
+      "comparator_errors_l2_wrms": [
+        8.836750584205964e-10,
+        2.464756913575625e-09
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-08,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        6.328193633966843e-10,
+        1.1222663362527758e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-08,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        6.328193633966843e-10,
+        1.1222663362527758e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-08,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        6.328193633966843e-10,
+        1.1222663362527758e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 2,
+      "model": "gray_scott_2d",
+      "dim": 512,
+      "tau": 1e-08,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-09,
+      "mosaic_errors_l2_wrms": [
+        6.328193633966843e-10,
+        1.1222663362527758e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.190172048170245e-11,
+        2.7984048005228115e-11
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-05,
+      "mosaic_errors_l2_wrms": [
+        6.9985569051738155e-06,
+        1.7223687149494736e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 0.0001,
+      "comparator_seconds_single_diag": 0.099512,
+      "mosaic_seconds_single_diag": 0.00312,
+      "comparator_nfev": 90,
+      "comparator_errors_l2_wrms": [
+        2.4258433823110917e-06,
+        5.407362343970896e-06
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-05,
+      "mosaic_errors_l2_wrms": [
+        6.9985569051738155e-06,
+        1.7223687149494736e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1.0000000000000002e-06,
+      "comparator_seconds_single_diag": 0.008658,
+      "mosaic_seconds_single_diag": 0.00312,
+      "comparator_nfev": 221,
+      "comparator_errors_l2_wrms": [
+        9.340848519676621e-06,
+        3.632254913742816e-05
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-05,
+      "mosaic_errors_l2_wrms": [
+        6.9985569051738155e-06,
+        1.7223687149494736e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-05,
+      "mosaic_errors_l2_wrms": [
+        6.9985569051738155e-06,
+        1.7223687149494736e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-05,
+      "mosaic_errors_l2_wrms": [
+        6.9985569051738155e-06,
+        1.7223687149494736e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 0.0001,
+      "mosaic_route": "TSIT5_DENSE",
+      "mosaic_rtol": 1e-05,
+      "mosaic_errors_l2_wrms": [
+        6.9985569051738155e-06,
+        1.7223687149494736e-05
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        9.555625809968384e-08,
+        2.2884810764371413e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-06,
+      "comparator_seconds_single_diag": 0.207178,
+      "mosaic_seconds_single_diag": 0.003181,
+      "comparator_nfev": 221,
+      "comparator_errors_l2_wrms": [
+        2.2643877452871447e-08,
+        5.609637579073516e-08
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        9.555625809968384e-08,
+        2.2884810764371413e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-07,
+      "comparator_seconds_single_diag": 0.010306,
+      "mosaic_seconds_single_diag": 0.003181,
+      "comparator_nfev": 263,
+      "comparator_errors_l2_wrms": [
+        1.834340577787772e-07,
+        9.556578038639627e-07
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        9.555625809968384e-08,
+        2.2884810764371413e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        9.555625809968384e-08,
+        2.2884810764371413e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        9.555625809968384e-08,
+        2.2884810764371413e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-06,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-06,
+      "mosaic_errors_l2_wrms": [
+        9.555625809968384e-08,
+        2.2884810764371413e-07
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    },
+    {
+      "comparator": "scipy_radau",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-08,
+      "mosaic_errors_l2_wrms": [
+        6.447379960951294e-10,
+        1.3725842579953003e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-08,
+      "comparator_seconds_single_diag": 0.326901,
+      "mosaic_seconds_single_diag": 0.005654,
+      "comparator_nfev": 629,
+      "comparator_errors_l2_wrms": [
+        2.1339373494790377e-10,
+        4.377432730129134e-10
+      ]
+    },
+    {
+      "comparator": "scipy_dop853",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-08,
+      "mosaic_errors_l2_wrms": [
+        6.447379960951294e-10,
+        1.3725842579953003e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unmatched",
+      "target_both_ok": true,
+      "strict_two_metric_matched": false,
+      "comparator_rtol": 1e-09,
+      "comparator_seconds_single_diag": 0.017237,
+      "mosaic_seconds_single_diag": 0.005654,
+      "comparator_nfev": 488,
+      "comparator_errors_l2_wrms": [
+        5.086789440445071e-10,
+        2.3734409855053087e-09
+      ]
+    },
+    {
+      "comparator": "sundials_cvode",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-08,
+      "mosaic_errors_l2_wrms": [
+        6.447379960951294e-10,
+        1.3725842579953003e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_sundials_config_or_python_bindings"
+    },
+    {
+      "comparator": "hairer_radau5",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-08,
+      "mosaic_errors_l2_wrms": [
+        6.447379960951294e-10,
+        1.3725842579953003e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_radau5_or_assimulo_package"
+    },
+    {
+      "comparator": "diffsol",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-08,
+      "mosaic_errors_l2_wrms": [
+        6.447379960951294e-10,
+        1.3725842579953003e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "not_installed_no_diffsol_package_or_crate_built"
+    },
+    {
+      "comparator": "vigilode",
+      "cal_case": 3,
+      "model": "allen_cahn_2d",
+      "dim": 1024,
+      "tau": 1e-08,
+      "mosaic_route": "DOPRI5_DENSE",
+      "mosaic_rtol": 1e-08,
+      "mosaic_errors_l2_wrms": [
+        6.447379960951294e-10,
+        1.3725842579953003e-09
+      ],
+      "disagreement_l2_wrms": [
+        2.5600817373991182e-12,
+        3.573743409909933e-12
+      ],
+      "dedicated_15_ab_ba_pairs": false,
+      "speed_ratio": null,
+      "status": "unavailable",
+      "reason": "local_source_repo_at_/home/cosmosapjw/vigilode_not_built_or_exposed_as_python_wheel_for_v10q"
+    }
+  ],
+  "note": "All 6 comparators x 4 disjoint calibration problems x 3 tau = 72 cells are accounted in the denominator. Speed ratios remain null whenever strict two-metric matching AND dedicated-host 15 AB/BA pairs are absent."
+}

@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from benchmarks.calibrate_v10q_cost import evaluate_cost_envelope_models
+
 ROOT = Path(__file__).resolve().parents[1]
 N06_DIR = ROOT / "research/mosaic_v10q_qualification/N06"
 COHORT_BIN = ROOT / "build-verify/mosaic_cohort_cowork_v10p"
@@ -65,10 +67,73 @@ def test_n06_l5_mutually_exclusive_cli_rejection() -> None:
         ["--phase", "warm-pairs", "--cal-case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8"],
         ["--arm", "A", "--phase", "cold", "--cal-case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8", "--cold-mode", "serial-gpu"],
         ["--high-dim-pcr", "--case", "0"],
+        # LOW-D: test delay / fault flags restricted to --arm B --phase cold --cold-mode overlap-cowork and non-negative
+        ["--arm", "B", "--phase", "cold", "--cal-case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8", "--cold-mode", "serial-gpu", "--test-init-delay-us", "10"],
+        ["--arm", "A", "--phase", "cold", "--cal-case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8", "--test-cpu-step-delay-us", "10"],
+        ["--arm", "B", "--phase", "warm", "--cal-case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8", "--test-inject-gpu-suffix-fail"],
+        ["--arm", "B", "--phase", "cold", "--cal-case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8", "--cold-mode", "overlap-cowork", "--test-init-delay-us", "-1"],
+        ["--high-dim-pcr", "--test-init-delay-us", "10"],
+        ["--phase", "warm-pairs", "--case", "0", "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8", "--test-inject-gpu-suffix-fail"],
     ]
     for args in invalid_invocations:
         proc = subprocess.run([str(COHORT_BIN), *args], capture_output=True, text=True, check=False)
         assert proc.returncode == 2, f"expected exit 2 for {args}, got {proc.returncode}: {proc.stderr}"
+
+
+def test_n06_loco_pi95_admission_and_bottleneck_attribution() -> None:
+    def _mk_cell(cid: str, fam: str, dim: int, steps: int, cpu_ms: float, init_ms: float, gpu_ms: float, td_ms: float, ovl_ms: float) -> dict:
+        cpu_runs = [{"total_ms": cpu_ms + d, "accepted_steps": steps} for d in (-0.2, 0.0, 0.2)]
+        ser_runs = [
+            {
+                "total_ms": init_ms + gpu_ms + td_ms + d,
+                "init_ms": init_ms + 0.3 * d,
+                "gpu_suffix_ms": gpu_ms + 0.5 * d,
+                "teardown_ms": td_ms + 0.2 * d,
+            }
+            for d in (-0.1, 0.0, 0.1)
+        ]
+        ovl_runs = [{"total_ms": ovl_ms + d} for d in (-0.1, 0.0, 0.1)]
+        return {
+            "cell_id": cid,
+            "dim": dim,
+            "kernel_family": fam,
+            "cpu_abstain": {"runs": cpu_runs},
+            "serial_gpu": {"runs": ser_runs, "median_total_ms": init_ms + gpu_ms + td_ms},
+            "overlap_cowork": {"runs": ovl_runs, "median_total_ms": ovl_ms},
+            "bounds_ms": {
+                "C_lo_ms": min(r["total_ms"] for r in cpu_runs),
+                "C_median_ms": cpu_ms,
+                "C_hi_ms": max(r["total_ms"] for r in cpu_runs),
+                "I_hi_ms": max(r["init_ms"] for r in ser_runs),
+                "G_hi_ms": max(r["gpu_suffix_ms"] for r in ser_runs),
+                "D_hi_ms": max(r["teardown_ms"] for r in ser_runs),
+                "serial_component_sum_hi_ms": (
+                    max(r["init_ms"] for r in ser_runs)
+                    + max(r["gpu_suffix_ms"] for r in ser_runs)
+                    + max(r["teardown_ms"] for r in ser_runs)
+                ),
+                "serial_total_hi_ms": max(r["total_ms"] for r in ser_runs),
+                "overlap_total_hi_ms": max(r["total_ms"] for r in ovl_runs),
+            },
+        }
+
+    # Case 1: fast-init regime where serial GPU clears 0.8 * C_lo both empirically and via LOCO PI95.
+    fast_cells = [
+        _mk_cell(f"fast-{i}", "pcr_rodas5p_1d", 256, 100 * (i + 1), 100.0 + 40.0 * i, 1.0, 10.0 + 4.0 * i, 0.5, 11.5 + 4.0 * i)
+        for i in range(6)
+    ]
+    res_fast = evaluate_cost_envelope_models(fast_cells, margin=0.8)
+    assert res_fast["admissible_cell_count"] == 6
+    assert res_fast["loco_summary_primary_3mode"]["obs_coverage_rate"] >= 0.8
+
+    # Case 2: cold CUDA primary-context regime (~160 ms init vs 5-50 ms CPU) abstains everywhere.
+    cold_cells = [
+        _mk_cell(f"cold-{i}", "pcr_rodas5p_1d", 256, 100 * (i + 1), 5.0 + 8.0 * i, 160.0, 2.0 + 0.5 * i, 1.0, 162.0)
+        for i in range(6)
+    ]
+    res_cold = evaluate_cost_envelope_models(cold_cells, margin=0.8)
+    assert res_cold["admissible_cell_count"] == 0
+    assert res_cold["dominant_barrier_counts"] == {"initialization_primary_context": 6}
 
 
 def test_n06_disjoint_refs_and_honest_host_gate() -> None:
@@ -78,6 +143,7 @@ def test_n06_disjoint_refs_and_honest_host_gate() -> None:
         assert hc["host_class"] == "shared_host"
         dg = json.loads((N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").read_text(encoding="utf-8"))
         assert dg["host_dedicated"] is False
+        assert dg["diagnostic_mode"] == "shared_cpu_diagnostic"
         assert dg["official_cost_calibration_valid"] is False
         assert dg["routing_policy_frozen"] is False
         assert "host_check_end" in dg and "host_check_end" not in dg["host_check_start"]
@@ -85,11 +151,14 @@ def test_n06_disjoint_refs_and_honest_host_gate() -> None:
         assert dg["disjointness"]["v10p_warm_timings_read"] is False
         assert dg["disjointness"]["bdf2_jfnk_cost_substituted"] is False
         assert len(dg["cells"]) == 12
+        assert dg["accuracy_verified_run_count"] == 108
+        assert set(dg["cost_model_summary"]["family_models"]) == {"pcr_rodas5p_1d", "erk2d_dense_halo"}
         assert not (N06_DIR / "COST.json").exists()
         assert not (N06_DIR / "POLICY.json").exists()
     else:
         cost = json.loads((N06_DIR / "COST.json").read_text(encoding="utf-8"))
         assert cost["disjointness"]["sha_overlap_count"] == 0
+        assert cost["accuracy_verified_run_count"] == 108
 
 
 def test_n06_cold_init_profile_schema_and_primary_context_dominance() -> None:

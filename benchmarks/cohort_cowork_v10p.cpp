@@ -235,37 +235,8 @@ void make_allen_cahn_ic(int side, std::vector<double> &y0) {
     }
 }
 
-std::size_t case_dim_for(int case_id, bool is_cal) noexcept {
-    if (!is_cal) return builtin_case_dim(case_id);
-    switch (case_id) {
-        case 0: return 256u;   // Brusselator 1D cal
-        case 1: return 1024u;  // Brusselator 1D cal
-        case 2: return 512u;   // Gray-Scott 16x16x2 cal
-        case 3: return 1024u;  // Allen-Cahn 32x32 cal
-        default: return 0u;
-    }
-}
-
 int erk_side_for(int case_id, bool is_cal) noexcept {
-    if (!is_cal) return (case_id == 2) ? 32 : 64;
-    return (case_id == 2) ? 16 : 32;
-}
-
-bool make_case_initial_state(int case_id, bool is_cal, std::vector<double> &y0) {
-    if (!is_cal) return make_builtin_initial_state(case_id, y0);
-    if (case_id < 2) {
-        make_brusselator_ic(case_dim_for(case_id, true), y0);
-        return true;
-    }
-    if (case_id == 2) {
-        make_gray_scott_ic(16, y0);
-        return true;
-    }
-    if (case_id == 3) {
-        make_allen_cahn_ic(32, y0);
-        return true;
-    }
-    return false;
+    return mosaic_ode::case_side_for(case_id, is_cal);
 }
 
 void build_system_v2(
@@ -1489,6 +1460,7 @@ int main(int argc, char **argv) {
     int test_init_delay_us = 0;
     int test_cpu_step_delay_us = 0;
     int test_inject_gpu_suffix_fail = 0;
+    bool saw_test_delay_or_fault = false;
     int blocks = 15;
     int warmups = 3;
     int steps = 10;
@@ -1521,10 +1493,13 @@ int main(int argc, char **argv) {
             saw_cold_mode = true;
         } else if (std::strcmp(argv[i], "--test-init-delay-us") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], test_init_delay_us)) return 2;
+            saw_test_delay_or_fault = true;
         } else if (std::strcmp(argv[i], "--test-cpu-step-delay-us") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], test_cpu_step_delay_us)) return 2;
+            saw_test_delay_or_fault = true;
         } else if (std::strcmp(argv[i], "--test-inject-gpu-suffix-fail") == 0) {
             test_inject_gpu_suffix_fail = 1;
+            saw_test_delay_or_fault = true;
         } else if (std::strcmp(argv[i], "--route") == 0 && i + 1 < argc) {
             route = argv[++i];
         } else if (std::strcmp(argv[i], "--rtol") == 0 && i + 1 < argc) {
@@ -1569,8 +1544,9 @@ int main(int argc, char **argv) {
     }
 
     if (high_dim_pcr) {
-        if (phase != nullptr || arm != nullptr || saw_case || saw_cal_case || saw_cold_mode) {
-            std::fprintf(stderr, "{\"error\":\"--high-dim-pcr is mutually exclusive with phase/arm/case/cold-mode\"}\n");
+        if (phase != nullptr || arm != nullptr || saw_case || saw_cal_case || saw_cold_mode ||
+            saw_test_delay_or_fault) {
+            std::fprintf(stderr, "{\"error\":\"--high-dim-pcr is mutually exclusive with phase/arm/case/cold-mode/test flags\"}\n");
             return 2;
         }
         if (steps < 1 || repeats < 1 || !(h_diag > 0.0) || !(rtol > 0.0) || !(atol > 0.0)) return 2;
@@ -1584,8 +1560,8 @@ int main(int argc, char **argv) {
     }
 
     if (std::strcmp(phase, "warm-pairs") == 0) {
-        if (arm != nullptr || saw_cal_case || saw_cold_mode) {
-            std::fprintf(stderr, "{\"error\":\"--phase warm-pairs is mutually exclusive with --arm/--cal-case/--cold-mode\"}\n");
+        if (arm != nullptr || saw_cal_case || saw_cold_mode || saw_test_delay_or_fault) {
+            std::fprintf(stderr, "{\"error\":\"--phase warm-pairs is mutually exclusive with --arm/--cal-case/--cold-mode/test flags\"}\n");
             return 2;
         }
         if (blocks < 1 || warmups < 0) return 2;
@@ -1607,6 +1583,12 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "{\"error\":\"--cold-mode is invalid with --arm A\"}\n");
         return 2;
     }
+    if (saw_test_delay_or_fault &&
+        !(std::strcmp(arm, "B") == 0 && std::strcmp(phase, "cold") == 0 &&
+          std::strcmp(cold_mode, "overlap-cowork") == 0)) {
+        std::fprintf(stderr, "{\"error\":\"--test-init-delay-us, --test-cpu-step-delay-us, and --test-inject-gpu-suffix-fail are allowed only with --arm B --phase cold --cold-mode overlap-cowork\"}\n");
+        return 2;
+    }
 
     const bool valid_cold_mode =
         std::strcmp(cold_mode, "gate") == 0 ||
@@ -1618,10 +1600,10 @@ int main(int argc, char **argv) {
         return 2;
     }
 
-    const std::size_t n = case_dim_for(case_id, is_cal_case);
+    const std::size_t n = mosaic_ode::case_dim_for(case_id, is_cal_case);
     std::vector<double> y0;
     if (is_cal_case) {
-        if (!make_case_initial_state(case_id, true, y0)) return 2;
+        if (!mosaic_ode::make_case_initial_state(case_id, true, y0)) return 2;
     } else {
         if (!read_initial_state(case_id, n, ic_builtin, y0)) return 2;
     }
@@ -2028,10 +2010,13 @@ int main(int argc, char **argv) {
                         MOSAIC_OK &&
                     cs.traj_ws != nullptr) {
                     tel.workspace_create_ns = elapsed_ns(tw0);
+                    const auto gs0 = SteadyClock::now();
                     tel.success = run_gpu_traj_solve(
                         cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
                         rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
                         rodas_ws, exp_ws, traj.data(), tel, audit_ptr, is_cal_case);
+                    tel.gpu_suffix_ns = elapsed_ns(gs0);
+                    if (tel.gpu) tel.gpu_suffix_steps = tel.counters.accepted_steps;
                 } else {
                     tel.workspace_create_ns = elapsed_ns(tw0);
                     tel.gpu_error_fallbacks += 1u;

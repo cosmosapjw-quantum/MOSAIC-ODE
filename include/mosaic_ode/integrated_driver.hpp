@@ -40,6 +40,14 @@ enum class CouplingMode : std::uint8_t {
     ClosedLoopSolverCoupled = 1,
 };
 
+enum class FaultInjectKind : std::uint8_t {
+    None = 0,
+    CapabilityDenied = 1,
+    SimulatedOom = 2,
+    StaleCache = 3,
+    GpuKernelError = 4,
+};
+
 struct ResidualVerificationResult {
     bool accepted{false};
     bool false_acceptance_blocked{false};
@@ -117,12 +125,18 @@ struct ModuleExecutionStats {
     std::uint64_t bdf2_steps{0};
     std::uint64_t rescue_newton_iterations{0};
     std::uint64_t rescue_krylov_iterations{0};
+    // M10Q-N07 homotopy fold/residual/branch telemetry.
+    std::uint64_t homotopy_folds_detected{0};
+    std::uint64_t homotopy_branch_reversals{0};
+    double homotopy_max_path_residual{0.0};
+    double homotopy_min_alignment{0.0};
 };
 
 struct MosaicSolveConfig {
     std::uint32_t module_mask{MOSAIC_MOD_B};
     std::string flags_requested{"B"};
     int case_id{0};
+    bool is_cal_case{false};
     double tau{1.0e-4};
     double rtol{1.0e-4};
     double atol{1.0e-6};
@@ -136,6 +150,7 @@ struct MosaicSolveConfig {
     mosaic_derivative_policy derivative_policy{MOSAIC_DERIV_PROVIDED_ONLY};
     const char *explicit_companion_path{nullptr};
     CouplingMode coupling_mode{CouplingMode::ShadowSidecarVerified};
+    FaultInjectKind fault_inject{FaultInjectKind::None};
     double rescue_trigger_wrms{0.0};
     int32_t gmres_m{0};
     int32_t smw_max_rank{0};
@@ -147,6 +162,8 @@ struct MosaicSolveResult {
     bool success{false};
     bool gpu_used{false};
     bool companion_loaded{false};
+    bool is_cal_case{false};
+    std::string injected_fault{"none"};
     std::string flags_requested;
     std::string canonical_flags;
     std::string coupling_mode{"shadow_sidecar_verified"};
@@ -173,11 +190,18 @@ struct MosaicSolveResult {
 [[nodiscard]] std::string canonical_module_flags(std::uint32_t mask);
 
 [[nodiscard]] std::size_t builtin_case_dim(int case_id) noexcept;
+[[nodiscard]] std::size_t case_dim_for(int case_id, bool is_cal_case) noexcept;
+[[nodiscard]] int case_side_for(int case_id, bool is_cal_case) noexcept;
 [[nodiscard]] const char *builtin_case_model(int case_id) noexcept;
 [[nodiscard]] double builtin_case_t_end(int case_id) noexcept;
 [[nodiscard]] bool make_builtin_initial_state(
     int case_id,
     std::vector<double> &y0_out) noexcept;
+[[nodiscard]] bool make_case_initial_state(
+    int case_id,
+    bool is_cal_case,
+    std::vector<double> &y0_out) noexcept;
+[[nodiscard]] const char *fault_inject_name(FaultInjectKind kind) noexcept;
 
 // Single shared FP64 discrete residual & acceptance authority used unconditionally
 // across ALL module combinations (B, W, E, T, H, M, G, A).

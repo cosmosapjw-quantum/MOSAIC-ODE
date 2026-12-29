@@ -4,8 +4,40 @@
   "port": "external_matrix",
   "execution_state": "blocked",
   "outcome": null,
+  "block_classification": "upstream_port_unmet_and_shared_host",
   "blocked_by": [
-    "M10Q-N07 (frozen_candidate port not achieved because M10Q-N06 is blocked on shared_host)"
+    "M10Q-N07 (frozen_candidate POLICY.json not frozen because M10Q-N06 is blocked on shared_host)",
+    "shared_host CPU loadavg 19.90/18.60 -> 13.78/16.87 >= 1.0"
   ],
-  "note": "Required input M10Q-N07/frozen_candidate (admission=achieved) is unmet. No L4 external solver speed ratios were published on this contended host. Historical v1.0p SciPy comparisons (30/30 meet tau, 3/30 strict matched) are not promoted as new v1.0q certification."
+  "diagnostic_completed": true,
+  "diagnostic_mode": "shared_cpu_diagnostic",
+  "official_external_matrix_valid": false,
+  "diagnostic_summary": {
+    "artifact": "research/mosaic_v10q_qualification/N08/EXTERNAL_DIAGNOSTIC_SHARED_HOST.json",
+    "denominator_total_cells": 72,
+    "status_counts": {
+      "matched": 2,
+      "unmatched": 22,
+      "failed": 0,
+      "unavailable": 48
+    },
+    "matched_cells": [
+      "scipy_radau cal-0 (Brusselator 256) tau=1e-4",
+      "scipy_radau cal-1 (Brusselator 1024) tau=1e-4"
+    ],
+    "unavailable_comparators": [
+      "sundials_cvode",
+      "hairer_radau5",
+      "diffsol",
+      "vigilode"
+    ],
+    "speed_ratios_published": 0,
+    "broad_superiority_claim_prohibited": true
+  },
+  "artifacts": [
+    "research/mosaic_v10q_qualification/N08/EXTERNAL_DIAGNOSTIC_SHARED_HOST.json",
+    "research/mosaic_v10q_qualification/N08/NODE_CLOSEOUT.json",
+    "research/mosaic_v10q_qualification/N08/SHA256SUMS"
+  ],
+  "note": "Required input M10Q-N07/frozen_candidate (admission=achieved) is unmet. All 72 comparator x calibration-problem x tau cells are accounted in EXTERNAL_DIAGNOSTIC_SHARED_HOST.json with zero speed ratios published and zero broad superiority claims. No official EXTERNAL.json was emitted."
 }

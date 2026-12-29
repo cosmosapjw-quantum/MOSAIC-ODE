@@ -7,9 +7,16 @@
   "blocked_by": [
     "M10Q-N06 (cost_envelope port not achieved on shared_host)",
     "M10Q-N07 (frozen_candidate POLICY.json not frozen)",
-    "dedicated-host gate (loadavg 12.18/13.56 >= 1.0)"
+    "dedicated-host gate (loadavg >= 1.0 and competing_gpu_apps >= 1)"
   ],
+  "runner_ready_for_dedicated_host": true,
   "cold_360_processes_executed": 0,
   "warm_180_pairs_executed": 0,
-  "note": "Per strict qualification discipline, 0 of 360 cold confirmation processes were executed because neither an admissible dedicated-host cost envelope (M10Q-N06 <= 0.8 * C_lo) nor a frozen POLICY.json (M10Q-N07) exists, and host loadavg exceeded < 1.0."
+  "artifacts": [
+    "research/mosaic_v10q_qualification/N09/HOST_CHECK.json",
+    "research/mosaic_v10q_qualification/N09/CAMPAIGN_READINESS.json",
+    "research/mosaic_v10q_qualification/N09/NODE_CLOSEOUT.json",
+    "research/mosaic_v10q_qualification/N09/SHA256SUMS"
+  ],
+  "note": "Dedicated Q confirmation runner and independent evidence join (benchmarks/run_v10q_campaign.py + tests/test_v10q_campaign.py) are implemented and verified against R7 adversarial counterexamples. Per strict qualification discipline, 0 of 360 cold confirmation processes were executed because neither an admissible dedicated-host cost envelope (M10Q-N06 <= 0.8 * C_lo) nor a frozen POLICY.json (M10Q-N07) exists."
 }

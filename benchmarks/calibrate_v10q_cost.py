@@ -17,6 +17,7 @@ import argparse
 import functools
 import hashlib
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -25,9 +26,11 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from scipy import stats as scipy_stats
 
 from benchmarks import step_oracle as so
-from benchmarks.qualification import errors
+from benchmarks.calibrate_v10r_policy import _error_ok, select_tolerance
+from benchmarks.qualification import errors, matching
 
 ROOT = Path(__file__).resolve().parents[1]
 N06_DIR = ROOT / "research/mosaic_v10q_qualification/N06"
@@ -35,12 +38,14 @@ BINARY = ROOT / "build-cuda-verify/mosaic_cohort_cowork_v10p"
 CUDA_LIB = ROOT / "build-cuda-verify/libmosaic_cuda_fast.so"
 CAL_REF_DIR = ROOT / "build-verify/references-v10r-cal"
 CONFIRM_REF_DIR = ROOT / "build-verify/references"
+TARGETS = (1e-4, 1e-6, 1e-8)
+COST_MARGIN = 0.8
 
 CAL_SPECS = [
-    {"cal_case": 0, "model": "brusselator_1d", "dim": 256, "route": "RODAS5P_BANDED", "side": None, "handoff_rtol": 1e-10},
-    {"cal_case": 1, "model": "brusselator_1d", "dim": 1024, "route": "RODAS5P_BANDED", "side": None, "handoff_rtol": 1e-9},
-    {"cal_case": 2, "model": "gray_scott_2d", "dim": 512, "route": "DOPRI5_DENSE", "side": 16, "handoff_rtol": 1e-11},
-    {"cal_case": 3, "model": "allen_cahn_2d", "dim": 1024, "route": "TSIT5_DENSE", "side": 32, "handoff_rtol": 1e-11},
+    {"cal_case": 0, "model": "brusselator_1d", "dim": 256, "route": "RODAS5P_BANDED", "candidate_routes": ("RODAS5P_BANDED",), "kernel_family": "pcr_rodas5p_1d", "side": None, "handoff_rtol": 1e-10},
+    {"cal_case": 1, "model": "brusselator_1d", "dim": 1024, "route": "RODAS5P_BANDED", "candidate_routes": ("RODAS5P_BANDED",), "kernel_family": "pcr_rodas5p_1d", "side": None, "handoff_rtol": 1e-9},
+    {"cal_case": 2, "model": "gray_scott_2d", "dim": 512, "route": "DOPRI5_DENSE", "candidate_routes": ("DOPRI5_DENSE", "TSIT5_DENSE"), "kernel_family": "erk2d_dense_halo", "side": 16, "handoff_rtol": 1e-11},
+    {"cal_case": 3, "model": "allen_cahn_2d", "dim": 1024, "route": "TSIT5_DENSE", "candidate_routes": ("DOPRI5_DENSE", "TSIT5_DENSE"), "kernel_family": "erk2d_dense_halo", "side": 32, "handoff_rtol": 1e-11},
 ]
 
 
@@ -381,81 +386,527 @@ def verify_overlap_continuity() -> dict[str, Any]:
     }
 
 
-def run_diagnostic_contended(
-    host_start: dict[str, Any], disjoint_info: dict[str, Any]
+def _fit_ols_pi(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    x_pred: np.ndarray,
+    *,
+    alpha: float = 0.05,
 ) -> dict[str, Any]:
-    rows = []
+    """Fit 2-parameter linear model y = beta0 + beta1 * work and return 95% Student-t PI."""
+    n_obs = int(x_train.shape[0])
+    p_cols = int(x_train.shape[1])
+    xtx = x_train.T @ x_train
+    rank = int(np.linalg.matrix_rank(xtx))
+    if rank == p_cols:
+        cov_inv = np.linalg.inv(xtx)
+        beta = cov_inv @ (x_train.T @ y_train)
+        used_pinv = False
+    else:
+        cov_inv = np.linalg.pinv(xtx)
+        beta = cov_inv @ (x_train.T @ y_train)
+        used_pinv = True
+
+    resid = y_train - (x_train @ beta)
+    sse = float(np.sum(resid * resid))
+    sst = float(np.sum((y_train - float(np.mean(y_train))) ** 2))
+    r2 = 1.0 - (sse / sst) if sst > 0.0 else (1.0 if sse == 0.0 else 0.0)
+    df = max(1, n_obs - rank)
+    s2 = sse / float(df)
+    rmse = math.sqrt(sse / float(max(1, n_obs)))
+    s_unbiased = math.sqrt(max(0.0, s2))
+    t_crit = float(scipy_stats.t.ppf(1.0 - 0.5 * alpha, df))
+
+    pred_mean = x_pred @ beta
+    lev = np.einsum("ij,jk,ik->i", x_pred, cov_inv, x_pred)
+    lev = np.maximum(0.0, lev)
+    se_pred = s_unbiased * np.sqrt(1.0 + lev)
+    lo = pred_mean - t_crit * se_pred
+    hi = pred_mean + t_crit * se_pred
+    return {
+        "beta": [float(v) for v in beta],
+        "r2": float(r2),
+        "rmse_ms": float(rmse),
+        "s_unbiased_ms": float(s_unbiased),
+        "df": int(df),
+        "rank": rank,
+        "used_pinv": used_pinv,
+        "t_crit_95": t_crit,
+        "pred_mean_ms": [float(v) for v in pred_mean],
+        "pred_lo_95_ms": [float(v) for v in lo],
+        "pred_hi_95_ms": [float(v) for v in hi],
+    }
+
+
+def evaluate_cost_envelope_models(
+    cells: list[dict[str, Any]],
+    *,
+    margin: float = COST_MARGIN,
+) -> dict[str, Any]:
+    """Compute per-kernel-family OLS fits, LOCO 95% Student-t PI coverage,
+    0.8 margin admission, and bottleneck attribution over calibration cells.
+    """
+    responses = (
+        "cpu_total_ms",
+        "serial_init_ms",
+        "serial_gpu_body_ms",
+        "serial_teardown_ms",
+        "serial_component_sum_ms",
+        "overlap_total_ms",
+    )
+    family_models: dict[str, Any] = {}
+    loco_by_cell: dict[str, dict[str, Any]] = {}
+    total_obs_covered = 0
+    total_obs_count = 0
+    total_med_covered = 0
+    total_med_count = 0
+
+    families = sorted({c["kernel_family"] for c in cells})
+    for fam in families:
+        fam_cells = [c for c in cells if c["kernel_family"] == fam]
+        obs_rows: list[dict[str, Any]] = []
+        for c in fam_cells:
+            key = c["cell_id"]
+            cpu_runs = c["cpu_abstain"]["runs"]
+            ser_runs = c["serial_gpu"]["runs"]
+            ovl_runs = c["overlap_cowork"]["runs"]
+            assert len(cpu_runs) == len(ser_runs) == len(ovl_runs) >= 1
+            for r_i in range(len(cpu_runs)):
+                work = float(c["dim"] * cpu_runs[r_i]["accepted_steps"])
+                obs_rows.append({
+                    "cell_id": key,
+                    "work": work,
+                    "cpu_total_ms": float(cpu_runs[r_i]["total_ms"]),
+                    "serial_init_ms": float(ser_runs[r_i]["init_ms"]),
+                    "serial_gpu_body_ms": float(ser_runs[r_i]["gpu_suffix_ms"]),
+                    "serial_teardown_ms": float(ser_runs[r_i]["teardown_ms"]),
+                    "serial_component_sum_ms": float(
+                        ser_runs[r_i]["init_ms"]
+                        + ser_runs[r_i]["gpu_suffix_ms"]
+                        + ser_runs[r_i]["teardown_ms"]
+                    ),
+                    "overlap_total_ms": float(ovl_runs[r_i]["total_ms"]),
+                })
+
+        x_all = np.asarray([[1.0, r["work"]] for r in obs_rows], dtype=np.float64)
+        fam_entry: dict[str, Any] = {
+            "cell_count": len(fam_cells),
+            "obs_count_per_mode": len(obs_rows),
+            "feature_definition": "x = [1.0, dim * accepted_steps]",
+            "full_ols": {},
+            "loco_coverage_95": {},
+        }
+        fam_obs_cov = 0
+        fam_obs_tot = 0
+        fam_med_cov = 0
+        fam_med_tot = 0
+
+        for resp in responses:
+            y_all = np.asarray([r[resp] for r in obs_rows], dtype=np.float64)
+            full_fit = _fit_ols_pi(x_all, y_all, x_all)
+            fam_entry["full_ols"][resp] = {
+                k: full_fit[k] for k in ("beta", "r2", "rmse_ms", "s_unbiased_ms", "df", "rank", "used_pinv", "t_crit_95")
+            }
+
+            obs_cov = 0
+            med_cov = 0
+            cell_preds: dict[str, Any] = {}
+            for c in fam_cells:
+                cid_key = c["cell_id"]
+                tr_idx = [i for i, r in enumerate(obs_rows) if r["cell_id"] != cid_key]
+                te_idx = [i for i, r in enumerate(obs_rows) if r["cell_id"] == cid_key]
+                if len(tr_idx) < 2:
+                    raise ValueError(f"LOCO requires >=2 training obs for {fam}/{cid_key}")
+                fit = _fit_ols_pi(x_all[tr_idx], y_all[tr_idx], x_all[te_idx])
+                y_te = y_all[te_idx]
+                lo_vec = np.asarray(fit["pred_lo_95_ms"], dtype=np.float64)
+                hi_vec = np.asarray(fit["pred_hi_95_ms"], dtype=np.float64)
+                hits = int(np.sum((y_te >= lo_vec) & (y_te <= hi_vec)))
+                obs_cov += hits
+                lo_cell = float(np.min(lo_vec))
+                hi_cell = float(np.max(hi_vec))
+                med_actual = float(np.median(y_te))
+                med_hit = bool(lo_cell <= med_actual <= hi_cell)
+                med_cov += int(med_hit)
+                cell_preds[cid_key] = {
+                    "pred_lo_95_ms": round(lo_cell, 6),
+                    "pred_hi_95_ms": round(hi_cell, 6),
+                    "pred_mean_ms": round(float(np.mean(fit["pred_mean_ms"])), 6),
+                    "obs_covered": hits,
+                    "obs_total": int(len(te_idx)),
+                    "median_actual_ms": round(med_actual, 6),
+                    "median_covered": med_hit,
+                    "df": fit["df"],
+                    "used_pinv": fit["used_pinv"],
+                }
+                loco_by_cell.setdefault(cid_key, {})[resp] = cell_preds[cid_key]
+
+            fam_entry["loco_coverage_95"][resp] = {
+                "held_out_obs_covered": obs_cov,
+                "held_out_obs_total": len(obs_rows),
+                "obs_coverage_rate": round(obs_cov / max(1, len(obs_rows)), 6),
+                "held_out_cell_medians_covered": med_cov,
+                "held_out_cell_medians_total": len(fam_cells),
+                "cell_median_coverage_rate": round(med_cov / max(1, len(fam_cells)), 6),
+            }
+            if resp in ("cpu_total_ms", "serial_component_sum_ms", "overlap_total_ms"):
+                fam_obs_cov += obs_cov
+                fam_obs_tot += len(obs_rows)
+                fam_med_cov += med_cov
+                fam_med_tot += len(fam_cells)
+
+        fam_entry["loco_primary_3mode_obs_coverage"] = {
+            "covered": fam_obs_cov,
+            "total": fam_obs_tot,
+            "rate": round(fam_obs_cov / max(1, fam_obs_tot), 6),
+        }
+        fam_entry["loco_primary_3mode_cell_median_coverage"] = {
+            "covered": fam_med_cov,
+            "total": fam_med_tot,
+            "rate": round(fam_med_cov / max(1, fam_med_tot), 6),
+        }
+        total_obs_covered += fam_obs_cov
+        total_obs_count += fam_obs_tot
+        total_med_covered += fam_med_cov
+        total_med_count += fam_med_tot
+        family_models[fam] = fam_entry
+
+    admissible_count = 0
+    empirical_admissible_count = 0
+    median_ratio_admissible_count = 0
+    for c in cells:
+        cid_key = c["cell_id"]
+        c_lo = float(c["bounds_ms"]["C_lo_ms"])
+        c_med = float(c["bounds_ms"]["C_median_ms"])
+        i_hi = float(c["bounds_ms"]["I_hi_ms"])
+        g_hi = float(c["bounds_ms"]["G_hi_ms"])
+        d_hi = float(c["bounds_ms"]["D_hi_ms"])
+        s_sum_hi = float(c["bounds_ms"]["serial_component_sum_hi_ms"])
+        o_hi = float(c["bounds_ms"]["overlap_total_hi_ms"])
+        s_med = float(c["serial_gpu"]["median_total_ms"])
+        o_med = float(c["overlap_cowork"]["median_total_ms"])
+        budget = margin * c_lo
+
+        loco_cpu_lo = max(0.0, float(loco_by_cell[cid_key]["cpu_total_ms"]["pred_lo_95_ms"]))
+        loco_ser_hi = float(loco_by_cell[cid_key]["serial_component_sum_ms"]["pred_hi_95_ms"])
+        loco_ovl_hi = float(loco_by_cell[cid_key]["overlap_total_ms"]["pred_hi_95_ms"])
+        loco_budget = margin * loco_cpu_lo
+
+        emp_ser_ok = s_sum_hi <= budget
+        emp_ovl_ok = o_hi <= budget
+        pi_ser_ok = loco_ser_hi <= loco_budget
+        pi_ovl_ok = loco_ovl_hi <= loco_budget
+        med_ok = (s_med <= margin * c_med) or (o_med <= margin * c_med)
+        cell_adm = bool((emp_ser_ok and pi_ser_ok) or (emp_ovl_ok and pi_ovl_ok))
+        if emp_ser_ok or emp_ovl_ok:
+            empirical_admissible_count += 1
+        if med_ok:
+            median_ratio_admissible_count += 1
+        if cell_adm:
+            admissible_count += 1
+
+        init_exhausts = i_hi > budget
+        body_exhausts = g_hi > budget
+        if cell_adm:
+            barrier = "none_admissible"
+        elif init_exhausts and body_exhausts:
+            barrier = "both"
+        elif init_exhausts:
+            barrier = "initialization_primary_context"
+        elif body_exhausts:
+            barrier = "kernel_body"
+        else:
+            barrier = "combined_overhead_or_prediction_interval"
+
+        c["loco_pi95"] = loco_by_cell[cid_key]
+        c["admission"] = {
+            "margin": margin,
+            "budget_0p8_C_lo_ms": round(budget, 6),
+            "loco_budget_0p8_C_lo_95_ms": round(loco_budget, 6),
+            "empirical_serial_admissible": bool(emp_ser_ok),
+            "empirical_overlap_admissible": bool(emp_ovl_ok),
+            "holdout_pi95_serial_admissible": bool(pi_ser_ok),
+            "holdout_pi95_overlap_admissible": bool(pi_ovl_ok),
+            "median_ratio_admissible": bool(med_ok),
+            "cell_admissible": cell_adm,
+        }
+        c["bottleneck_attribution"] = {
+            "init_alone_exhausts_budget": bool(init_exhausts),
+            "kernel_body_alone_exhausts_budget": bool(body_exhausts),
+            "teardown_alone_exhausts_budget": bool(d_hi > budget),
+            "init_share_of_serial_sum": round(i_hi / max(1e-9, s_sum_hi), 6),
+            "kernel_body_share_of_serial_sum": round(g_hi / max(1e-9, s_sum_hi), 6),
+            "teardown_share_of_serial_sum": round(d_hi / max(1e-9, s_sum_hi), 6),
+            "dominant_barrier": barrier,
+        }
+
+    return {
+        "margin": margin,
+        "cell_count": len(cells),
+        "admissible_cell_count": admissible_count,
+        "empirical_admissible_cell_count": empirical_admissible_count,
+        "median_ratio_admissible_cell_count": median_ratio_admissible_count,
+        "family_models": family_models,
+        "loco_summary_primary_3mode": {
+            "obs_covered": total_obs_covered,
+            "obs_total": total_obs_count,
+            "obs_coverage_rate": round(total_obs_covered / max(1, total_obs_count), 6),
+            "cell_medians_covered": total_med_covered,
+            "cell_medians_total": total_med_count,
+            "cell_median_coverage_rate": round(total_med_covered / max(1, total_med_count), 6),
+        },
+        "dominant_barrier_counts": {
+            b: sum(1 for c in cells if c["bottleneck_attribution"]["dominant_barrier"] == b)
+            for b in sorted({c["bottleneck_attribution"]["dominant_barrier"] for c in cells})
+        },
+    }
+
+
+def _select_cal_cell_route_and_tol(sp: dict[str, Any], tau: float, ref: np.ndarray, dis: list[float]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """§4.2 tolerance & route selection strictly on calibration grid."""
+    if not (dis[0] <= tau / 100.0 and dis[1] <= tau / 100.0):
+        raise ValueError(f"calibration reference disagreement {dis} exceeds tau/100 for tau={tau}")
+    cid = sp["cal_case"]
+    route_winners: list[dict[str, Any]] = []
+    search_trace: list[dict[str, Any]] = []
+    for route in sp["candidate_routes"]:
+        candidates: list[dict[str, Any]] = []
+        for k in range(7):
+            rtol = tau * (0.1 ** k)
+            atol = rtol / 100.0
+            runs = []
+            for _rep in range(3):
+                meta, traj = _run_arm(
+                    arm="B",
+                    cal_case=cid,
+                    route=route,
+                    rtol=rtol,
+                    atol=atol,
+                    cold_mode="cpu-abstain",
+                    capture_traj=True,
+                )
+                assert meta["test_init_delay_us"] == 0
+                assert meta["test_cpu_step_delay_us"] == 0
+                assert meta["test_inject_gpu_suffix_fail"] == 0
+                assert meta["outputs"] == 101
+                assert traj is not None
+                errs = errors(traj, ref)
+                runs.append({
+                    "seconds": float(meta["seconds"]),
+                    "outputs": int(meta["outputs"]),
+                    "errors": errs,
+                    "ok": bool(_error_ok(tau, errs, dis)),
+                    "accepted_steps": int(meta["counters"]["accepted_steps"]),
+                })
+            ok_count = sum(1 for r in runs if r["ok"])
+            max_errs = [max(r["errors"][0] for r in runs), max(r["errors"][1] for r in runs)]
+            cand = {
+                "route": route,
+                "rtol": rtol,
+                "atol": atol,
+                "errors": max_errs,
+                "disagreement": dis,
+                "outputs": 101,
+                "median_s": float(statistics.median(r["seconds"] for r in runs)),
+                "repeats_ok": ok_count,
+                "accepted_steps": int(statistics.median(r["accepted_steps"] for r in runs)),
+                "cal_matching_ok": bool(
+                    matching(tau, max_errs[0], max_errs[0], dis[0])
+                    and matching(tau, max_errs[1], max_errs[1], dis[1])
+                ),
+            }
+            candidates.append(cand)
+            search_trace.append({k: cand[k] for k in ("route", "rtol", "atol", "repeats_ok", "median_s", "errors")})
+            if ok_count == 3:
+                break
+        winner = select_tolerance(tau, candidates)
+        if winner is not None:
+            route_winners.append(winner)
+    if not route_winners:
+        raise RuntimeError(f"No passing §4.2 tolerance for cal_case={cid} tau={tau}")
+    best = min(route_winners, key=lambda c: (c["median_s"], c["route"]))
+    return best, search_trace
+
+
+def run_cost_calibration(
+    host_start: dict[str, Any],
+    disjoint_info: dict[str, Any],
+    *,
+    force_diagnostic: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run full §4.2 disjoint calibration + 3-mode accuracy-verified sweep + LOCO 95% PI.
+
+    Only emits official `COST.json` (`official_cost_calibration_valid=True`) when BOTH
+    `host_start` and `host_end` satisfy the canonical dedicated-host predicate and
+    `force_diagnostic` is False.
+    """
+    rows: list[dict[str, Any]] = []
     for sp in CAL_SPECS:
         cid = sp["cal_case"]
-        for rtol in (1e-4, 1e-6, 1e-8):
-            atol = rtol / 100.0
+        ref = np.load(CAL_REF_DIR / f"cal-{cid}-Radau.npy", allow_pickle=False)
+        bdf = np.load(CAL_REF_DIR / f"cal-{cid}-BDF.npy", allow_pickle=False)
+        dis = errors(bdf, ref)
+        for tau in TARGETS:
+            best, search_trace = _select_cal_cell_route_and_tol(sp, tau, ref, dis)
+            route = str(best["route"])
+            rtol = float(best["rtol"])
+            atol = float(best["atol"])
             mode_stats: dict[str, Any] = {}
             for mode in ("cpu-abstain", "serial-gpu", "overlap-cowork"):
                 runs = []
-                for rep in range(3):
-                    meta, _ = _run_arm(
+                for _rep in range(3):
+                    meta, traj = _run_arm(
                         arm="B",
                         cal_case=cid,
-                        route=sp["route"],
+                        route=route,
                         rtol=rtol,
                         atol=atol,
                         cold_mode=mode,
+                        capture_traj=True,
                     )
                     assert meta["test_init_delay_us"] == 0
                     assert meta["test_cpu_step_delay_us"] == 0
                     assert meta["test_inject_gpu_suffix_fail"] == 0
-                    runs.append(meta)
-                med_ms = statistics.median(r["seconds"] * 1e3 for r in runs)
+                    assert meta["outputs"] == 101
+                    assert traj is not None
+                    errs = errors(traj, ref)
+                    if not _error_ok(tau, errs, dis):
+                        raise RuntimeError(
+                            f"accuracy failure on cal_case={cid} tau={tau} route={route} mode={mode}: "
+                            f"errs={errs} dis={dis}"
+                        )
+                    load_ms = float(meta["companion_load_ns"]) * 1e-6
+                    ws_ms = float(meta["workspace_create_ns"]) * 1e-6
+                    pfx_ms = float(meta["cpu_prefix_ns"]) * 1e-6
+                    gpu_ms = float(meta["gpu_suffix_ns"]) * 1e-6
+                    td_ms = float(meta["teardown_ns"]) * 1e-6
+                    runs.append({
+                        "total_ms": round(float(meta["seconds"]) * 1e3, 6),
+                        "companion_load_ms": round(load_ms, 6),
+                        "workspace_create_ms": round(ws_ms, 6),
+                        "init_ms": round(load_ms + ws_ms, 6),
+                        "cpu_prefix_ms": round(pfx_ms, 6),
+                        "gpu_suffix_ms": round(gpu_ms, 6),
+                        "teardown_ms": round(td_ms, 6),
+                        "accepted_steps": int(meta["counters"]["accepted_steps"]),
+                        "rejected_steps": int(meta["counters"]["rejected_steps"]),
+                        "rhs_evals": int(meta["counters"]["rhs_evals"]),
+                        "linear_factorizations": int(meta["counters"]["linear_factorizations"]),
+                        "h2d_count": int(meta["h2d_count"]),
+                        "d2h_count": int(meta["d2h_count"]),
+                        "launch_count": int(meta["launch_count"]),
+                        "gpu": bool(meta["gpu"]),
+                        "handoff_occurred": bool(meta["handoff_occurred"]),
+                        "errors_l2_wrms": [float(e) for e in errs],
+                        "traj_sha256": str(meta["traj_sha256"]),
+                    })
                 mode_stats[mode] = {
-                    "median_total_ms": round(med_ms, 3),
-                    "min_total_ms": round(min(r["seconds"] * 1e3 for r in runs), 3),
-                    "max_total_ms": round(max(r["seconds"] * 1e3 for r in runs), 3),
-                    "median_companion_load_ms": round(statistics.median(r["companion_load_ns"] * 1e-6 for r in runs), 3),
-                    "median_workspace_create_ms": round(statistics.median(r["workspace_create_ns"] * 1e-6 for r in runs), 3),
-                    "median_cpu_prefix_ms": round(statistics.median(r["cpu_prefix_ns"] * 1e-6 for r in runs), 3),
-                    "median_gpu_suffix_ms": round(statistics.median(r["gpu_suffix_ns"] * 1e-6 for r in runs), 3),
-                    "median_teardown_ms": round(statistics.median(r["teardown_ns"] * 1e-6 for r in runs), 3),
+                    "median_total_ms": round(statistics.median(r["total_ms"] for r in runs), 3),
+                    "min_total_ms": round(min(r["total_ms"] for r in runs), 3),
+                    "max_total_ms": round(max(r["total_ms"] for r in runs), 3),
+                    "median_companion_load_ms": round(statistics.median(r["companion_load_ms"] for r in runs), 3),
+                    "median_workspace_create_ms": round(statistics.median(r["workspace_create_ms"] for r in runs), 3),
+                    "median_init_ms": round(statistics.median(r["init_ms"] for r in runs), 3),
+                    "median_cpu_prefix_ms": round(statistics.median(r["cpu_prefix_ms"] for r in runs), 3),
+                    "median_gpu_suffix_ms": round(statistics.median(r["gpu_suffix_ms"] for r in runs), 3),
+                    "median_teardown_ms": round(statistics.median(r["teardown_ms"] for r in runs), 3),
                     "gpu_used_count": sum(1 for r in runs if r["gpu"]),
                     "handoff_count": sum(1 for r in runs if r["handoff_occurred"]),
+                    "all_repeats_accurate": True,
+                    "runs": runs,
                 }
-            cpu_ms = mode_stats["cpu-abstain"]["median_total_ms"]
-            ser_ms = mode_stats["serial-gpu"]["median_total_ms"]
-            ovl_ms = mode_stats["overlap-cowork"]["median_total_ms"]
+            cpu_runs = mode_stats["cpu-abstain"]["runs"]
+            ser_runs = mode_stats["serial-gpu"]["runs"]
+            ovl_runs = mode_stats["overlap-cowork"]["runs"]
+            c_lo = min(r["total_ms"] for r in cpu_runs)
+            c_med = statistics.median(r["total_ms"] for r in cpu_runs)
+            c_hi = max(r["total_ms"] for r in cpu_runs)
+            i_hi = max(r["init_ms"] for r in ser_runs)
+            g_hi = max(r["gpu_suffix_ms"] for r in ser_runs)
+            d_hi = max(r["teardown_ms"] for r in ser_runs)
+            s_sum_hi = i_hi + g_hi + d_hi
+            s_tot_hi = max(r["total_ms"] for r in ser_runs)
+            o_tot_hi = max(r["total_ms"] for r in ovl_runs)
             rows.append({
+                "cell_id": f"cal-{cid}:{tau:.0e}",
                 "cal_case": cid,
                 "model": sp["model"],
                 "dim": sp["dim"],
-                "route": sp["route"],
+                "kernel_family": sp["kernel_family"],
+                "tau": tau,
+                "route": route,
                 "rtol": rtol,
                 "atol": atol,
+                "disagreement_l2_wrms": [float(d) for d in dis],
+                "selection_trace": search_trace,
                 "cpu_abstain": mode_stats["cpu-abstain"],
                 "serial_gpu": mode_stats["serial-gpu"],
                 "overlap_cowork": mode_stats["overlap-cowork"],
-                "diagnostic_serial_over_cpu_ratio": round(ser_ms / max(1e-6, cpu_ms), 4),
-                "diagnostic_overlap_over_cpu_ratio": round(ovl_ms / max(1e-6, cpu_ms), 4),
+                "bounds_ms": {
+                    "C_lo_ms": round(c_lo, 6),
+                    "C_median_ms": round(c_med, 6),
+                    "C_hi_ms": round(c_hi, 6),
+                    "I_hi_ms": round(i_hi, 6),
+                    "G_hi_ms": round(g_hi, 6),
+                    "D_hi_ms": round(d_hi, 6),
+                    "serial_component_sum_hi_ms": round(s_sum_hi, 6),
+                    "serial_total_hi_ms": round(s_tot_hi, 6),
+                    "overlap_total_hi_ms": round(o_tot_hi, 6),
+                },
+                "diagnostic_serial_over_cpu_ratio": round(mode_stats["serial-gpu"]["median_total_ms"] / max(1e-6, c_med), 4),
+                "diagnostic_overlap_over_cpu_ratio": round(mode_stats["overlap-cowork"]["median_total_ms"] / max(1e-6, c_med), 4),
             })
-            print(f"DIAG cal={cid} dim={sp['dim']} rtol={rtol:.0e} cpu={cpu_ms:.2f}ms serial={ser_ms:.2f}ms overlap={ovl_ms:.2f}ms (load={mode_stats['serial-gpu']['median_companion_load_ms']:.2f}, ws={mode_stats['serial-gpu']['median_workspace_create_ms']:.2f}, td={mode_stats['serial-gpu']['median_teardown_ms']:.2f})")
+            print(
+                f"CAL cal={cid} dim={sp['dim']} tau={tau:.0e} route={route} rtol={rtol:.0e} "
+                f"cpu_lo={c_lo:.2f}ms I_hi={i_hi:.2f} G_hi={g_hi:.2f} D_hi={d_hi:.2f} "
+                f"ovl_hi={o_tot_hi:.2f}ms"
+            )
 
-    return {
+    host_end = check_host()
+    official_valid = (
+        (not force_diagnostic)
+        and bool(host_start["host_dedicated"])
+        and bool(host_end["host_dedicated"])
+    )
+    model_summary = evaluate_cost_envelope_models(rows, margin=COST_MARGIN)
+    negative_refs: list[str] = []
+    if (N06_DIR / "COLD_INIT_PROFILE.json").exists():
+        negative_refs.append("research/mosaic_v10q_qualification/N06/COLD_INIT_PROFILE.json")
+    if official_valid and (N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").exists():
+        negative_refs.append("research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json")
+
+    payload: dict[str, Any] = {
         "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
         "node_id": "M10Q-N06",
-        "host_class": host_start["host_class"],
-        "host_dedicated": False,
-        "official_cost_calibration_valid": False,
+        "host_class": "dedicated_host" if official_valid else "shared_host",
+        "diagnostic_mode": "dedicated_official" if official_valid else "shared_cpu_diagnostic",
+        "host_dedicated": bool(official_valid),
+        "official_cost_calibration_valid": bool(official_valid),
         "routing_policy_frozen": False,
-        "cost_envelope_margin": 0.8,
-        "note": "DIAGNOSTIC ONLY under shared_host contention. Must NOT be used to freeze routing constants, extrapolate to dedicated hardware, or mislabel contention as scientific refutation.",
+        "cost_envelope_margin": COST_MARGIN,
+        "admissible_cell_count": model_summary["admissible_cell_count"],
+        "accuracy_verified_run_count": len(rows) * 9,
+        "note": (
+            "Official dedicated-host Branch B cost envelope calibration (§4.2 disjoint grid, 0.8 margin, LOCO 95% Student-t PI)."
+            if official_valid
+            else "DIAGNOSTIC ONLY under shared_host contention (shared_cpu_diagnostic). Must NOT be used to freeze routing constants, extrapolate to dedicated hardware, or mislabel contention as scientific refutation."
+        ),
         "disjointness": disjoint_info,
         "host_check_start": dict(host_start),
+        "host_check_end": dict(host_end),
         "binary_sha256": _sha256_file(BINARY),
         "cuda_lib_sha256": _sha256_file(CUDA_LIB),
+        "negative_experiments_preserved": negative_refs,
+        "cost_model_summary": model_summary,
         "cells": rows,
     }
+    return payload, host_end
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--diagnostic", action="store_true", help="Force shared_cpu_diagnostic output (never writes COST.json)")
     args = ap.parse_args()
     N06_DIR.mkdir(parents=True, exist_ok=True)
     if args.verify:
@@ -469,13 +920,29 @@ def main() -> None:
         fb_rows = ov["gpu_suffix_failure_cpu_resume_fallbacks"]
         assert len(fb_rows) == 2 and all(r["passed"] and r["stitched_false_acceptances"] == 0 for r in fb_rows)
         assert ov["fast_cpu_completion_edge_case"]["passed"] is True
-        if not hc["host_dedicated"]:
+        if hc["host_dedicated"]:
+            cost = json.loads((N06_DIR / "COST.json").read_text(encoding="utf-8"))
+            assert cost["host_dedicated"] is True and cost["official_cost_calibration_valid"] is True
+            assert cost["host_check_start"]["host_dedicated"] is True
+            assert cost["host_check_end"]["host_dedicated"] is True
+            assert cost["disjointness"]["sha_overlap_count"] == 0
+            assert len(cost["cells"]) == 12
+            assert cost["accuracy_verified_run_count"] == 108
+            assert all(c["bounds_ms"]["G_hi_ms"] > 0.0 for c in cost["cells"])
+            assert "cost_model_summary" in cost
+            assert set(cost["cost_model_summary"]["family_models"]) == {"pcr_rodas5p_1d", "erk2d_dense_halo"}
+        else:
             dg = json.loads((N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").read_text(encoding="utf-8"))
             assert dg["host_dedicated"] is False and dg["official_cost_calibration_valid"] is False
+            assert dg["diagnostic_mode"] == "shared_cpu_diagnostic"
             assert dg["routing_policy_frozen"] is False
             assert "host_check_end" in dg and "host_check_end" not in dg["host_check_start"]
             assert dg["disjointness"]["sha_overlap_count"] == 0
             assert len(dg["cells"]) == 12
+            assert dg["accuracy_verified_run_count"] == 108
+            assert all(c["bounds_ms"]["G_hi_ms"] > 0.0 for c in dg["cells"])
+            assert set(dg["cost_model_summary"]["family_models"]) == {"pcr_rodas5p_1d", "erk2d_dense_halo"}
+            assert not (N06_DIR / "COST.json").exists()
         print("VERIFY N06 artifacts OK host_class=", hc["host_class"])
         return
 
@@ -483,16 +950,28 @@ def main() -> None:
     host_start = check_host()
     ov = verify_overlap_continuity()
     (N06_DIR / "OVERLAP_CONTINUITY.json").write_text(json.dumps(ov, indent=2) + "\n", encoding="utf-8")
-    if not host_start["host_dedicated"]:
-        diag = run_diagnostic_contended(dict(host_start), disjoint_info)
-        host_end = check_host()
-        diag["host_check_end"] = dict(host_end)
-        host_record = {**host_start, "host_check_end": host_end}
-        (N06_DIR / "HOST_CHECK.json").write_text(json.dumps(host_record, indent=2) + "\n", encoding="utf-8")
-        (N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").write_text(json.dumps(diag, indent=2) + "\n", encoding="utf-8")
-        print("N06 BRANCH_A_SHARED_HOST_BLOCKED loadavg=", host_start["loadavg_1m"], host_start["loadavg_5m"])
+    payload, host_end = run_cost_calibration(
+        dict(host_start), disjoint_info, force_diagnostic=args.diagnostic
+    )
+    host_record = {**host_start, "host_check_end": host_end}
+    (N06_DIR / "HOST_CHECK.json").write_text(json.dumps(host_record, indent=2) + "\n", encoding="utf-8")
+    if payload["official_cost_calibration_valid"]:
+        (N06_DIR / "COST.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(
+            "N06 BRANCH_B_DEDICATED_OFFICIAL admissible_cells=",
+            payload["admissible_cell_count"],
+        )
     else:
-        raise RuntimeError("Dedicated host detected: run Branch B full official calibration handler.")
+        (N06_DIR / "COST_DIAGNOSTIC_CONTENDED.json").write_text(
+            json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+        )
+        print(
+            "N06 SHARED_HOST_DIAGNOSTIC loadavg=",
+            host_start["loadavg_1m"],
+            host_start["loadavg_5m"],
+            "admissible_cells=",
+            payload["admissible_cell_count"],
+        )
 
 
 if __name__ == "__main__":

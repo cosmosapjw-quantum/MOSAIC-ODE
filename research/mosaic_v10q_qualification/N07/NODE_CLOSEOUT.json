@@ -4,8 +4,36 @@
   "port": "frozen_candidate",
   "execution_state": "blocked",
   "outcome": null,
+  "block_classification": "upstream_port_unmet_and_shared_host",
   "blocked_by": [
-    "M10Q-N06 (cost_envelope port not achieved due to shared_host CPU loadavg 12.18/13.56 >= 1.0)"
+    "M10Q-N06 (official dedicated-host cost_envelope port not achieved under shared_host)",
+    "shared_host CPU loadavg 4.98/3.97 -> 4.73/4.39 >= 1.0"
   ],
-  "note": "Required input M10Q-N06/cost_envelope (admission=achieved) is unmet. No POLICY.json was frozen and no 16x5 calibration factorial was executed on the contended host. Re-run once a dedicated host satisfies loadavg_1m < 1.0, loadavg_5m < 1.0, and competing_gpu_apps == 0."
+  "diagnostic_completed": true,
+  "diagnostic_mode": "shared_cpu_diagnostic",
+  "official_policy_frozen": false,
+  "diagnostic_summary": {
+    "artifact": "research/mosaic_v10q_qualification/N07/FACTORIAL_DIAGNOSTIC_SHARED_HOST.json",
+    "cal_case": 0,
+    "dim": 256,
+    "tau": 0.0001,
+    "arms_completed": 16,
+    "plain_runs_completed": 80,
+    "audited_arm_replays": 16,
+    "plain_vs_audit_exact_sha256_match": "16/16",
+    "total_audited_steps": 13703,
+    "total_false_acceptances": 0,
+    "unauthorized_derivative_calls": 0,
+    "fault_injections_4_passed": "4/4 (capability_denied, oom, stale_cache, gpu_error)",
+    "fault_injection_audited_steps": 3424,
+    "fault_injection_false_acceptances": 0,
+    "derivative_forbidden_checks": "2/2 (Brusselator BAGETHMW status=5 MOSAIC_PERMISSION_DENIED, Gray-Scott BA function-only success, 0 deriv calls)",
+    "homotopy_disclosure": "Steady-state GPU homotopy_continue verified 0 BDF1 seeds (ss_calls 4,275-38,520, folds=0, reversals=0, max_res<=5.820e-12, min_align=1.0000), separated from step-level Newton-homotopy continuation (4,230-4,280 calls, 100% accepted)."
+  },
+  "artifacts": [
+    "research/mosaic_v10q_qualification/N07/FACTORIAL_DIAGNOSTIC_SHARED_HOST.json",
+    "research/mosaic_v10q_qualification/N07/NODE_CLOSEOUT.json",
+    "research/mosaic_v10q_qualification/N07/SHA256SUMS"
+  ],
+  "note": "Required input M10Q-N06/cost_envelope (admission=achieved) is unmet and host remained shared_host. The complete 16x5 calibration-only GPU interaction diagnostic, step_oracle replays, 4 fault-injection CPU recoveries, and 2 MOSAIC_DERIV_FORBIDDEN checks passed with 0 false acceptances. No POLICY.json was frozen."
 }

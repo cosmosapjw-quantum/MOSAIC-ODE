@@ -1,0 +1,36 @@
+{
+  "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
+  "node_id": "M10Q-N09",
+  "runner_ready_for_dedicated_host": true,
+  "eligible_to_launch_360_cold": false,
+  "cold_360_processes_executed": 0,
+  "warm_180_pairs_executed": 0,
+  "policy_path": "research/mosaic_v10q_qualification/N07/POLICY.json",
+  "policy_admissible_cell_count": 0,
+  "host_check": {
+    "loadavg_1m": 12.44,
+    "loadavg_5m": 16.32,
+    "loadavg_15m": 17.74,
+    "loadavg_raw": "12.44 16.32 17.74 21/5444 1557028",
+    "nproc": 24,
+    "competing_gpu_apps": [
+      "1473290, ./venv/bin/python, 1620 MiB"
+    ],
+    "competing_gpu_app_count": 1,
+    "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 1725 MiB, 6131 MiB, 93 %",
+    "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
+    "host_class": "shared_host",
+    "host_dedicated": false
+  },
+  "blockers": [
+    "missing_frozen_N07_POLICY_json",
+    "host_not_dedicated(loadavg=12.44/16.32,gpu_apps=1)"
+  ],
+  "campaign_join_requirements": [
+    "benchmarks.qualification.assess(cold_rows).passed is True (180/180 pairs, 360 unique cold PIDs, empty CUDA_CACHE_PATH, cold B gpu_pairs > 0)",
+    "warm 180/180 pairs with warmups == 3 and B.gpu is True on 180/180",
+    "frozen N07/POLICY.json canonical SHA-256 matched on every row",
+    "dedicated_host predicate satisfied pre- and post-campaign",
+    "independent FP64 step_oracle replay on every arm (audited_accept_count == accepted_steps > 0, false_acceptances === 0, plain_traj_sha256 == audit_traj_sha256)"
+  ]
+}

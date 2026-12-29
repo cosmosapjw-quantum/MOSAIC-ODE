@@ -95,6 +95,8 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         "\"coupling_mode\":\"%s\","
         "\"model\":\"%s\","
         "\"route\":\"%s\","
+        "\"is_cal_case\":%s,"
+        "\"injected_fault\":\"%s\","
         "\"dim\":%zu,"
         "\"outputs\":%zu,"
         "\"tau\":%.16g,"
@@ -199,7 +201,11 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         "\"bdf1_steps\":%llu,"
         "\"bdf2_steps\":%llu,"
         "\"rescue_newton_iterations\":%llu,"
-        "\"rescue_krylov_iterations\":%llu"
+        "\"rescue_krylov_iterations\":%llu,"
+        "\"homotopy_folds_detected\":%llu,"
+        "\"homotopy_branch_reversals\":%llu,"
+        "\"homotopy_max_path_residual\":%.16g,"
+        "\"homotopy_min_alignment\":%.16g"
         "}"
         "}\n",
         r.success ? "true" : "false",
@@ -210,6 +216,8 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         json_escape(r.coupling_mode).c_str(),
         model_esc.c_str(),
         route_esc.c_str(),
+        r.is_cal_case ? "true" : "false",
+        json_escape(r.injected_fault).c_str(),
         r.dim,
         r.n_outputs,
         tau,
@@ -311,7 +319,11 @@ void emit_json_telemetry(const mosaic_ode::MosaicSolveResult &r, double tau, dou
         static_cast<unsigned long long>(m.bdf1_steps),
         static_cast<unsigned long long>(m.bdf2_steps),
         static_cast<unsigned long long>(m.rescue_newton_iterations),
-        static_cast<unsigned long long>(m.rescue_krylov_iterations));
+        static_cast<unsigned long long>(m.rescue_krylov_iterations),
+        static_cast<unsigned long long>(m.homotopy_folds_detected),
+        static_cast<unsigned long long>(m.homotopy_branch_reversals),
+        std::isfinite(m.homotopy_max_path_residual) ? m.homotopy_max_path_residual : 0.0,
+        std::isfinite(m.homotopy_min_alignment) ? m.homotopy_min_alignment : 0.0);
 }
 
 }  // namespace
@@ -321,7 +333,12 @@ int main(int argc, char **argv) {
     const char *lib_path = nullptr;
     const char *coupling_str = "shadow";
     const char *audit_ledger = nullptr;
+    const char *inject_fault_str = "none";
+    const char *deriv_policy_str = "provided_only";
     int case_id = -1;
+    bool is_cal_case = false;
+    bool saw_case = false;
+    bool saw_cal_case = false;
     double tau = 0.0;
     double rtol = 0.0;
     double atol = 0.0;
@@ -337,6 +354,15 @@ int main(int argc, char **argv) {
             flags = argv[++i];
         } else if (std::strcmp(argv[i], "--case") == 0 && i + 1 < argc) {
             if (!parse_int(argv[++i], case_id)) return 2;
+            saw_case = true;
+        } else if (std::strcmp(argv[i], "--cal-case") == 0 && i + 1 < argc) {
+            if (!parse_int(argv[++i], case_id)) return 2;
+            is_cal_case = true;
+            saw_cal_case = true;
+        } else if (std::strcmp(argv[i], "--inject-fault") == 0 && i + 1 < argc) {
+            inject_fault_str = argv[++i];
+        } else if (std::strcmp(argv[i], "--deriv-policy") == 0 && i + 1 < argc) {
+            deriv_policy_str = argv[++i];
         } else if (std::strcmp(argv[i], "--tau") == 0 && i + 1 < argc) {
             if (!parse_double(argv[++i], tau)) return 2;
         } else if (std::strcmp(argv[i], "--rtol") == 0 && i + 1 < argc) {
@@ -377,9 +403,42 @@ int main(int argc, char **argv) {
         return 2;
     }
 
+    if (saw_case && saw_cal_case) {
+        std::fprintf(stderr, "{\"error\":\"--case and --cal-case are mutually exclusive\"}\n");
+        return 2;
+    }
+
+    mosaic_ode::FaultInjectKind fault_inject = mosaic_ode::FaultInjectKind::None;
+    if (std::strcmp(inject_fault_str, "none") == 0) {
+        fault_inject = mosaic_ode::FaultInjectKind::None;
+    } else if (std::strcmp(inject_fault_str, "capability_denied") == 0) {
+        fault_inject = mosaic_ode::FaultInjectKind::CapabilityDenied;
+    } else if (std::strcmp(inject_fault_str, "oom") == 0) {
+        fault_inject = mosaic_ode::FaultInjectKind::SimulatedOom;
+    } else if (std::strcmp(inject_fault_str, "stale_cache") == 0) {
+        fault_inject = mosaic_ode::FaultInjectKind::StaleCache;
+    } else if (std::strcmp(inject_fault_str, "gpu_error") == 0) {
+        fault_inject = mosaic_ode::FaultInjectKind::GpuKernelError;
+    } else {
+        std::fprintf(stderr, "{\"error\":\"invalid --inject-fault value\"}\n");
+        return 2;
+    }
+
+    mosaic_derivative_policy deriv_policy = MOSAIC_DERIV_PROVIDED_ONLY;
+    if (std::strcmp(deriv_policy_str, "provided_only") == 0) {
+        deriv_policy = MOSAIC_DERIV_PROVIDED_ONLY;
+    } else if (std::strcmp(deriv_policy_str, "fd_allowed") == 0) {
+        deriv_policy = MOSAIC_DERIV_ALLOW_FD;
+    } else if (std::strcmp(deriv_policy_str, "forbidden") == 0) {
+        deriv_policy = MOSAIC_DERIV_FORBIDDEN;
+    } else {
+        std::fprintf(stderr, "{\"error\":\"invalid --deriv-policy value\"}\n");
+        return 2;
+    }
+
     if (flags == nullptr || case_id < 0 || case_id > 3 || !(tau > 0.0) ||
         !(rtol > 0.0) || !(atol > 0.0)) {
-        std::fprintf(stderr, "{\"error\":\"missing required CLI args (--flags --case --tau --rtol --atol)\"}\n");
+        std::fprintf(stderr, "{\"error\":\"missing required CLI args (--flags --case|--cal-case --tau --rtol --atol)\"}\n");
         return 2;
     }
 
@@ -390,7 +449,7 @@ int main(int argc, char **argv) {
         return 2;
     }
 
-    const std::size_t dim = mosaic_ode::builtin_case_dim(case_id);
+    const std::size_t dim = mosaic_ode::case_dim_for(case_id, is_cal_case);
     std::vector<double> y0;
     const double *y0_ptr = nullptr;
     std::size_t y0_len = 0u;
@@ -413,6 +472,7 @@ int main(int argc, char **argv) {
     cfg.module_mask = mask;
     cfg.flags_requested = flags;
     cfg.case_id = case_id;
+    cfg.is_cal_case = is_cal_case;
     cfg.tau = tau;
     cfg.rtol = rtol;
     cfg.atol = atol;
@@ -422,6 +482,8 @@ int main(int argc, char **argv) {
     cfg.t_end = mosaic_ode::builtin_case_t_end(case_id);
     cfg.explicit_companion_path = lib_path;
     cfg.coupling_mode = coupling_mode;
+    cfg.fault_inject = fault_inject;
+    cfg.derivative_policy = deriv_policy;
     cfg.rescue_trigger_wrms = rescue_trigger;
     cfg.gmres_m = static_cast<int32_t>(gmres_m);
     cfg.smw_max_rank = static_cast<int32_t>(smw_max_rank);
