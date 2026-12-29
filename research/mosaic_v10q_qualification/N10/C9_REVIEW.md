@@ -1,5 +1,25 @@
 # Independent C9 Audit Record — `MOSAIC-V10Q-QUALIFICATION-20261226` (`M10Q-N10`)
 
+## Pass 6 — Official Dedicated-Host `M10Q-N06` (`COST.json` Refutation) & Final Closeout Audit (`35cc658..217d721` + `N10/`)
+
+- **Auditor Subagent:** `3ffe993f-a901-462c-9556-1ed37adb2123` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)
+- **Overall Verdict:** **`PASS_WITH_MINOR_NOTES`**
+- **Severity Counts:** **`CRITICAL`: 0 | `HIGH`: 0 | `MEDIUM`: 0 | `LOW`: 3**
+
+### Independent Recomputation & Pass 5 Closures Verified
+- **`N06/COST.json` (official dedicated-host, `108/108` accuracy-verified runs):** `host_check_start` (`0.48/0.54`, `gpu_apps=0`) and `host_check_end` (`0.71/0.59`, `gpu_apps=0`) both `dedicated_host`; `binary_sha256` (`1b6c792be4109ba5...`) and `cuda_lib_sha256` (`de6e9349431dd55e...`) match `build-cuda-verify/` verbatim; `evaluate_cost_envelope_models(cells, margin=0.8) == COST.json["cost_model_summary"]` **exact (`True`)**; `I_hi = 141.34–149.01 ms`; `admissible_cell_count = 0/12` (empirical & median ratio); `dominant_barrier_counts = {"both": 12}`; LOCO 95% Student-`t` PI primary 3-mode coverage **`100/108 = 92.59%` obs (`50/54` + `50/54`) / `33/36 = 91.67%` cell medians (`17/18` + `16/18`)**; `pcr_rodas5p_1d` GPU/CPU slope ratio `3.0845×` slower on GPU (`5.7670e-4` vs `1.8697e-4`), `erk2d_dense_halo` `0.5041×` (`3.7552e-5` vs `7.4489e-5`, intercept `1.7052 ms`).
+- **Refreshed `N06/OVERLAP_CONTINUITY.json`:** `4/4` handoffs (`1,337` steps, `splice_gap=(0.0, 0.0)`, `fa=0`), `M1` `136` steps `0.0` diff, `L4` `RODAS5P_BANDED` `35+540=575` (`total_work=1115`) + `DOPRI5_DENSE` `30+149=179` (`754` steps, `fa=0`). Preserved `COST_DIAGNOSTIC_CONTENDED.json` & `COLD_INIT_PROFILE.json` untouched.
+- **DAG & stop rule:** `EXECUTION_STATE.json` records `M10Q-N01..N05` `completed/achieved`, `M10Q-N06` `completed/refuted_within_scope`, **`cost_envelope` NOT in `available_ports`**, `M10Q-N07..N09` `blocked/null`, `M10Q-N10` `completed/qualified_limited` (`HOLD`); zero `POLICY.json`/`EXTERNAL.json`/`CAMPAIGN.json`; `0/360` cold confirmation processes.
+- **Pass 5 `LOW` closures:** `LOW-1`, `LOW-3`, `LOW-4`, `LOW-5` **CLOSED** (`LOW-2` `cohort_cowork_v10p.cpp` warm Arm B `is_cal_case` intentionally deferred to preserve `N06/COST.json` binary hashes and disclosed in `N10/RELEASE_DECISION.json:215`).
+- **Docs & packaging identity:** `README.md` / `CHANGELOG.md` consistent with dedicated-host `refuted_within_scope` / `HOLD`; empty `git diff 217d721` across packaged dirs; all `*sha256*` fields in `N10/PACKAGE_VERIFICATION.json` valid 64-hex matching `N10/logs/*.sha256`; `source.zip` (`859408dc...`) identical 4/4; all 4 `lifecycle_*.log` confirm `217d721`.
+
+### Deferred Low Notes (non-blocking for definitive `HOLD` closeout)
+1. Deferred Pass 5 `LOW-2`: `benchmarks/cohort_cowork_v10p.cpp:2085-2099` warm Arm B `run_gpu_traj_solve` omits `is_cal_case` (defaults `false`; unaffected for confirmation and preserved to keep `N06/COST.json` binary hashes intact).
+2. `benchmarks/run_v10q_external.py:442-445`: partial-pairs (`both_dedicated=True`, `pairs < 15`) emits `"host_class": "dedicated_host"` alongside `"host_dedicated": false` (fail-closed, `0` speed ratios).
+3. Informational archival notes: `N06/COST.json` run dicts omit serialized `test_*` keys (enforced at capture time in `calibrate_v10q_cost.py:688-690,767-769`); historical Branch A prose in `N06/C9_REVIEW.md:40` cites the earlier `33+542`/`28+151` split (separated from the 2026-12-29 top section); `N06/NODE_CLOSEOUT.json` carries Branch A auditor `c1d393ba...` while Pass 6 is recorded here.
+
+---
+
 ## Pass 5 — Dedicated-Host Launchers (`N08`/`N09`), `cell_routes`, & Pass 4 LOW Closures Delta Audit (`e5ec4fa..11ca136` + `N10/`)
 
 - **Auditor Subagent:** `601507ae-a91a-40f3-b10f-f87b16a2ce2f` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)

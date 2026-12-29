@@ -10,8 +10,8 @@
   "no_main_merge": true,
   "no_package_published": true,
   "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
-  "packaged_source_commit": "11ca1368393f34881e671380403e30e8b6d20003",
-  "packaged_source_tree": "707beaf068229347f573beac30cf9b4aa6c823a7",
+  "packaged_source_commit": "217d72113fae5bb0d4d5a7df8a14a8828aa654d9",
+  "packaged_source_tree": "1eebe52ab885b905c49f6faf9ca779e43d5f08bc",
   "package_verification_path": "research/mosaic_v10q_qualification/N10/PACKAGE_VERIFICATION.json",
   "node_ledger": {
     "M10Q-N01": {
@@ -60,22 +60,28 @@
       "closeout": "research/mosaic_v10q_qualification/N05/NODE_CLOSEOUT.json"
     },
     "M10Q-N06": {
-      "execution_state": "blocked",
-      "outcome": null,
+      "execution_state": "completed",
+      "outcome": "refuted_within_scope",
       "port": "cost_envelope",
-      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
+      "commit": "217d72113fae5bb0d4d5a7df8a14a8828aa654d9",
       "c9_auditor_id": "c1d393ba-86fd-4572-bdd1-0ccb49ff814c",
-      "block_classification": "environment_non_dedicated_host",
+      "artifact": "research/mosaic_v10q_qualification/N06/COST.json",
+      "admissible_cell_count": 0,
+      "dominant_barrier_counts": {
+        "both": 12
+      },
+      "loco_primary_3mode_obs_coverage": "100/108 (92.59%)",
+      "loco_primary_3mode_cell_median_coverage": "33/36 (91.67%)",
       "pre_branch_b_hardening_resolved": true,
-      "closeout": "research/mosaic_v10q_qualification/N06/NODE_CLOSEOUT.json",
-      "branch_b_handler_implemented": true
+      "branch_b_handler_implemented": true,
+      "closeout": "research/mosaic_v10q_qualification/N06/NODE_CLOSEOUT.json"
     },
     "M10Q-N07": {
       "execution_state": "blocked",
       "outcome": null,
       "port": "frozen_candidate",
-      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
-      "block_classification": "upstream_port_unmet",
+      "commit": "217d72113fae5bb0d4d5a7df8a14a8828aa654d9",
+      "block_classification": "upstream_scientific_refutation",
       "closeout": "research/mosaic_v10q_qualification/N07/NODE_CLOSEOUT.json",
       "diagnostic_completed": true
     },
@@ -83,8 +89,8 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "external_matrix",
-      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
-      "block_classification": "upstream_port_unmet",
+      "commit": "217d72113fae5bb0d4d5a7df8a14a8828aa654d9",
+      "block_classification": "upstream_port_unmet_after_n06_refutation",
       "closeout": "research/mosaic_v10q_qualification/N08/NODE_CLOSEOUT.json",
       "diagnostic_completed": true
     },
@@ -92,8 +98,8 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "campaign_result",
-      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
-      "block_classification": "upstream_port_unmet_and_non_dedicated_host",
+      "commit": "217d72113fae5bb0d4d5a7df8a14a8828aa654d9",
+      "block_classification": "upstream_port_unmet_after_n06_refutation",
       "cold_360_processes_executed": 0,
       "warm_180_pairs_executed": 0,
       "closeout": "research/mosaic_v10q_qualification/N09/NODE_CLOSEOUT.json",
@@ -110,22 +116,14 @@
   },
   "blocking_reasons": [
     {
-      "id": "HOST-NOT-DEDICATED",
+      "id": "COLD-COST-BARRIER",
       "nodes": [
         "M10Q-N06",
         "M10Q-N07",
         "M10Q-N08",
         "M10Q-N09"
       ],
-      "detail": "External user CPU/GPU workloads kept host outside the canonical dedicated-host predicate (loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0): N06 shared_cpu_diagnostic 11.19/16.54 -> 12.44/16.32, N07 4.98/3.97 -> 4.73/4.39, N08 19.9/18.6 -> 13.78/16.87, N10 2.76/2.14 (gpu_apps=0). Official COST.json, POLICY.json, EXTERNAL.json, and CAMPAIGN.json (0/360 cold processes) remain unissued."
-    },
-    {
-      "id": "COLD-COST-BARRIER",
-      "nodes": [
-        "M10Q-N06",
-        "M10Q-N09"
-      ],
-      "detail": "In enriched 108-run accuracy-verified shared_cpu_diagnostic with real serial-gpu G_hi timing (LOCO 95% Student-t PI primary 3-mode coverage: 90/108 = 83.33% obs, 30/36 = 83.33% cell medians), 0/12 cells are admissible under the frozen 0.8 margin (both empirical and median ratio). Dominant barrier: 11/12 both (I_hi and G_hi > 0.8 * C_lo), 1/12 initialization_primary_context (cal-3:1e-08 Allen-Cahn 1024 DOPRI5_DENSE where G_hi=5.29 ms < 0.8*8.90=7.12 ms, blocked solely by I_hi=183.60 ms). Idle-GPU COLD_INIT_PROFILE.json confirms cuInit + primary context creation dominate 99.88%-99.94% of cold workspace_create."
+      "detail": "Official dedicated-host Branch B calibration (research/mosaic_v10q_qualification/N06/COST.json; loadavg 0.48/0.54 -> 0.71/0.59, competing_gpu_apps=0, RTX 3070 Ti 0% -> 1%; 108/108 accuracy-verified runs; LOCO 95% Student-t PI primary 3-mode coverage 100/108 = 92.59% obs, 33/36 = 91.67% cell medians) scientifically refuted cold GPU entry on 12/12 disjoint calibration cells under the frozen 0.8 margin (both empirical and median ratio; dominant_barrier_counts={'both': 12}). I_hi=141.34-149.01 ms (CUDA primary context + cuInit floor) exceeds 0.8*C_lo on every cell, AND G_hi alone exceeds 0.8*C_lo on every cell (including cal-3:1e-08 Allen-Cahn 1024 DOPRI5_DENSE: G_hi=4.22 ms vs 0.8*5.05=4.04 ms). OLS scaling: pcr_rodas5p_1d gpu slope 5.77e-4 ms/DOF-step (R^2=0.99994) is 3.08x slower than cpu 1.87e-4 (R^2=0.9979); erk2d_dense_halo gpu slope 3.76e-5 (R^2=0.6128, intercept 1.71 ms) is 0.50x cpu 7.45e-5 (R^2=0.9391). Per M10Q-N06 stop rule, 0/360 cold confirmation processes were executed and no POLICY.json was frozen. Idle-GPU COLD_INIT_PROFILE.json and historical COST_DIAGNOSTIC_CONTENDED.json are preserved untouched."
     },
     {
       "id": "PUBLIC-CALLBACK-UNAUDITED-FALSE-ACCEPTANCES",
@@ -141,7 +139,7 @@
       "nodes": [
         "M10Q-N08"
       ],
-      "detail": "Upstream frozen_candidate (M10Q-N07) is blocked, so no official L4 external speed ratios were published. Disjoint calibration-grid diagnostic (N08/EXTERNAL_DIAGNOSTIC_SHARED_HOST.json) accounts all 72/72 cells: matched=2 (scipy_radau cal-0/cal-1 tau=1e-4), unmatched=22, failed=0, unavailable=48 (sundials_cvode, hairer_radau5, diffsol, vigilode); speed_ratios_published=0, broad_superiority_claim_prohibited=true."
+      "detail": "Upstream frozen_candidate (M10Q-N07) is blocked because official dedicated-host M10Q-N06 returned refuted_within_scope (0/12 admissible), so no official L4 external speed ratios were published. Disjoint calibration-grid diagnostic (N08/EXTERNAL_DIAGNOSTIC_SHARED_HOST.json) accounts all 72/72 cells: matched=2 (scipy_radau cal-0/cal-1 tau=1e-4), unmatched=22, failed=0, unavailable=48 (sundials_cvode, hairer_radau5, diffsol, vigilode); speed_ratios_published=0, broad_superiority_claim_prohibited=true."
     }
   ],
   "step_oracle_verified_coverage": {
@@ -211,10 +209,9 @@
     ]
   },
   "next_entry_point_on_dedicated_host": [
-    "Confirm loadavg_1m < 1.0, loadavg_5m < 1.0, and competing_gpu_apps == 0.",
-    "Run M10Q-N06 Branch B dedicated-host calibration (all M1/L1-L6 pre-Branch-B items already resolved) -> freeze COST.json only if >= 1 cell passes <= 0.8 * C_lo (either serial or overlap).",
-    "Note from COLD_INIT_PROFILE.json: cold primary context + cuInit floor is ~160-164 ms per fresh process, so single-IVP cold speedup requires either larger/stiffer problems where CPU runtime >> 200 ms or amortizing context init in a warm/persistent server scope (separate from cold_single_ivp).",
-    "If admitted, run M10Q-N07 (16x5 interaction & POLICY.json freeze) -> M10Q-N08 (external L4 matrix) and M10Q-N09 (360 cold + 180 warm confirmation campaign).",
-    "Re-run M10Q-N10 from clean committed source to re-evaluate PRODUCTION_ELIGIBLE."
+    "MOSAIC-V10Q-QUALIFICATION-20261226 is definitively closed at HOLD after official dedicated-host M10Q-N06 refuted cold single-IVP GPU entry on 12/12 calibration cells under the frozen 0.8 margin (zero new nodes permitted in this locked DAG).",
+    "To earn cold_single_ivp GPU speedup in a future separately authorized plan, address both measured barriers: (1) redesign 1D RODAS5P_BANDED GPU solver (multi-CTA / warp-tiled block-banded PCR/Thomas) because current G_hi slope is 3.08x slower than CPU, and (2) target larger/stiffer cohorts where single-IVP CPU runtime >> 200 ms so the ~141-149 ms CUDA primary-context initialization floor fits inside 0.8 * C_lo.",
+    "Alternatively, authorize a separate warm/persistent-session server qualification scope (distinct from cold_single_ivp) where CUDA primary-context initialization is amortized across solves (COLD_INIT_PROFILE.json second workspace_create: 0.09-0.20 ms).",
+    "Before executing any future live M10Q-N09 campaign, also close Pass 5 LOW-2 (forward is_cal_case in cohort_cowork_v10p.cpp warm Arm B branch, unaffected when is_cal_case=False)."
   ]
 }

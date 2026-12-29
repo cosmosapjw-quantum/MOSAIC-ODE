@@ -1,6 +1,6 @@
 /tmp/v10q_pkg_gpu312/source.bundle is okay
 The bundle contains this ref:
-11ca1368393f34881e671380403e30e8b6d20003 HEAD
+217d72113fae5bb0d4d5a7df8a14a8828aa654d9 HEAD
 The bundle records a complete history.
 The bundle uses this hash algorithm: sha1
 No errors detected in compressed data of /tmp/v10q_pkg_gpu312/source.zip.
@@ -60,14 +60,14 @@ Call Stack (most recent call first):
 
 
 -- Found Torch: /home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/torch/lib/libtorch.so  
--- Configuring done (5.9s)
+-- Configuring done (5.7s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/tmp.LoVhCLuKW9/build
+-- Build files have been written to: /tmp/tmp.uUvhG2fcgN/build
+[  3%] Building CXX object CMakeFiles/weaveode_nvrtc.dir/cuda/runtime_rhs_nvrtc.cpp.o
 [  7%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/core.cpp.o
-[  7%] Building CXX object CMakeFiles/weaveode_nvrtc.dir/cuda/runtime_rhs_nvrtc.cpp.o
 [ 11%] Linking CXX static library libweaveode_nvrtc.a
-[ 11%] Built target weaveode_nvrtc
 [ 15%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/capabilities.cpp.o
+[ 15%] Built target weaveode_nvrtc
 [ 19%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/routing/work_model.cpp.o
 [ 23%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/cowork/companion_loader.cpp.o
 [ 26%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/cowork/rhs_ast.cpp.o
@@ -79,8 +79,8 @@ Call Stack (most recent call first):
 [ 50%] Building CXX object CMakeFiles/weaveode_core.dir/cpp/integrators/poly_session.cpp.o
 [ 53%] Linking CXX static library libweaveode_core.a
 [ 53%] Built target weaveode_core
-[ 57%] Building CXX object CMakeFiles/mosaic_gpu.dir/cuda/device_arena.cpp.o
-[ 61%] Building CXX object CMakeFiles/mosaic_gpu.dir/cuda/nvrtc_cache.cpp.o
+[ 57%] Building CXX object CMakeFiles/mosaic_gpu.dir/cuda/nvrtc_cache.cpp.o
+[ 61%] Building CXX object CMakeFiles/mosaic_gpu.dir/cuda/device_arena.cpp.o
 [ 65%] Building CXX object CMakeFiles/mosaic_gpu.dir/cuda/package_probe.cpp.o
 [ 69%] Building CXX object CMakeFiles/mosaic_gpu.dir/cpp/cowork/cowork_scheduler.cpp.o
 [ 73%] Building CUDA object CMakeFiles/mosaic_gpu.dir/cuda/shadow_regime_probe.cu.o
@@ -177,18 +177,18 @@ creating build/temp.linux-x86_64-cpython-312/cpp
 creating build/temp.linux-x86_64-cpython-312/cpp/cowork
 creating build/temp.linux-x86_64-cpython-312/cpp/integrators
 creating build/temp.linux-x86_64-cpython-312/cpp/routing
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/capabilities.cpp -o build/temp.linux-x86_64-cpython-312/cpp/capabilities.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/core.cpp -o build/temp.linux-x86_64-cpython-312/cpp/core.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/cowork/companion_loader.cpp -o build/temp.linux-x86_64-cpython-312/cpp/cowork/companion_loader.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/cowork/integrated_driver.cpp -o build/temp.linux-x86_64-cpython-312/cpp/cowork/integrated_driver.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/cowork/rhs_ast.cpp -o build/temp.linux-x86_64-cpython-312/cpp/cowork/rhs_ast.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/bdf_nordsieck.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/bdf_nordsieck.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/dopri5_session.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/dopri5_session.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/lawson_exp.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/lawson_exp.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/poly_session.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/poly_session.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/rodas5p_causal.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/rodas5p_causal.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/python_module.cpp -o build/temp.linux-x86_64-cpython-312/cpp/python_module.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
-x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.LoVhCLuKW9/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/routing/work_model.cpp -o build/temp.linux-x86_64-cpython-312/cpp/routing/work_model.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/capabilities.cpp -o build/temp.linux-x86_64-cpython-312/cpp/capabilities.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/core.cpp -o build/temp.linux-x86_64-cpython-312/cpp/core.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/cowork/companion_loader.cpp -o build/temp.linux-x86_64-cpython-312/cpp/cowork/companion_loader.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/cowork/integrated_driver.cpp -o build/temp.linux-x86_64-cpython-312/cpp/cowork/integrated_driver.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/cowork/rhs_ast.cpp -o build/temp.linux-x86_64-cpython-312/cpp/cowork/rhs_ast.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/bdf_nordsieck.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/bdf_nordsieck.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/dopri5_session.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/dopri5_session.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/lawson_exp.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/lawson_exp.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/poly_session.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/poly_session.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/integrators/rodas5p_causal.cpp -o build/temp.linux-x86_64-cpython-312/cpp/integrators/rodas5p_causal.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/python_module.cpp -o build/temp.linux-x86_64-cpython-312/cpp/python_module.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
+x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/tmp/tmp.uUvhG2fcgN/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/numpy/_core/include -I/home/cosmosapjw/MOSAIC-ODE/.venv/include -I/usr/include/python3.12 -c cpp/routing/work_model.cpp -o build/temp.linux-x86_64-cpython-312/cpp/routing/work_model.o -std=c++20 -O3 -Wall -Wextra -Wpedantic
 x86_64-linux-gnu-g++ -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -shared -Wl,-O1 -Wl,-Bsymbolic-functions build/temp.linux-x86_64-cpython-312/cpp/capabilities.o build/temp.linux-x86_64-cpython-312/cpp/core.o build/temp.linux-x86_64-cpython-312/cpp/cowork/companion_loader.o build/temp.linux-x86_64-cpython-312/cpp/cowork/integrated_driver.o build/temp.linux-x86_64-cpython-312/cpp/cowork/rhs_ast.o build/temp.linux-x86_64-cpython-312/cpp/integrators/bdf_nordsieck.o build/temp.linux-x86_64-cpython-312/cpp/integrators/dopri5_session.o build/temp.linux-x86_64-cpython-312/cpp/integrators/lawson_exp.o build/temp.linux-x86_64-cpython-312/cpp/integrators/poly_session.o build/temp.linux-x86_64-cpython-312/cpp/integrators/rodas5p_causal.o build/temp.linux-x86_64-cpython-312/cpp/python_module.o build/temp.linux-x86_64-cpython-312/cpp/routing/work_model.o -L/usr/lib/x86_64-linux-gnu -ldl -o build/lib.linux-x86_64-cpython-312/weaveode/_native.cpython-312-x86_64-linux-gnu.so
 /home/cosmosapjw/MOSAIC-ODE/.venv/lib/python3.12/site-packages/setuptools/_distutils/cmd.py:90: SetuptoolsDeprecationWarning: setup.py install is deprecated.
 !!

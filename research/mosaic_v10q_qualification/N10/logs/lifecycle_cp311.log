@@ -1,9 +1,9 @@
-=== CP311 CPU WHEEL LIFECYCLE (SOURCE_COMMIT=11ca1368393f34881e671380403e30e8b6d20003) ===
+=== CP311 CPU WHEEL LIFECYCLE (SOURCE_COMMIT=217d72113fae5bb0d4d5a7df8a14a8828aa654d9) ===
 PRE_INSTALL_CLEAN_OK
 Using Python 3.11.18 environment at: /tmp/v10q_b311
 Resolved 1 package in 0.93ms
-Prepared 1 package in 12ms
-Installed 1 package in 0.73ms
+Prepared 1 package in 13ms
+Installed 1 package in 0.74ms
  + mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_cpu311/mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl)
 CP311_CPU_INSTALL1_OK shape=[1, 18] err=1.748e-10 env_mutated=False overflow_checked=[-1,2**64+8] false_acc=None
 Using Python 3.11.18 environment at: /tmp/v10q_b311
@@ -11,7 +11,7 @@ Uninstalled 1 package in 1ms
  - mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_cpu311/mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl)
 CP311_CPU_UNINSTALL_OK missing_modules=[mosaic_ode,weaveode]
 Using Python 3.11.18 environment at: /tmp/v10q_b311
-Resolved 1 package in 0.87ms
+Resolved 1 package in 0.88ms
 Installed 1 package in 2ms
  + mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_cpu311/mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl)
 CP311_CPU_REINSTALL_OK err=1.748e-10
