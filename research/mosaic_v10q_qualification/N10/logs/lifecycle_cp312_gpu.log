@@ -1,15 +1,18 @@
-=== CP312 GPU WHEEL LIFECYCLE (SOURCE_COMMIT=2679b64009b8729b9b0e197ad03ddf81c619da97) ===
+=== CP312 GPU WHEEL LIFECYCLE (SOURCE_COMMIT=c2f2ed5ea837c69731a69a90429a8e11f69cd5a2) ===
 PRE_INSTALL_CLEAN_OK
-Processing /tmp/v10q_n10_pkg_gpu/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
-Installing collected packages: mosaic-ode
-Successfully installed mosaic-ode-0.2.0a0
-CP312_GPU_INSTALL1_OK companions=['libmosaic_cuda_fast.so', 'libmosaic_gpu.so', 'libmosaic_nvrtc_fast.so'] probe=0 cuda_abi=0 nvrtc_abi=0 nvrtc_err=2.878e-11 coupling_mode='nvrtc_gpu_single_launch' nvrtc_gpu_used=True env_mutated=False
-MISSING_COMPANION_FALLBACK_OK auto_err=3.404e-10 gpu_on_err='/tmp/v10q_n10_v312_gpu/lib/python3.12/site-packages/weaveode/libmosaic_nvrtc_fast.so: cannot open shared object file: No such file or directory'
-Found existing installation: mosaic-ode 0.2.0a0
-Uninstalling mosaic-ode-0.2.0a0:
-  Successfully uninstalled mosaic-ode-0.2.0a0
+Using Python 3.12.3 environment at: /tmp/v10q_v312_gpu
+Resolved 1 package in 0.99ms
+Prepared 1 package in 16ms
+Installed 1 package in 0.86ms
+ + mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_gpu312/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl)
+CP312_GPU_INSTALL1_OK companions=['libmosaic_cuda_fast.so', 'libmosaic_gpu.so', 'libmosaic_nvrtc_fast.so'] probe=0 cuda_abi=0 nvrtc_abi=0 nvrtc_err=1.748e-10 coupling_mode='nvrtc_gpu_single_launch' nvrtc_gpu_used=True env_mutated=False
+MISSING_COMPANION_FALLBACK_OK auto_err=2.546e-09 gpu_on_err='/tmp/v10q_v312_gpu/lib/python3.12/site-packages/weaveode/libmosaic_nvrtc_fast.so: cannot open shared object file: No such file or directory'
+Using Python 3.12.3 environment at: /tmp/v10q_v312_gpu
+Uninstalled 1 package in 1ms
+ - mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_gpu312/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl)
 CP312_GPU_UNINSTALL_OK missing_modules=[mosaic_ode,weaveode] stale_companions=0
-Processing /tmp/v10q_n10_pkg_gpu/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl
-Installing collected packages: mosaic-ode
-Successfully installed mosaic-ode-0.2.0a0
-CP312_GPU_REINSTALL_OK probe=0 nvrtc_err=2.878e-11 nvrtc_gpu_used=True
+Using Python 3.12.3 environment at: /tmp/v10q_v312_gpu
+Resolved 1 package in 0.94ms
+Installed 1 package in 2ms
+ + mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_gpu312/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl)
+CP312_GPU_REINSTALL_OK probe=0 nvrtc_err=1.748e-10 nvrtc_gpu_used=True

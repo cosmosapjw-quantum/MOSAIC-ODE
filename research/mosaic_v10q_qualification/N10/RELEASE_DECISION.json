@@ -10,8 +10,8 @@
   "no_main_merge": true,
   "no_package_published": true,
   "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
-  "packaged_source_commit": "2679b64009b8729b9b0e197ad03ddf81c619da97",
-  "packaged_source_tree": "b68667d83d51be36a260eb1bf2241ee9371474fa",
+  "packaged_source_commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
+  "packaged_source_tree": "20b4912c96d122cd05b0bddac222ec0d96a25dbe",
   "package_verification_path": "research/mosaic_v10q_qualification/N10/PACKAGE_VERIFICATION.json",
   "node_ledger": {
     "M10Q-N01": {
@@ -63,37 +63,43 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "cost_envelope",
-      "commit": "2679b64009b8729b9b0e197ad03ddf81c619da97",
+      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
       "c9_auditor_id": "c1d393ba-86fd-4572-bdd1-0ccb49ff814c",
       "block_classification": "environment_non_dedicated_host",
       "pre_branch_b_hardening_resolved": true,
-      "closeout": "research/mosaic_v10q_qualification/N06/NODE_CLOSEOUT.json"
+      "closeout": "research/mosaic_v10q_qualification/N06/NODE_CLOSEOUT.json",
+      "branch_b_handler_implemented": true
     },
     "M10Q-N07": {
       "execution_state": "blocked",
       "outcome": null,
       "port": "frozen_candidate",
-      "commit": "e6451d9a772992005e55b0a6f82a584ba75f8f9f",
+      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
       "block_classification": "upstream_port_unmet",
-      "closeout": "research/mosaic_v10q_qualification/N07/NODE_CLOSEOUT.json"
+      "closeout": "research/mosaic_v10q_qualification/N07/NODE_CLOSEOUT.json",
+      "diagnostic_completed": true
     },
     "M10Q-N08": {
       "execution_state": "blocked",
       "outcome": null,
       "port": "external_matrix",
-      "commit": "e6451d9a772992005e55b0a6f82a584ba75f8f9f",
+      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
       "block_classification": "upstream_port_unmet",
-      "closeout": "research/mosaic_v10q_qualification/N08/NODE_CLOSEOUT.json"
+      "closeout": "research/mosaic_v10q_qualification/N08/NODE_CLOSEOUT.json",
+      "diagnostic_completed": true
     },
     "M10Q-N09": {
       "execution_state": "blocked",
       "outcome": null,
       "port": "campaign_result",
-      "commit": "e6451d9a772992005e55b0a6f82a584ba75f8f9f",
+      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
       "block_classification": "upstream_port_unmet_and_non_dedicated_host",
       "cold_360_processes_executed": 0,
       "warm_180_pairs_executed": 0,
-      "closeout": "research/mosaic_v10q_qualification/N09/NODE_CLOSEOUT.json"
+      "closeout": "research/mosaic_v10q_qualification/N09/NODE_CLOSEOUT.json",
+      "runner_ready_for_dedicated_host": false,
+      "join_gate_ready_for_dedicated_host": true,
+      "live_launcher_implemented": false
     },
     "M10Q-N10": {
       "execution_state": "completed",
@@ -105,23 +111,37 @@
   "blocking_reasons": [
     {
       "id": "HOST-NOT-DEDICATED",
-      "nodes": ["M10Q-N06", "M10Q-N07", "M10Q-N08", "M10Q-N09"],
-      "detail": "External user CPU workloads kept host loadavg above the canonical dedicated-host predicate (loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0): initial N06 pass 12.18/13.56 start and 13.61/13.79 end; pre-Branch-B hardening re-run 7.03/10.01 start and 6.94/9.69 end on 24 cores (9.34/9.20 recorded in N10/HOST_CHECK.json). GPU had 0 competing apps. Official COST.json, POLICY.json, EXTERNAL.json, and CAMPAIGN.json (0/360 cold processes executed) could not be officially executed."
+      "nodes": [
+        "M10Q-N06",
+        "M10Q-N07",
+        "M10Q-N08",
+        "M10Q-N09"
+      ],
+      "detail": "External user CPU/GPU workloads kept host outside the canonical dedicated-host predicate (loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0): N06 shared_cpu_diagnostic 11.19/16.54 -> 12.44/16.32, N07 4.98/3.97 -> 4.73/4.39, N08 19.9/18.6 -> 13.78/16.87, N10 7.39/5.45 (gpu_apps=1). Official COST.json, POLICY.json, EXTERNAL.json, and CAMPAIGN.json (0/360 cold processes) remain unissued."
     },
     {
       "id": "COLD-COST-BARRIER",
-      "nodes": ["M10Q-N06", "M10Q-N09"],
-      "detail": "In contended diagnostic calibration over 12 disjoint cells (Brusselator 256/1024, Gray-Scott 16x16x2=512, Allen-Cahn 32x32=1024), cold CUDA initialization (workspace_create median 154.926-162.710 ms on serial arm, 158.859-162.754 ms on overlap arm; idle-GPU COLD_INIT_PROFILE.json confirms cudaGetDevice 64.728 ms + first_ctx_cudaStreamCreate 98.164 ms, rodas5p_1024 first=164.355 ms vs same-PID second=0.200 ms, 99.88% primary context, erk2d_1024 first=160.620 ms vs second=0.091 ms, 99.94%) exceeds pure single-IVP CPU time (0.997-54.526 ms). Serial GPU median is 158.921-315.470 ms and overlap-cowork median is 160.758-164.353 ms (ovl_gpu_cnt=0). Single-alloc consolidation saves <0.05 ms and CUDA_MODULE_LOADING=LAZY vs EAGER saves ~10.9 ms (155.731 vs 166.596 ms). Under the frozen 0.8 cost margin, 0/12 cells are admissible for cold GPU entry."
+      "nodes": [
+        "M10Q-N06",
+        "M10Q-N09"
+      ],
+      "detail": "In enriched 108-run accuracy-verified shared_cpu_diagnostic with real serial-gpu G_hi timing (LOCO 95% Student-t PI primary 3-mode coverage: 90/108 = 83.33% obs, 30/36 = 83.33% cell medians), 0/12 cells are admissible under the frozen 0.8 margin (both empirical and median ratio). Dominant barrier: 11/12 both (I_hi and G_hi > 0.8 * C_lo), 1/12 initialization_primary_context (cal-3:1e-08 Allen-Cahn 1024 DOPRI5_DENSE where G_hi=5.29 ms < 0.8*8.90=7.12 ms, blocked solely by I_hi=183.60 ms). Idle-GPU COLD_INIT_PROFILE.json confirms cuInit + primary context creation dominate 99.88%-99.94% of cold workspace_create."
     },
     {
       "id": "PUBLIC-CALLBACK-UNAUDITED-FALSE-ACCEPTANCES",
-      "nodes": ["M10Q-N02", "M10Q-N04", "M10Q-N10"],
+      "nodes": [
+        "M10Q-N02",
+        "M10Q-N04",
+        "M10Q-N10"
+      ],
       "detail": "Public Python callback solve_ivp returns false_acceptances=None when independent step_oracle replay is not attached (and NVRTC/LAWSON routes emit no step ledger). None is never treated as integer 0."
     },
     {
       "id": "EXTERNAL-MATRIX-UNEXECUTED",
-      "nodes": ["M10Q-N08"],
-      "detail": "Upstream frozen_candidate (M10Q-N07) is blocked, so no new L4 equal-error external solver speed ratios were generated. Historical v1.0p SciPy rows remain 30/30 target met and 3/30 strict two-metric matched; broad external superiority claims are prohibited."
+      "nodes": [
+        "M10Q-N08"
+      ],
+      "detail": "Upstream frozen_candidate (M10Q-N07) is blocked, so no official L4 external speed ratios were published. Disjoint calibration-grid diagnostic (N08/EXTERNAL_DIAGNOSTIC_SHARED_HOST.json) accounts all 72/72 cells: matched=2 (scipy_radau cal-0/cal-1 tau=1e-4), unmatched=22, failed=0, unavailable=48 (sundials_cvode, hairer_radau5, diffsol, vigilode); speed_ratios_published=0, broad_superiority_claim_prohibited=true."
     }
   ],
   "step_oracle_verified_coverage": {
@@ -151,13 +171,27 @@
     "additional_l4_fallback_stitched_steps": {
       "audited_steps": 754,
       "false_acceptances": 0,
-      "routes": ["RODAS5P_BANDED (real PCR fault injection)", "DOPRI5_DENSE (simulated suffix failure)"]
+      "routes": [
+        "RODAS5P_BANDED (real PCR fault injection)",
+        "DOPRI5_DENSE (simulated suffix failure)"
+      ]
     },
-    "public_callback_unaudited_false_acceptances": null
+    "public_callback_unaudited_false_acceptances": null,
+    "additional_n07_cal_factorial_and_fault_steps": {
+      "factorial_16_arms_steps": 13703,
+      "fault_injection_4_steps": 3424,
+      "false_acceptances": 0,
+      "unauthorized_derivative_calls": 0,
+      "artifact": "research/mosaic_v10q_qualification/N07/FACTORIAL_DIAGNOSTIC_SHARED_HOST.json"
+    }
   },
   "qualified_limited_scope": {
     "same_source_cpu_and_gpu_packaging": true,
-    "verified_python_versions": ["3.11", "3.12", "3.13"],
+    "verified_python_versions": [
+      "3.11",
+      "3.12",
+      "3.13"
+    ],
     "cpu_ctest": "10/10 (Release + ASan+UBSan+LSan 0 errors/0 leaks)",
     "cuda_ctest": "24/24",
     "compute_sanitizer_sequential": "18/18 passed (memcheck 6/6, initcheck 3/3, racecheck 4/4, synccheck 5/5; 5 cells disclosed unmeasured in N05/SANITIZER_SUMMARY.json)",

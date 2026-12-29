@@ -1,5 +1,17 @@
-=== CP313 CPU WHEEL LIFECYCLE (SOURCE_COMMIT=2679b64009b8729b9b0e197ad03ddf81c619da97) ===
-CP313 PRE_INSTALL_CLEAN_OK
-CP313 INSTALL1_OK shape=(1, 18) err=2.878e-11 env_mutated=False overflow_checked=[-1,2**64+8] false_acc=None file=/tmp/v10q_n10_v313/lib/python3.13/site-packages/mosaic_ode/__init__.py
-CP313 UNINSTALL_OK missing_modules=[mosaic_ode,weaveode]
-CP313 REINSTALL_OK err=2.878e-11
+=== CP313 CPU WHEEL LIFECYCLE (SOURCE_COMMIT=c2f2ed5ea837c69731a69a90429a8e11f69cd5a2) ===
+PRE_INSTALL_CLEAN_OK
+Using Python 3.13.7 environment at: /tmp/v10q_b313
+Resolved 1 package in 0.87ms
+Prepared 1 package in 13ms
+Installed 1 package in 0.81ms
+ + mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_cpu313/mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl)
+CP313_CPU_INSTALL1_OK shape=[1, 18] err=1.748e-10 env_mutated=False overflow_checked=[-1,2**64+8] false_acc=None
+Using Python 3.13.7 environment at: /tmp/v10q_b313
+Uninstalled 1 package in 2ms
+ - mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_cpu313/mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl)
+CP313_CPU_UNINSTALL_OK missing_modules=[mosaic_ode,weaveode]
+Using Python 3.13.7 environment at: /tmp/v10q_b313
+Resolved 1 package in 1ms
+Installed 1 package in 2ms
+ + mosaic-ode==0.2.0a0 (from file:///tmp/v10q_pkg_cpu313/mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl)
+CP313_CPU_REINSTALL_OK err=1.748e-10

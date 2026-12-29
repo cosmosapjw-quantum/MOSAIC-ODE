@@ -6,15 +6,25 @@
   "outcome": "qualified_limited",
   "release_decision": "HOLD",
   "production_eligible": false,
-  "packaged_source_commit": "2679b64009b8729b9b0e197ad03ddf81c619da97",
-  "packaged_source_tree": "b68667d83d51be36a260eb1bf2241ee9371474fa",
+  "packaged_source_commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
+  "packaged_source_tree": "20b4912c96d122cd05b0bddac222ec0d96a25dbe",
   "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
-  "c9_auditor_id": "f5e57082-5321-430a-893b-33ff0fc7997f",
+  "c9_auditor_id": "96548e8d-c87e-48ac-8e05-b31037bd0d45",
+  "c9_prior_auditor_ids": [
+    "602ca416-84b6-49ea-8bc8-89b6aee9d187",
+    "f5e57082-5321-430a-893b-33ff0fc7997f",
+    "28e07a06-df33-43ed-991c-3c3fb76762f7"
+  ],
   "c9_prior_whole_branch_auditor_id": "602ca416-84b6-49ea-8bc8-89b6aee9d187",
   "c9_verdict": "PASS_WITH_MINOR_NOTES",
   "c9_open_critical_high": 0,
   "c9_open_medium": 0,
-  "c9_low_deferred_for_source_identity": [],
+  "c9_low_deferred_for_source_identity": [
+    "Pass 3 L4 / Pass 4 LOW-1: synthetic stale_cache counter branch when !flag_w && !flag_h (cpp/cowork/integrated_driver.cpp:2504)",
+    "Pass 4 LOW-2: admissible_cells isinstance(list) and pol.get guard in run_v10q_external.py:162 / run_v10q_campaign.py:70,161",
+    "Pass 4 LOW-3: warm-row strict int type checks and arm-A gpu is False check in join_and_assess_v10q_campaign (run_v10q_campaign.py:88-127)",
+    "Pass 4 LOW-4: in-process SciPy BLAS/OpenMP thread pinning nuance in _run_scipy_cal (no impact while official_ready=False, speed_ratios_published=0)"
+  ],
   "artifacts": [
     "research/mosaic_v10q_qualification/N10/SOURCE_COMMIT",
     "research/mosaic_v10q_qualification/N10/HOST_CHECK.json",
