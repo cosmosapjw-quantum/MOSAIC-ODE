@@ -2337,7 +2337,8 @@ MosaicSolveResult solve_ivp_mosaic(
                                         result.module_stats.homotopy_max_path_residual,
                                         hres.max_residual);
                                 }
-                                if (std::isfinite(hres.min_alignment)) {
+                                if ((hrc == MOSAIC_OK || hres.steps_taken > 0) &&
+                                    std::isfinite(hres.min_alignment)) {
                                     if (!saw_homotopy_alignment) {
                                         result.module_stats.homotopy_min_alignment = hres.min_alignment;
                                         saw_homotopy_alignment = true;

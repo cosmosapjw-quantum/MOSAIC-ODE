@@ -30,7 +30,7 @@ import scipy
 from scipy.integrate import solve_ivp
 
 from benchmarks.calibrate_v10q_cost import CAL_SPECS, check_disjoint_refs, check_host
-from benchmarks.calibrate_v10r_policy import _error_ok
+from benchmarks.calibrate_v10r_policy import _error_ok, canonical_policy_sha256
 from benchmarks.qualification import errors, matching
 from benchmarks.reaction_reference import problem
 
@@ -122,7 +122,11 @@ def _run_mosaic_cpu_cal(cid: int, route: str, rtol: float, atol: float) -> tuple
         "--atol", f"{atol:.16g}",
         "--cold-mode", "cpu-abstain",
     ]
-    proc = subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+    env = dict(os.environ)
+    env["OPENBLAS_NUM_THREADS"] = "1"
+    env["OMP_NUM_THREADS"] = "1"
+    env["MKL_NUM_THREADS"] = "1"
+    proc = subprocess.run(cmd, capture_output=True, env=env, timeout=120, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"mosaic cpu failed cid={cid} route={route}: {proc.stderr.decode('utf-8', 'replace')}")
     meta = json.loads(proc.stderr.decode("utf-8"))
@@ -146,19 +150,32 @@ def _run_scipy_cal(method: str, model: str, dim: int, rtol: float, atol: float) 
     return float(elapsed), traj, int(sol.nfev)
 
 
+def verify_policy_for_external(policy_path: Path) -> tuple[bool, str | None]:
+    if not policy_path.is_file():
+        return False, "missing_frozen_N07_POLICY_json"
+    try:
+        pol = json.loads(policy_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return False, f"unreadable_policy_json:{exc}"
+    if canonical_policy_sha256(pol) != pol.get("policy_sha256"):
+        return False, "corrupt_N07_POLICY_sha256"
+    if not pol.get("admissible_cells"):
+        return False, "policy_has_zero_admissible_cells"
+    return True, None
+
+
 def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
     disjoint_info = check_disjoint_refs()
     host_start = check_host()
     comparators = probe_comparators()
     policy_path = N07_DIR / "POLICY.json"
-    official_ready = (
-        (not force_diagnostic)
-        and bool(host_start["host_dedicated"])
-        and policy_path.is_file()
-    )
+    policy_verified, policy_reason = verify_policy_for_external(policy_path)
+    # This runner executes single unrepeated timings strictly on calibration grids (CAL_SPECS);
+    # official EXTERNAL.json emission requires dedicated confirmation-grid 15 AB/BA pairs.
+    _ = force_diagnostic
+    official_ready = False
 
     rows: list[dict[str, Any]] = []
-    mosaic_cache: dict[tuple[int, float], tuple[float, list[float], str]] = {}
     for sp in CAL_SPECS:
         cid = sp["cal_case"]
         ref = np.load(CAL_REF_DIR / f"cal-{cid}-Radau.npy", allow_pickle=False)
@@ -180,10 +197,12 @@ def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
                             best_m = (s_m, cand_route, cand_rtol, er_m)
                         break
             if best_m is None:
-                m_s, route, m_rtol, m_err = _run_mosaic_cpu_cal(cid, m_candidates[0], tau * 0.01, tau * 1e-4)[0], m_candidates[0], tau * 0.01, [float("inf"), float("inf")]
+                m_s: float | None = None
+                route = m_candidates[0]
+                m_rtol: float | None = None
+                m_err: list[float] | None = None
             else:
                 m_s, route, m_rtol, m_err = best_m
-            mosaic_cache[(cid, tau)] = (m_s, m_err, route)
 
             for comp in COMPARATORS:
                 cinfo = comparators[comp]
@@ -195,7 +214,7 @@ def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
                     "tau": tau,
                     "mosaic_route": route,
                     "mosaic_rtol": m_rtol,
-                    "mosaic_errors_l2_wrms": [float(e) for e in m_err],
+                    "mosaic_errors_l2_wrms": [float(e) for e in m_err] if m_err is not None else None,
                     "disagreement_l2_wrms": [float(d) for d in dis],
                     "dedicated_15_ab_ba_pairs": False,
                     "speed_ratio": None,
@@ -208,6 +227,11 @@ def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
                 if comp not in ("scipy_radau", "scipy_dop853"):
                     base_row["status"] = "unavailable"
                     base_row["reason"] = "adapter_not_enabled_for_v10q_diagnostic"
+                    rows.append(base_row)
+                    continue
+                if best_m is None or m_s is None or m_err is None:
+                    base_row["status"] = "failed"
+                    base_row["reason"] = "mosaic_cal_tolerance_sweep_unmet"
                     rows.append(base_row)
                     continue
                 method = "Radau" if comp == "scipy_radau" else "DOP853"
@@ -258,6 +282,9 @@ def run_external_matrix(*, force_diagnostic: bool = False) -> dict[str, Any]:
         "diagnostic_mode": "dedicated_official" if official_valid else "shared_cpu_diagnostic",
         "host_dedicated": bool(official_valid),
         "official_external_matrix_valid": bool(official_valid),
+        "policy_verified": policy_verified,
+        "policy_verification_reason": policy_reason,
+        "confirmation_15_ab_ba_pairs_implemented": False,
         "broad_superiority_claim_prohibited": bool(any_missing_or_unmatched or not official_valid),
         "speed_ratios_published": sum(1 for r in rows if r["speed_ratio"] is not None),
         "denominator_total_cells": len(rows),

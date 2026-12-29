@@ -32,7 +32,7 @@ from typing import Any
 import numpy as np
 
 from benchmarks import step_oracle as so
-from benchmarks.calibrate_v10q_cost import check_disjoint_refs, check_host
+from benchmarks.calibrate_v10q_cost import CAL_SPECS, check_disjoint_refs, check_host
 from benchmarks.calibrate_v10r_policy import _error_ok, canonical_policy_sha256
 from benchmarks.qualification import errors
 
@@ -136,7 +136,7 @@ def _run_driver(
         if proc.returncode != 0 and not allow_error_rc:
             raise RuntimeError(f"driver failed flags={flags} fault={inject_fault} rc={proc.returncode}: {stderr_txt}")
         meta = json.loads(stderr_txt)
-        expected_dim = 256 if cal_case == 0 else 512
+        expected_dim = next(s["dim"] for s in CAL_SPECS if s["cal_case"] == cal_case)
         traj = None
         if proc.returncode == 0:
             traj = np.frombuffer(proc.stdout, dtype=np.float64).reshape(101, expected_dim)
@@ -386,7 +386,8 @@ def run_factorial(
                 "max_replayed_wrms": float(rep["max_replayed_wrms"]),
                 "max_replayed_bwd_err": float(rep["max_replayed_bwd_err"]),
             }
-        print(f"N07_AUDIT 16/16 matched plain traj_sha256 steps={total_audited_steps} fa={total_fa}", flush=True)
+        exact_matches = sum(1 for r in audit_results.values() if r["plain_traj_sha256_matched"])
+        print(f"N07_AUDIT {exact_matches}/16 exact matched plain traj_sha256 steps={total_audited_steps} fa={total_fa}", flush=True)
 
         # 4 deterministic fault-injection CPU-recovery tests on BAGETHMW
         fault_results: list[dict[str, Any]] = []
@@ -572,7 +573,7 @@ def main() -> None:
         data = json.loads(diag_path.read_text(encoding="utf-8"))
         assert data["host_dedicated"] is False and data["official_policy_frozen"] is False
         assert data["diagnostic_mode"] == "shared_cpu_diagnostic"
-        assert data["arms_completed"] == 16 and data["plain_runs_completed"] >= 80
+        assert data["arms_completed"] == 16 and data["plain_runs_completed"] == 80
         assert data["audited_arm_replays"] == 16
         assert data["total_audited_steps"] > 0 and data["total_false_acceptances"] == 0
         assert data["fault_injection_false_acceptances"] == 0

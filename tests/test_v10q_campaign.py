@@ -64,8 +64,11 @@ def _make_synthetic_campaign() -> tuple[list[dict], list[dict], dict]:
             warm_rows.append({
                 "cell": list(cell),
                 "block": b,
+                "order": order,
+                "host": "dedicated_host",
                 "warmups": 3,
                 "policy_sha256": psha,
+                "disagreement": {"l2": 0.0, "wrms": 0.0},
                 "A": _arm("warm", "A", 2.0, False),
                 "B": _arm("warm", "B", 1.0, True),
             })
@@ -113,13 +116,32 @@ def test_n09_join_accepts_valid_campaign_and_rejects_r7_counterexamples() -> Non
     p_bad["admissible_cells"] = ["cal-0:1e-04"]
     assert join_and_assess_v10q_campaign(cold, warm, p_bad, host_start=h_ok, host_end=h_ok)["passed"] is False
 
+    # 8. bool/out-of-range block, wrong order, non-dedicated warm host, unmatched warm error
+    w_bool = copy.deepcopy(warm)
+    w_bool[0]["block"] = True
+    assert join_and_assess_v10q_campaign(cold, w_bool, policy, host_start=h_ok, host_end=h_ok)["passed"] is False
+
+    w_ord = copy.deepcopy(warm)
+    w_ord[0]["order"] = "BA"
+    assert join_and_assess_v10q_campaign(cold, w_ord, policy, host_start=h_ok, host_end=h_ok)["passed"] is False
+
+    w_host = copy.deepcopy(warm)
+    w_host[0]["host"] = "shared_host"
+    assert join_and_assess_v10q_campaign(cold, w_host, policy, host_start=h_ok, host_end=h_ok)["passed"] is False
+
+    w_unmatch = copy.deepcopy(warm)
+    w_unmatch[0]["B"]["l2"] = w_unmatch[0]["A"]["l2"] * 2.0
+    assert join_and_assess_v10q_campaign(cold, w_unmatch, policy, host_start=h_ok, host_end=h_ok)["passed"] is False
+
 
 def test_n09_readiness_artifact_keeps_zero_cold_runs() -> None:
     path = N09_DIR / "CAMPAIGN_READINESS.json"
     if not path.is_file():
         pytest.skip("N09 readiness not written yet")
     rep = json.loads(path.read_text(encoding="utf-8"))
-    assert rep["runner_ready_for_dedicated_host"] is True
+    assert rep["runner_ready_for_dedicated_host"] is False
+    assert rep["join_gate_ready_for_dedicated_host"] is True
+    assert rep["live_launcher_implemented"] is False
     assert rep["eligible_to_launch_360_cold"] is False
     assert rep["cold_360_processes_executed"] == 0
     assert rep["warm_180_pairs_executed"] == 0

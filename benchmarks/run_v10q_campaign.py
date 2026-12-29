@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 from benchmarks.calibrate_v10q_cost import check_host
 from benchmarks.calibrate_v10r_policy import canonical_policy_sha256
-from benchmarks.qualification import CELLS, assess
+from benchmarks.qualification import CELLS, assess, matching
 
 ROOT = Path(__file__).resolve().parents[1]
 N07_DIR = ROOT / "research/mosaic_v10q_qualification/N07"
@@ -86,11 +87,42 @@ def join_and_assess_v10q_campaign(
             failures.append(f"warm[{idx}]:policy_sha256_mismatch")
         if row.get("warmups") != 3:
             failures.append(f"warm[{idx}]:warmups_ne_3")
-        key = (tuple(row.get("cell", ())), row.get("block"))
-        if key[0] not in CELLS or key in seen_warm:
+        block = row.get("block")
+        cell = tuple(row.get("cell", ()))
+        if type(block) is not int or not (0 <= block < 15):
+            failures.append(f"warm[{idx}]:invalid_block")
+        elif row.get("order") != ("AB" if block % 2 == 0 else "BA"):
+            failures.append(f"warm[{idx}]:invalid_order")
+        if row.get("host") != "dedicated_host":
+            failures.append(f"warm[{idx}]:host_not_dedicated")
+        key = (cell, block)
+        if cell not in CELLS or type(block) is not int or not (0 <= block < 15) or key in seen_warm:
             failures.append(f"warm[{idx}]:invalid_or_duplicate_cell_block")
-        seen_warm.add(key)
-        if row.get("B", {}).get("gpu") is True:
+        else:
+            seen_warm.add(key)
+        a_arm = row.get("A", {})
+        b_arm = row.get("B", {})
+        for arm_name, arm in (("A", a_arm), ("B", b_arm)):
+            sec = arm.get("seconds")
+            if (
+                type(sec) not in (int, float)
+                or not math.isfinite(sec)
+                or not (0.0 < sec <= 120.0)
+                or arm.get("outputs") != 101
+                or arm.get("complete") is not True
+                or arm.get("synchronized") is not True
+            ):
+                failures.append(f"warm[{idx}].{arm_name}:ineligible_warm_execution")
+        dis = row.get("disagreement")
+        if cell in CELLS and isinstance(dis, dict):
+            if not all(
+                matching(cell[2], a_arm.get(k), b_arm.get(k), dis.get(k))
+                for k in ("l2", "wrms")
+            ):
+                failures.append(f"warm[{idx}]:unmatched")
+        else:
+            failures.append(f"warm[{idx}]:missing_disagreement")
+        if b_arm.get("gpu") is True:
             warm_gpu_count += 1
         for arm_name in ("A", "B"):
             ok, reason = _arm_audit_ok(row.get(arm_name, {}))
@@ -142,7 +174,9 @@ def check_campaign_readiness(policy_path: Path = N07_DIR / "POLICY.json") -> dic
     return {
         "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
         "node_id": "M10Q-N09",
-        "runner_ready_for_dedicated_host": True,
+        "runner_ready_for_dedicated_host": False,
+        "join_gate_ready_for_dedicated_host": True,
+        "live_launcher_implemented": False,
         "eligible_to_launch_360_cold": len(blockers) == 0,
         "cold_360_processes_executed": 0,
         "warm_180_pairs_executed": 0,
@@ -174,7 +208,9 @@ def main() -> None:
         return
     if args.verify_readiness:
         rep = json.loads((N09_DIR / "CAMPAIGN_READINESS.json").read_text(encoding="utf-8"))
-        assert rep["runner_ready_for_dedicated_host"] is True
+        assert rep["runner_ready_for_dedicated_host"] is False
+        assert rep["join_gate_ready_for_dedicated_host"] is True
+        assert rep["live_launcher_implemented"] is False
         assert rep["cold_360_processes_executed"] == 0
         assert rep["warm_180_pairs_executed"] == 0
         assert not (N09_DIR / "CAMPAIGN.json").exists()
