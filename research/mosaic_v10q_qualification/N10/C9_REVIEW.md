@@ -1,5 +1,38 @@
 # Independent C9 Audit Record — `MOSAIC-V10Q-QUALIFICATION-20261226` (`M10Q-N10`)
 
+## Pass 5 — Dedicated-Host Launchers (`N08`/`N09`), `cell_routes`, & Pass 4 LOW Closures Delta Audit (`e5ec4fa..11ca136` + `N10/`)
+
+- **Auditor Subagent:** `601507ae-a91a-40f3-b10f-f87b16a2ce2f` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)
+- **Overall Verdict:** **`PASS_WITH_MINOR_NOTES`**
+- **Severity Counts:** **`CRITICAL`: 0 | `HIGH`: 0 | `MEDIUM`: 0 | `LOW`: 5**
+
+### Pass 4 LOW 1–4 Closures Verified
+- **`LOW-1` (`cpp/cowork/integrated_driver.cpp:2504-2522`):** **CLOSED** — `!flag_w && !flag_h` `stale_cache` perturbs candidate (`+10.0`), evaluates real FP64 `eval_bdf_wrms(...)`, bills `residual_verify_ns`, increments `residual_verifications`/`bdf1_candidates_verified`, and rejects into `aux_proposals_rejected`/`adapter_rollbacks`/`counters.fallbacks`.
+- **`LOW-2` (`run_v10q_external.py:236-268`, `run_v10q_campaign.py:48-78,114-121,372-395`):** **CLOSED** — non-dict JSON, corrupt JSON, `admissible_cells=True/False/[123]/[""]/[]/None/dict/str`, and `require_cell_routes=True` rejected cleanly with zero `TypeError`/`AttributeError`.
+- **`LOW-3` (`run_v10q_campaign.py:134-196`):** **CLOSED** — strict `type(...) is int` on `warmups`/`outputs`, `a_arm.get("gpu") is False`, `b_arm.get("gpu") is True`, and dict/iterable guards on `row`, `cell`, `A`, `B`, `dis`, and `cold_rows`.
+- **`LOW-4` (`run_v10q_external.py:20-21,123-131,194-224`):** **CLOSED** — `OPENBLAS/OMP/MKL/NUMEXPR_NUM_THREADS=1` set before `import numpy`/`import scipy` and enforced in child subprocesses (`_run_scipy_subproc`, `_run_mosaic_cpu_cal`, `_run_mosaic_cold_confirm`).
+
+### Launcher & Policy Enrichment Verified
+- `run_v10q_factorial.py:224-266` (`maybe_freeze_policy`): derives `cell_routes` strictly from calibration `COST.json` (`serial-gpu`/`overlap-cowork`/`cpu-abstain`), backward-compatible with minimal dicts.
+- `run_v10q_external.py:271-458,608-615`: `confirmation_15_ab_ba_pairs_implemented: True`; publishes `speed_ratio`/`PCG64(20261214)` CI95 only when pre/post `host_dedicated`, `pairs == 15`, and strict two-metric matching holds on all 15 AB/BA pairs; contaminated `host_end` writes `EXTERNAL_CONTAMINATED_ABORT.json`.
+- `run_v10q_campaign.py:224-577`: plain timed arm without `--audit-ledger`, `--cold-mode` only on `phase=="cold" and arm=="B"`, `CUDA_CACHE_PATH` popped/removed before audit replay, replay cached only on `audit_sha == plain_sha and replay_passed`, refuses `0` processes if pre-flight fails; `runner_ready_for_dedicated_host: true`, `join_gate_ready_for_dedicated_host: true`, `live_launcher_implemented: true` aligned 4/4 across code, `N09/*`, and `N10/RELEASE_DECISION.json`.
+
+### Deferred Low Notes (non-blocking for `HOLD`, tighten before live dedicated-host N09)
+1. `run_v10q_campaign.py:529-541`: include `blocks == 15` and `join["passed"]` in `official_campaign_valid` / `CAMPAIGN.json` filename gate.
+2. `cohort_cowork_v10p.cpp:2096-2099`: forward `is_cal_case` in `phase == "warm"` Arm B branch (unaffected by `run_live_v10q_campaign`, where `is_cal_case=False`).
+3. `run_v10q_external.py:271-281,422-432`: validate policy directly inside `run_dedicated_confirmation_external_matrix` and distinguish `pairs != 15` from host contamination label.
+4. `run_v10q_campaign.py:295-296`: kill/reap `proc` on `TimeoutExpired` in `_execute_timed_arm_and_audit` before removing `cache_dir`.
+5. `tests/test_v10q_external.py:94-96`: assert child process observed `OPENBLAS/OMP/MKL/NUMEXPR_NUM_THREADS == "1"`.
+
+*(Pre-existing wording note outside delta: `N09/NODE_CLOSEOUT.json:10` says `"loadavg >= 1.0 and competing_gpu_apps >= 1"`, whereas violation predicate is `or`.)*
+
+### Verified-Clean Highlights (Pass 5)
+- Frozen files untouched; empty `git diff 11ca1368393f34881e671380403e30e8b6d20003` across packaged dirs; `docs/ssot/mosaic-v1.0q-qualification-20261226` (`11/11`) and `N06..N09` `SHA256SUMS` (`6/6`, `2/2`, `2/2`, `3/3`) OK; zero `COST.json`/`POLICY.json`/`EXTERNAL.json`/`CAMPAIGN.json`.
+- All `14/14` `*sha256*` fields in `N10/PACKAGE_VERIFICATION.json` valid 64-hex matching `N10/logs/*.sha256`; `source.zip` (`fe62c75b...`) identical 4/4; all 4 `lifecycle_*.log` headers confirm `11ca136` and reinstall OK.
+- Read-only `pytest` (`18 passed in 10.86s`) and `tools/validate_mosaic_v10q.py` OK.
+
+---
+
 ## Pass 4 — Pass 3 Remediation Delta & Clean Repackage Audit (`0076695..c2f2ed5` + `N10/`)
 
 - **Auditor Subagent:** `96548e8d-c87e-48ac-8e05-b31037bd0d45` (Gemini, `TypeName="research"`, `Model="inherit"`, strictly read-only)

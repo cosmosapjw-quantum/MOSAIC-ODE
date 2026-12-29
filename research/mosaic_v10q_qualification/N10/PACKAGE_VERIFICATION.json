@@ -2,35 +2,35 @@
   "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
   "node_id": "M10Q-N10",
   "version": "0.2.0a0",
-  "source_commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
-  "source_tree": "20b4912c96d122cd05b0bddac222ec0d96a25dbe",
+  "source_commit": "11ca1368393f34881e671380403e30e8b6d20003",
+  "source_tree": "707beaf068229347f573beac30cf9b4aa6c823a7",
   "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
-  "source_identity_note": "All 4 CPU/GPU wheels, source.zip, and source.bundle archives were built from clean commit c2f2ed5ea837c69731a69a90429a8e11f69cd5a2 via scripts/package_release_v1.sh from an ephemeral detached clone /tmp/v10q_pkg_src. git diff c2f2ed5ea837c69731a69a90429a8e11f69cd5a2 -- src/ include/ cpp/ cuda/ benchmarks/ CMakeLists.txt setup.py pyproject.toml VERSION README.md CHANGELOG.md .github/ scripts/ is empty; Commit 3 updates only research/mosaic_v10q_qualification/N10/*.",
+  "source_identity_note": "All 4 CPU/GPU wheels, source.zip, and source.bundle archives were built from clean commit 11ca1368393f34881e671380403e30e8b6d20003 via scripts/package_release_v1.sh from an ephemeral detached clone /tmp/v10q_pkg_src. git diff 11ca1368393f34881e671380403e30e8b6d20003 -- src/ include/ cpp/ cuda/ benchmarks/ CMakeLists.txt setup.py pyproject.toml VERSION README.md CHANGELOG.md .github/ scripts/ is empty; follow-up closeout commit updates only research/mosaic_v10q_qualification/N10/*.",
   "source_archive": {
-    "source_commit_file_sha256": "31304a83d4e033da19eeb47594795cb4793eb6fe4446cf6eb31ff98b8ffeedf2",
+    "source_commit_file_sha256": "599f0e4a7371bf761d49b15044cee9cd01a100f65c3f73134b3147299b714bd6",
     "source_commit_file_bytes": 41,
-    "source_zip_sha256": "fa92587a31834df8f04630ad4e217c4aed52a2e20c430a0658d12471fbe0a344",
-    "source_zip_bytes": 1772392,
+    "source_zip_sha256": "fe62c75bd81d1dfb0599f1e12185a628b8b3f293292deb16f7659b968335db34",
+    "source_zip_bytes": 1783683,
     "source_zip_identical_across_all_4_packages": true,
     "source_zip_identical_across_cpu_and_gpu": true,
-    "cpu_source_bundle_sha256": "c87dde91d61a198e0f7d172ffa0b38a076d14bcc94360ef1cf631c1fd95abd60",
-    "cpu_source_bundle_bytes": 1720115,
-    "gpu_source_bundle_sha256": "e630030912741ab0b34b7125f08749ed6a3afcef332b312fd965cba0fed48581",
-    "gpu_source_bundle_bytes": 1720961,
-    "cp311_source_bundle_sha256": "c87dde91d61a198e0f7d172ffa0b38a076d14bcc94360ef1cf631c1fd95abd60",
-    "cp311_source_bundle_bytes": 1720115,
-    "cp313_source_bundle_sha256": "bbb99f9db8f93110d3abf570d0b3cdffc144a5698e8419b3202b5f110ba08487",
-    "cp313_source_bundle_bytes": 1720957,
-    "bundle_verify_cpu": "OK (complete history, HEAD=c2f2ed5ea837c69731a69a90429a8e11f69cd5a2)",
-    "bundle_verify_gpu": "OK (complete history, HEAD=c2f2ed5ea837c69731a69a90429a8e11f69cd5a2)",
+    "cpu_source_bundle_sha256": "fd970f767e096314a8cf5b9849095f0c51190a7d26c96d44a6e2f73f951f25d6",
+    "cpu_source_bundle_bytes": 1740266,
+    "gpu_source_bundle_sha256": "278125fddd29d56935a6c3760582c3ec90de9b3e6f7fd62df08ad836f6656737",
+    "gpu_source_bundle_bytes": 1740632,
+    "cp311_source_bundle_sha256": "1b2151ad464dd31f5d357b0a77543ddb74a78381054a24de8e2d37cc72992188",
+    "cp311_source_bundle_bytes": 1740432,
+    "cp313_source_bundle_sha256": "7593c01f3c5a9c10533052f9b7fb0e626271c287655ee44be992a4c3784a1e97",
+    "cp313_source_bundle_bytes": 1740086,
+    "bundle_verify_cpu": "OK (complete history, HEAD=11ca1368393f34881e671380403e30e8b6d20003)",
+    "bundle_verify_gpu": "OK (complete history, HEAD=11ca1368393f34881e671380403e30e8b6d20003)",
     "bundle_recovery_clone_verified": true,
-    "bundle_recovery_clone_head": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2"
+    "bundle_recovery_clone_head": "11ca1368393f34881e671380403e30e8b6d20003"
   },
   "wheels": {
     "cp312_cpu": {
       "filename": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
-      "sha256": "ee2ba465cf05fd08b3070a348447831b04169c2016399eaca7e977d3f3bd3060",
-      "bytes": 2081342,
+      "sha256": "4c916c3142de975250515e1759c2a564d02375f96a083ac999a4d10f622d0e08",
+      "bytes": 2086293,
       "so_members": [
         "weaveode/_native.cpython-312-x86_64-linux-gnu.so"
       ],
@@ -56,12 +56,12 @@
     },
     "cp312_gpu": {
       "filename": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
-      "sha256": "1631546c8571a67243a9117cbc1c8d4476a229dc1e56bbe490bf1262eab09877",
-      "bytes": 3986131,
+      "sha256": "44566417a90fafeb0543343c8465e1762e601dd214de5b6a2509098721abe49e",
+      "bytes": 3990994,
       "so_members": {
         "mosaic_ode/libmosaic_cuda_fast.so": {
           "bytes": 4869288,
-          "sha256": "6dd4adbd2a33dead1e38a6959a656ee65a86ee65c8cc85ba09d79a0e5db8118b",
+          "sha256": "57a7dfe7cfc171467e962b7e2b87f4b52b679901d846f5e44d5c17ed321a9c66",
           "runpath": "$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cu13/lib",
           "libtorch_needed": false,
           "libnvrtc_needed": false,
@@ -86,18 +86,18 @@
         },
         "mosaic_ode/libmosaic_gpu.so": {
           "bytes": 539672,
-          "sha256": "5af9a2681a1e949fecdf2f65d74fe87547710c2233a65c49a9c1150d5c72bbe7",
+          "sha256": "d0e944ca274cb6cf0152deb09c534d00e048a896bb14da3ce007cb8c4955429b",
           "runpath": "$ORIGIN/../torch/lib:$ORIGIN/../nvidia/cu13/lib:$ORIGIN/../nvidia/cuda_runtime/lib:$ORIGIN/../nvidia/cuda_nvrtc/lib",
           "libtorch_needed": true,
           "exported_symbol_count": 154,
           "required_symbol_present": "mosaic_gpu_arena_probe"
         },
         "weaveode/_native.cpython-312-x86_64-linux-gnu.so": {
-          "bytes": 5432360,
-          "sha256": "f7a5614a95a7bfdcf5da813042a9db666d016671e1746ed1aff48a642d798f53"
+          "bytes": 5440424,
+          "sha256": "6c92877c4ae46e1362185d673bc6b45f8eca3f0d1e2c93ec36b621f1c68bc77b"
         }
       },
-      "companion_rebuild_provenance_note": "Rebuilt cleanly from source.zip of c2f2ed5. libmosaic_nvrtc_fast.so remains byte-identical to N05 (4ecafbd6...); libmosaic_gpu.so and libmosaic_cuda_fast.so carry clean-archive rebuild hashes; weaveode/_native carries the Pass 3 L3 integrated_driver.cpp fix.",
+      "companion_rebuild_provenance_note": "Rebuilt cleanly from source.zip of 11ca136. libmosaic_nvrtc_fast.so remains byte-identical to N05 (4ecafbd6...); libmosaic_gpu.so and libmosaic_cuda_fast.so carry clean-archive rebuild hashes; weaveode/_native carries the Pass 4 LOW-1 real stale_cache residual verification fix.",
       "build_log": "research/mosaic_v10q_qualification/N10/logs/pkg_gpu_cp312.log",
       "checksum_file": "research/mosaic_v10q_qualification/N10/logs/pkg_gpu_cp312.sha256",
       "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp312_gpu.log",
@@ -123,8 +123,8 @@
     },
     "cp311_cpu": {
       "filename": "mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl",
-      "sha256": "9da209a238efb4676379bb540bf94ef5659ec80c9a0a40a29fb8cc4cc96ebce5",
-      "bytes": 2097400,
+      "sha256": "ff268241022ff52dfbaf11fb60b5e7217bfe7e6f08068ec62be5b54b0c7191e7",
+      "bytes": 2101313,
       "build_log": "research/mosaic_v10q_qualification/N10/logs/build_cp311.log",
       "checksum_file": "research/mosaic_v10q_qualification/N10/logs/cp311_wheel.sha256",
       "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp311.log",
@@ -147,8 +147,8 @@
     },
     "cp313_cpu": {
       "filename": "mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl",
-      "sha256": "611f779ad31ca7ffee6197462c9e660f90bbabf6c2bbbc88908a9a8faa057d9f",
-      "bytes": 2088069,
+      "sha256": "b29dbdb2cc92a6130919a59cf8939a420fad748585f52fe6126db1b954b12bd0",
+      "bytes": 2091841,
       "build_log": "research/mosaic_v10q_qualification/N10/logs/build_cp313.log",
       "checksum_file": "research/mosaic_v10q_qualification/N10/logs/cp313_wheel.sha256",
       "lifecycle_log": "research/mosaic_v10q_qualification/N10/logs/lifecycle_cp313.log",

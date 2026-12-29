@@ -6,24 +6,26 @@
   "outcome": "qualified_limited",
   "release_decision": "HOLD",
   "production_eligible": false,
-  "packaged_source_commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
-  "packaged_source_tree": "20b4912c96d122cd05b0bddac222ec0d96a25dbe",
+  "packaged_source_commit": "11ca1368393f34881e671380403e30e8b6d20003",
+  "packaged_source_tree": "707beaf068229347f573beac30cf9b4aa6c823a7",
   "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
-  "c9_auditor_id": "96548e8d-c87e-48ac-8e05-b31037bd0d45",
+  "c9_auditor_id": "601507ae-a91a-40f3-b10f-f87b16a2ce2f",
   "c9_prior_auditor_ids": [
     "602ca416-84b6-49ea-8bc8-89b6aee9d187",
     "f5e57082-5321-430a-893b-33ff0fc7997f",
-    "28e07a06-df33-43ed-991c-3c3fb76762f7"
+    "28e07a06-df33-43ed-991c-3c3fb76762f7",
+    "96548e8d-c87e-48ac-8e05-b31037bd0d45"
   ],
   "c9_prior_whole_branch_auditor_id": "602ca416-84b6-49ea-8bc8-89b6aee9d187",
   "c9_verdict": "PASS_WITH_MINOR_NOTES",
   "c9_open_critical_high": 0,
   "c9_open_medium": 0,
   "c9_low_deferred_for_source_identity": [
-    "Pass 3 L4 / Pass 4 LOW-1: synthetic stale_cache counter branch when !flag_w && !flag_h (cpp/cowork/integrated_driver.cpp:2504)",
-    "Pass 4 LOW-2: admissible_cells isinstance(list) and pol.get guard in run_v10q_external.py:162 / run_v10q_campaign.py:70,161",
-    "Pass 4 LOW-3: warm-row strict int type checks and arm-A gpu is False check in join_and_assess_v10q_campaign (run_v10q_campaign.py:88-127)",
-    "Pass 4 LOW-4: in-process SciPy BLAS/OpenMP thread pinning nuance in _run_scipy_cal (no impact while official_ready=False, speed_ratios_published=0)"
+    "Pass 5 LOW-1: include blocks==15 and join['passed'] in official_campaign_valid / CAMPAIGN.json gate (run_v10q_campaign.py:529-541)",
+    "Pass 5 LOW-2: forward is_cal_case in warm Arm B branch (cohort_cowork_v10p.cpp:2096-2099; unaffected by live N09 where is_cal_case=False)",
+    "Pass 5 LOW-3: validate policy directly inside run_dedicated_confirmation_external_matrix and distinguish pairs!=15 label (run_v10q_external.py:271-281,422-432)",
+    "Pass 5 LOW-4: kill/reap proc on TimeoutExpired in _execute_timed_arm_and_audit before rmtree(cache_dir) (run_v10q_campaign.py:295-296)",
+    "Pass 5 LOW-5: assert child env thread vars == '1' in test_n08_scipy_subproc_runs_single_threaded (tests/test_v10q_external.py:94-96)"
   ],
   "artifacts": [
     "research/mosaic_v10q_qualification/N10/SOURCE_COMMIT",

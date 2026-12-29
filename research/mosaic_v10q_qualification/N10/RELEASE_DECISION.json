@@ -10,8 +10,8 @@
   "no_main_merge": true,
   "no_package_published": true,
   "base_reviewed_commit": "eb55e391c6925fb2b515cce11d4f7c93c8ab27e3",
-  "packaged_source_commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
-  "packaged_source_tree": "20b4912c96d122cd05b0bddac222ec0d96a25dbe",
+  "packaged_source_commit": "11ca1368393f34881e671380403e30e8b6d20003",
+  "packaged_source_tree": "707beaf068229347f573beac30cf9b4aa6c823a7",
   "package_verification_path": "research/mosaic_v10q_qualification/N10/PACKAGE_VERIFICATION.json",
   "node_ledger": {
     "M10Q-N01": {
@@ -63,7 +63,7 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "cost_envelope",
-      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
+      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
       "c9_auditor_id": "c1d393ba-86fd-4572-bdd1-0ccb49ff814c",
       "block_classification": "environment_non_dedicated_host",
       "pre_branch_b_hardening_resolved": true,
@@ -74,7 +74,7 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "frozen_candidate",
-      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
+      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
       "block_classification": "upstream_port_unmet",
       "closeout": "research/mosaic_v10q_qualification/N07/NODE_CLOSEOUT.json",
       "diagnostic_completed": true
@@ -83,7 +83,7 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "external_matrix",
-      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
+      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
       "block_classification": "upstream_port_unmet",
       "closeout": "research/mosaic_v10q_qualification/N08/NODE_CLOSEOUT.json",
       "diagnostic_completed": true
@@ -92,14 +92,14 @@
       "execution_state": "blocked",
       "outcome": null,
       "port": "campaign_result",
-      "commit": "c2f2ed5ea837c69731a69a90429a8e11f69cd5a2",
+      "commit": "11ca1368393f34881e671380403e30e8b6d20003",
       "block_classification": "upstream_port_unmet_and_non_dedicated_host",
       "cold_360_processes_executed": 0,
       "warm_180_pairs_executed": 0,
       "closeout": "research/mosaic_v10q_qualification/N09/NODE_CLOSEOUT.json",
-      "runner_ready_for_dedicated_host": false,
+      "runner_ready_for_dedicated_host": true,
       "join_gate_ready_for_dedicated_host": true,
-      "live_launcher_implemented": false
+      "live_launcher_implemented": true
     },
     "M10Q-N10": {
       "execution_state": "completed",
@@ -117,7 +117,7 @@
         "M10Q-N08",
         "M10Q-N09"
       ],
-      "detail": "External user CPU/GPU workloads kept host outside the canonical dedicated-host predicate (loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0): N06 shared_cpu_diagnostic 11.19/16.54 -> 12.44/16.32, N07 4.98/3.97 -> 4.73/4.39, N08 19.9/18.6 -> 13.78/16.87, N10 7.39/5.45 (gpu_apps=1). Official COST.json, POLICY.json, EXTERNAL.json, and CAMPAIGN.json (0/360 cold processes) remain unissued."
+      "detail": "External user CPU/GPU workloads kept host outside the canonical dedicated-host predicate (loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0): N06 shared_cpu_diagnostic 11.19/16.54 -> 12.44/16.32, N07 4.98/3.97 -> 4.73/4.39, N08 19.9/18.6 -> 13.78/16.87, N10 2.76/2.14 (gpu_apps=0). Official COST.json, POLICY.json, EXTERNAL.json, and CAMPAIGN.json (0/360 cold processes) remain unissued."
     },
     {
       "id": "COLD-COST-BARRIER",

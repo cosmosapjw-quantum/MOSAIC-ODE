@@ -1,14 +1,12 @@
 {
-  "loadavg_1m": 7.39,
-  "loadavg_5m": 5.45,
-  "loadavg_15m": 5.12,
-  "loadavg_raw": "7.39 5.45 5.12 5/5560 1770319",
+  "loadavg_1m": 2.76,
+  "loadavg_5m": 2.14,
+  "loadavg_15m": 1.78,
+  "loadavg_raw": "2.76 2.14 1.78 3/5408 2712470",
   "nproc": 24,
-  "competing_gpu_apps": [
-    "1674389, ./venv/bin/python, 1602 MiB"
-  ],
-  "competing_gpu_app_count": 1,
-  "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 1694 MiB, 6162 MiB, 53 %",
+  "competing_gpu_apps": [],
+  "competing_gpu_app_count": 0,
+  "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 86 MiB, 7770 MiB, 0 %",
   "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
   "host_class": "shared_host",
   "host_dedicated": false
