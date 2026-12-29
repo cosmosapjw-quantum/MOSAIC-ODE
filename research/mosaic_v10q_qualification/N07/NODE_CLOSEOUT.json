@@ -4,10 +4,9 @@
   "port": "frozen_candidate",
   "execution_state": "blocked",
   "outcome": null,
-  "block_classification": "upstream_port_unmet_and_shared_host",
+  "block_classification": "upstream_scientific_refutation",
   "blocked_by": [
-    "M10Q-N06 (official dedicated-host cost_envelope port not achieved under shared_host)",
-    "shared_host CPU loadavg 4.98/3.97 -> 4.73/4.39 >= 1.0"
+    "M10Q-N06 (completed/refuted_within_scope on dedicated host: 0/12 cells admissible under frozen 0.8 margin; cost_envelope port not achieved)"
   ],
   "diagnostic_completed": true,
   "diagnostic_mode": "shared_cpu_diagnostic",
@@ -35,5 +34,5 @@
     "research/mosaic_v10q_qualification/N07/NODE_CLOSEOUT.json",
     "research/mosaic_v10q_qualification/N07/SHA256SUMS"
   ],
-  "note": "Required input M10Q-N06/cost_envelope (admission=achieved) is unmet and host remained shared_host. The complete 16x5 calibration-only GPU interaction diagnostic, step_oracle replays, 4 fault-injection CPU recoveries, and 2 MOSAIC_DERIV_FORBIDDEN checks passed with 0 false acceptances. No POLICY.json was frozen."
+  "note": "Required input M10Q-N06/cost_envelope (admission=achieved) is unmet because official dedicated-host calibration refuted cold GPU entry on 12/12 cells (outcome=refuted_within_scope). The prior 16x5 calibration-only GPU interaction diagnostic, step_oracle replays, 4 fault-injection CPU recoveries, and 2 MOSAIC_DERIV_FORBIDDEN checks passed with 0 false acceptances. No POLICY.json was frozen."
 }

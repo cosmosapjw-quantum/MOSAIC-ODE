@@ -10,21 +10,20 @@
   "policy_path": "research/mosaic_v10q_qualification/N07/POLICY.json",
   "policy_admissible_cell_count": 0,
   "host_check": {
-    "loadavg_1m": 1.76,
-    "loadavg_5m": 1.16,
-    "loadavg_15m": 1.44,
-    "loadavg_raw": "1.76 1.16 1.44 2/5374 2697556",
+    "loadavg_1m": 0.33,
+    "loadavg_5m": 0.5,
+    "loadavg_15m": 0.77,
+    "loadavg_raw": "0.33 0.50 0.77 2/5401 2924842",
     "nproc": 24,
     "competing_gpu_apps": [],
     "competing_gpu_app_count": 0,
     "gpu_status": "NVIDIA GeForce RTX 3070 Ti, 86 MiB, 7770 MiB, 0 %",
     "dedicated_predicate": "loadavg_1m < 1.0 and loadavg_5m < 1.0 and competing_gpu_apps == 0",
-    "host_class": "shared_host",
-    "host_dedicated": false
+    "host_class": "dedicated_host",
+    "host_dedicated": true
   },
   "blockers": [
-    "missing_frozen_N07_POLICY_json",
-    "host_not_dedicated(loadavg=1.76/1.16,gpu_apps=0)"
+    "missing_frozen_N07_POLICY_json"
   ],
   "campaign_join_requirements": [
     "benchmarks.qualification.assess(cold_rows).passed is True (180/180 pairs, 360 unique cold PIDs, empty CUDA_CACHE_PATH, cold B gpu_pairs > 0)",

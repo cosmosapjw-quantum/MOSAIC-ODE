@@ -4,10 +4,9 @@
   "port": "external_matrix",
   "execution_state": "blocked",
   "outcome": null,
-  "block_classification": "upstream_port_unmet_and_shared_host",
+  "block_classification": "upstream_port_unmet_after_n06_refutation",
   "blocked_by": [
-    "M10Q-N07 (frozen_candidate POLICY.json not frozen because M10Q-N06 is blocked on shared_host)",
-    "shared_host CPU loadavg 19.90/18.60 -> 13.78/16.87 >= 1.0"
+    "M10Q-N07 (frozen_candidate POLICY.json not frozen because M10Q-N06 returned refuted_within_scope on dedicated host: 0/12 admissible)"
   ],
   "diagnostic_completed": true,
   "diagnostic_mode": "shared_cpu_diagnostic",
@@ -39,5 +38,5 @@
     "research/mosaic_v10q_qualification/N08/NODE_CLOSEOUT.json",
     "research/mosaic_v10q_qualification/N08/SHA256SUMS"
   ],
-  "note": "Required input M10Q-N07/frozen_candidate (admission=achieved) is unmet. All 72 comparator x calibration-problem x tau cells are accounted in EXTERNAL_DIAGNOSTIC_SHARED_HOST.json with zero speed ratios published and zero broad superiority claims. No official EXTERNAL.json was emitted."
+  "note": "Required input M10Q-N07/frozen_candidate (admission=achieved) is unmet after dedicated-host M10Q-N06 refuted cold GPU entry on 12/12 cells. All 72 comparator x calibration-problem x tau cells remain accounted in EXTERNAL_DIAGNOSTIC_SHARED_HOST.json with zero speed ratios published and zero broad superiority claims. No official EXTERNAL.json was emitted."
 }

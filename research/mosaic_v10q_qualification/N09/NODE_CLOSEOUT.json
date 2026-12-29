@@ -5,9 +5,8 @@
   "execution_state": "blocked",
   "outcome": null,
   "blocked_by": [
-    "M10Q-N06 (cost_envelope port not achieved on shared_host)",
-    "M10Q-N07 (frozen_candidate POLICY.json not frozen)",
-    "dedicated-host gate (loadavg >= 1.0 and competing_gpu_apps >= 1)"
+    "M10Q-N06 (completed/refuted_within_scope on dedicated host: 0/12 cells admissible under frozen 0.8 margin)",
+    "M10Q-N07 (frozen_candidate POLICY.json not frozen; prior shared_host checks had loadavg >= 1.0 or competing_gpu_apps >= 1)"
   ],
   "runner_ready_for_dedicated_host": true,
   "join_gate_ready_for_dedicated_host": true,
@@ -20,5 +19,5 @@
     "research/mosaic_v10q_qualification/N09/NODE_CLOSEOUT.json",
     "research/mosaic_v10q_qualification/N09/SHA256SUMS"
   ],
-  "note": "Dedicated Q pre-flight readiness gate, independent evidence join, and live 360-cold / 180-warm process launcher (benchmarks/run_v10q_campaign.py + tests/test_v10q_campaign.py) are implemented and verified against R7/Pass-4 adversarial counterexamples and real-binary cal-only smoke tests (0/360 confirmation cold executed). Per strict qualification discipline, 0 of 360 cold confirmation processes were executed because neither an admissible dedicated-host cost envelope (M10Q-N06 <= 0.8 * C_lo) nor a frozen POLICY.json (M10Q-N07) exists."
+  "note": "Dedicated Q pre-flight readiness gate, independent evidence join, and live 360-cold / 180-warm process launcher (benchmarks/run_v10q_campaign.py + tests/test_v10q_campaign.py) are implemented and verified against R7/Pass-4 adversarial counterexamples and real-binary cal-only smoke tests (0/360 confirmation cold executed). Per strict M10Q-N06 stop rule, 0 of 360 cold confirmation processes were executed because official dedicated-host M10Q-N06 calibration returned 0/12 admissible cells (refuted_within_scope) and no POLICY.json (M10Q-N07) exists."
 }

@@ -1,4 +1,20 @@
-# C9 Independent Adversarial Review — `M10Q-N06` (`cost_envelope`, Branch A `shared_host`)
+# C9 Independent Adversarial Review — `M10Q-N06` (`cost_envelope`, Official Dedicated-Host `refuted_within_scope`)
+
+## Official Dedicated-Host Branch B Result (2026-12-29)
+
+- **Host:** `dedicated_host` pre/post (`loadavg` `0.48/0.54/0.85` → `0.71/0.59/0.85`, `competing_gpu_apps == 0`, RTX 3070 Ti `0% → 1%`)
+- **Artifact:** `research/mosaic_v10q_qualification/N06/COST.json` (`official_cost_calibration_valid: true`, `108/108` accuracy-verified runs, `0` SHA overlap vs confirmation refs, `routing_policy_frozen: false`)
+- **Outcome:** **`completed` / `refuted_within_scope`** (`admissible_cell_count: 0/12`, both empirical and median ratio; `dominant_barrier_counts: {"both": 12}`).
+  - `I_hi`: `141.34–149.01 ms` across all 12 cells (CUDA primary context + `cuInit` floor).
+  - `G_hi` vs `0.8 × C_lo`: `cal-0` `16.43/3.66, 21.18/4.78, 58.16/13.28 ms`; `cal-1` `63.93/16.46, 82.26/21.89, 225.94/56.58 ms`; `cal-2` `1.72/0.66, 2.38/0.86, 3.77/1.31 ms`; `cal-3` `2.20/2.02, 2.25/2.18, 4.22/4.04 ms`.
+  - LOCO 95% Student-`t` PI primary 3-mode holdout coverage: **`100/108 = 92.59%`** observations, **`33/36 = 91.67%`** cell medians.
+  - Refreshed `OVERLAP_CONTINUITY.json`: `4/4` mid-trajectory handoffs (`1,337` stitched steps, `splice_gap=(0.0, 0.0)`, `fa=0`), `M1` `136` steps `0.0` diff, `L4` `RODAS5P_BANDED` `35+540=575` (`total_work=1115`) + `DOPRI5_DENSE` `30+149=179` (`754` steps, `fa=0`).
+- **Historical shared-host diagnostic retained untouched:** `COST_DIAGNOSTIC_CONTENDED.json` (listed in `COST.json["negative_experiments_preserved"]`).
+- **Audit pending:** C9 Pass 6 independent audit recorded in `N10/C9_REVIEW.md`.
+
+---
+
+## Prior Branch A (`shared_host`) Review — Auditor `c1d393ba-86fd-4572-bdd1-0ccb49ff814c`
 
 - **Auditor Subagent:** `c1d393ba-86fd-4572-bdd1-0ccb49ff814c` (Gemini, `TypeName="research"`, `Model="inherit"`)
 - **Verdict:** **`PASS_WITH_MINOR_NOTES`** (`0 Critical`, `0 High`, `1 Medium` pre-Branch-B note, `7 Low` notes)

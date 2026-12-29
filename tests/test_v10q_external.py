@@ -92,6 +92,26 @@ def test_n08_verify_policy_rejects_missing_corrupt_and_empty_cells(tmp_path: Pat
 
 
 def test_n08_scipy_subproc_runs_single_threaded() -> None:
+    import subprocess, sys
+    env = ext_mod._single_thread_env()
+    for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        assert env[k] == "1"
+    probe = subprocess.check_output(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            "import json, os; print(json.dumps({k: os.environ.get(k) for k in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS')}))",
+        ],
+        env=env,
+        text=True,
+    )
+    assert json.loads(probe) == {
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+    }
     sec, traj, nfev = _run_scipy_subproc("Radau", "brusselator", 256, 1e-4, 1e-6)
     assert sec > 0.0 and nfev > 0 and traj.shape == (101, 256) and np.isfinite(traj).all()
 
@@ -123,10 +143,19 @@ def test_n08_dedicated_confirmation_publication_gating(monkeypatch: pytest.Monke
 
     # 1. Fewer than 15 pairs -> NEVER publish speed ratios or official_external_matrix_valid.
     monkeypatch.setattr(ext_mod, "check_host", lambda: {"host_dedicated": True})
+    with pytest.raises(ValueError):
+        run_dedicated_confirmation_external_matrix(
+            {"admissible_cells": ["cal-3:1e-04"], "policy_sha256": "0" * 64},
+            {"host_dedicated": True},
+            {"sha_overlap_count": 0},
+            pairs=15,
+            ref_dir=tmp_path,
+        )
     res_2 = run_dedicated_confirmation_external_matrix(
         pol, {"host_dedicated": True}, {"sha_overlap_count": 0}, pairs=2, ref_dir=tmp_path
     )
     assert res_2["official_external_matrix_valid"] is False
+    assert res_2["diagnostic_mode"] == "dedicated_partial_pairs_diagnostic"
     assert res_2["speed_ratios_published"] == 0
     assert all(r["speed_ratio"] is None for r in res_2["rows"])
 

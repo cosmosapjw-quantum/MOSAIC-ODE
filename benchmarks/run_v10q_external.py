@@ -233,15 +233,9 @@ def _run_scipy_cal(method: str, model: str, dim: int, rtol: float, atol: float) 
     return _run_scipy_subproc(method, model, dim, rtol, atol)
 
 
-def verify_policy_for_external(
-    policy_path: Path, *, require_cell_routes: bool = False
+def _validate_policy_dict(
+    pol: Any, *, require_cell_routes: bool = False
 ) -> tuple[bool, str | None]:
-    if not policy_path.is_file():
-        return False, "missing_frozen_N07_POLICY_json"
-    try:
-        pol = json.loads(policy_path.read_text(encoding="utf-8"))
-    except Exception as exc:
-        return False, f"unreadable_policy_json:{exc}"
     if not isinstance(pol, dict):
         return False, "invalid_policy_json_not_object"
     if canonical_policy_sha256(pol) != pol.get("policy_sha256"):
@@ -274,6 +268,18 @@ def verify_policy_for_external(
     return True, None
 
 
+def verify_policy_for_external(
+    policy_path: Path, *, require_cell_routes: bool = False
+) -> tuple[bool, str | None]:
+    if not policy_path.is_file():
+        return False, "missing_frozen_N07_POLICY_json"
+    try:
+        pol = json.loads(policy_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return False, f"unreadable_policy_json:{exc}"
+    return _validate_policy_dict(pol, require_cell_routes=require_cell_routes)
+
+
 def _bootstrap_speed_ratio(log_ratios: list[float]) -> tuple[float, list[float]]:
     arr = np.asarray(log_ratios, dtype=np.float64)
     mean_log = float(np.mean(arr))
@@ -292,6 +298,9 @@ def run_dedicated_confirmation_external_matrix(
     pairs: int = 15,
     ref_dir: Path = CONFIRM_REF_DIR,
 ) -> dict[str, Any]:
+    pol_ok, pol_reason = _validate_policy_dict(policy, require_cell_routes=True)
+    if not pol_ok:
+        raise ValueError(f"invalid policy for dedicated external confirmation: {pol_reason}")
     comparators = probe_comparators()
     policy_sha = canonical_policy_sha256(policy)
     rows: list[dict[str, Any]] = []
@@ -420,11 +429,18 @@ def run_dedicated_confirmation_external_matrix(
 
     counts = {k: sum(1 for r in rows if r["status"] == k) for k in ("matched", "unmatched", "failed", "unavailable")}
     any_missing_or_unmatched = (counts["unavailable"] > 0) or (counts["unmatched"] > 0) or (counts["failed"] > 0)
+    both_dedicated = bool(host_start["host_dedicated"] and host_end["host_dedicated"])
+    if official_valid:
+        diag_mode = "dedicated_official"
+    elif both_dedicated:
+        diag_mode = "dedicated_partial_pairs_diagnostic"
+    else:
+        diag_mode = "confirmation_contaminated_abort"
     return {
         "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
         "node_id": "M10Q-N08",
-        "host_class": "dedicated_host" if official_valid else "shared_host",
-        "diagnostic_mode": "dedicated_official" if official_valid else "confirmation_contaminated_abort",
+        "host_class": "dedicated_host" if both_dedicated else "shared_host",
+        "diagnostic_mode": diag_mode,
         "host_dedicated": bool(official_valid),
         "official_external_matrix_valid": bool(official_valid),
         "policy_sha256": policy_sha,

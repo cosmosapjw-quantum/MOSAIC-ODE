@@ -286,7 +286,12 @@ def _execute_timed_arm_and_audit(
             cache_dir = Path(tempfile.mkdtemp(prefix="v10q_n09_cuda_cache_"))
             env["CUDA_CACHE_PATH"] = str(cache_dir)
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
-        stdout_b, stderr_b = proc.communicate(timeout=120)
+        try:
+            stdout_b, stderr_b = proc.communicate(timeout=120)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise
         if proc.returncode != 0:
             raise RuntimeError(
                 f"arm failed phase={phase} arm={arm} case={case_id} cal={is_cal_case}: "
@@ -533,7 +538,8 @@ def run_live_v10q_campaign(
     join = join_and_assess_v10q_campaign(
         cold_rows, warm_rows, policy, host_start=host_start, host_end=host_end
     )
-    official_clean = bool(host_start["host_dedicated"] and host_end["host_dedicated"])
+    both_dedicated = bool(host_start["host_dedicated"] and host_end["host_dedicated"])
+    official_clean = bool(both_dedicated and blocks == 15)
     result = {
         **join,
         "host_check_start": host_start,
@@ -545,7 +551,12 @@ def run_live_v10q_campaign(
         "warm_rows": warm_rows,
     }
     N09_DIR.mkdir(parents=True, exist_ok=True)
-    out_name = "CAMPAIGN.json" if official_clean else "CAMPAIGN_CONTAMINATED_ABORT.json"
+    if official_clean:
+        out_name = "CAMPAIGN.json"
+    elif both_dedicated:
+        out_name = "CAMPAIGN_PARTIAL_DIAGNOSTIC.json"
+    else:
+        out_name = "CAMPAIGN_CONTAMINATED_ABORT.json"
     (N09_DIR / out_name).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"N09 DONE file={out_name} passed={result['passed']} failures={len(result['failures'])}")
     return result

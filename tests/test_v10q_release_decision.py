@@ -56,7 +56,12 @@ def test_execution_state_dag_closed_and_valid():
     for i in range(1, 6):
         rec = state["nodes"][f"M10Q-N{i:02d}"]
         assert rec == {"execution_state": "completed", "outcome": "achieved"}
-    for i in range(6, 10):
+    assert state["nodes"]["M10Q-N06"] == {
+        "execution_state": "completed",
+        "outcome": "refuted_within_scope",
+    }
+    assert "cost_envelope" not in state["available_ports"]
+    for i in range(7, 10):
         rec = state["nodes"][f"M10Q-N{i:02d}"]
         assert rec == {"execution_state": "blocked", "outcome": None}
     assert state["nodes"]["M10Q-N10"] == {
@@ -209,6 +214,9 @@ def test_n10_sha256sums_cover_all_files_and_closeout_verify():
     assert closeout["c9_auditor_id"] in (N10 / "C9_REVIEW.md").read_text(encoding="utf-8")
     assert "602ca416-84b6-49ea-8bc8-89b6aee9d187" in closeout["c9_prior_auditor_ids"]
     assert "f5e57082-5321-430a-893b-33ff0fc7997f" in closeout["c9_prior_auditor_ids"]
+    assert "28e07a06-df33-43ed-991c-3c3fb76762f7" in closeout["c9_prior_auditor_ids"]
+    assert "96548e8d-c87e-48ac-8e05-b31037bd0d45" in closeout["c9_prior_auditor_ids"]
+    assert "601507ae-a91a-40f3-b10f-f87b16a2ce2f" in closeout["c9_prior_auditor_ids"]
     assert closeout["c9_verdict"] in ("PASS", "PASS_WITH_MINOR_NOTES")
     assert closeout["c9_open_critical_high"] == 0
     assert closeout["c9_open_medium"] == 0

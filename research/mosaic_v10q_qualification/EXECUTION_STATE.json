@@ -32,8 +32,8 @@
       "outcome": "achieved"
     },
     "M10Q-N06": {
-      "execution_state": "blocked",
-      "outcome": null
+      "execution_state": "completed",
+      "outcome": "refuted_within_scope"
     },
     "M10Q-N07": {
       "execution_state": "blocked",
