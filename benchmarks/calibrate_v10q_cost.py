@@ -306,7 +306,7 @@ def verify_overlap_continuity() -> dict[str, Any]:
             assert m_fb["test_inject_gpu_suffix_fail"] == 1
             assert m_fb["cpu_prefix_steps"] >= 1 and m_fb["cpu_fallback_steps"] >= 1, m_fb
             assert m_fb["counters"]["accepted_steps"] == (
-                m_fb["cpu_prefix_steps"] + m_fb["gpu_suffix_steps"] + m_fb["cpu_fallback_steps"]
+                m_fb["cpu_prefix_steps"] + m_fb["cpu_fallback_steps"]
             ), m_fb
             expected_stitched = int(m_fb["cpu_prefix_steps"] + m_fb["cpu_fallback_steps"])
             recs_fb = so.load_step_ledger(ledger_fb)
@@ -334,9 +334,9 @@ def verify_overlap_continuity() -> dict[str, Any]:
                 "kernel_family": m_fb["kernel_family"],
                 "fallback_reason": int(m_fb["fallback_reason"]),
                 "cpu_prefix_steps": int(m_fb["cpu_prefix_steps"]),
-                "discarded_gpu_call_steps": int(m_fb["gpu_suffix_steps"]),
+                "discarded_gpu_call_steps": int(m_fb["discarded_gpu_steps"]),
                 "cpu_fallback_steps": int(m_fb["cpu_fallback_steps"]),
-                "total_work_accepted_steps": int(m_fb["counters"]["accepted_steps"]),
+                "total_work_accepted_steps": int(m_fb["total_work_accepted_steps"]),
                 "stitched_oracle_steps": int(rep_fb["audited_accept_count"]),
                 "stitched_false_acceptances": int(rep_fb["false_acceptances"]),
                 "radau_ref_errors_101": [float(e) for e in fb_errs],

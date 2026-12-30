@@ -481,8 +481,8 @@ def replay_step_ledger(
                 violations.append({"step_id": sid, "reason": "rodas_bwd_reported_missing"})
                 step_bad = True
             else:
-                bwd_rep = float(rec["backward_error_reported"])
-                if not math.isfinite(bwd_rep) or bwd_rep > bwd_tol:
+                bwd_rep = rec["backward_error_reported"]
+                if type(bwd_rep) not in (int, float) or not 0 <= bwd_rep <= bwd_tol:
                     violations.append({"step_id": sid, "reason": "rodas_bwd_reported_exceeds_tol", "bwd_reported": bwd_rep})
                     step_bad = True
             f0_ref = np.asarray(rhs(t0, y0), dtype=np.float64)

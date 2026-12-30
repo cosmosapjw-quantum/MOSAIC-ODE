@@ -258,7 +258,9 @@ mosaic_status PersistentExplicitSession::try_single_step(
     double next_obs,
     bool unclipped_mode,
     bool *out_accepted,
-    SessionAdvance *out_stop_advance) noexcept {
+    SessionAdvance *out_stop_advance,
+    const unsigned *multiplicity,
+    std::size_t full_dimension) noexcept {
     *out_accepted = false;
     // Clear dense snapshot BEFORE mutating stages_[1..6] so rejected/failed trials never leak.
     has_last_step_ = false;
@@ -359,6 +361,9 @@ mosaic_status PersistentExplicitSession::try_single_step(
 
     // Hairer-Wanner dominant eigenvalue proxy: h * ||k6 - k5||_2 / ||y6 - y5||_2 (0 extra RHS).
     // Captures transverse stiff modes even along a slow manifold where ||f1 - f0||/||y1 - y0|| ~ O(1).
+    const auto weight = [multiplicity](std::size_t k) noexcept -> long double {
+        return multiplicity ? multiplicity[k] : 1u;
+    };
     long double dy56_sq = 0.0L;
     long double df56_sq = 0.0L;
     long double y6_sq = 0.0L;
@@ -369,9 +374,9 @@ mosaic_status PersistentExplicitSession::try_single_step(
             static_cast<long double>(stages_[6 * dim_ + k]) -
             static_cast<long double>(stages_[5 * dim_ + k]);
         const long double y6k = static_cast<long double>(y_trial_[k]);
-        dy56_sq += d_y * d_y;
-        df56_sq += d_f * d_f;
-        y6_sq += y6k * y6k;
+        dy56_sq += (d_y * d_y) * weight(k);
+        df56_sq += (d_f * d_f) * weight(k);
+        y6_sq += (y6k * y6k) * weight(k);
     }
     const double dy56 = std::sqrt(static_cast<double>(dy56_sq));
     const double y6n = std::sqrt(static_cast<double>(y6_sq));
@@ -416,7 +421,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
         } else {
             const long double ratio =
                 static_cast<long double>(ek) / static_cast<long double>(scale);
-            sq_sum += ratio * ratio;
+            sq_sum += (ratio * ratio) * weight(k);
         }
     }
 
@@ -427,7 +432,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
         return MOSAIC_OK;
     }
 
-    const double err_norm = std::sqrt(static_cast<double>(sq_sum / static_cast<long double>(dim_)));
+    const double err_norm = std::sqrt(static_cast<double>(sq_sum / static_cast<long double>(multiplicity ? full_dimension : dim_)));
     if (!std::isfinite(err_norm)) {
         tx.abort_rejected();
         proposed_h_ = h * config_.reject_max_factor;
@@ -541,6 +546,25 @@ mosaic_status PersistentExplicitSession::advance_one_step(
     SessionEpochs epochs,
     SessionAdvance *out_advance,
     double max_target) noexcept {
+    return advance_impl(attempt_quota, epochs, out_advance, max_target, nullptr, 0);
+}
+
+mosaic_status PersistentExplicitSession::advance_one_orbit_step(
+    std::uint64_t quota, SessionEpochs epochs, SessionAdvance *advance,
+    const std::vector<unsigned> &counts, std::size_t full_dimension) noexcept {
+    if (!initialized_ || counts.size() != dim_) return MOSAIC_INVALID_ARGUMENT;
+    std::size_t remaining = full_dimension;
+    for (unsigned count : counts) {
+        if (count == 0 || count > remaining) return MOSAIC_INVALID_ARGUMENT;
+        remaining -= count;
+    }
+    if (remaining != 0) return MOSAIC_INVALID_ARGUMENT;
+    return advance_impl(quota, epochs, advance, t_final_, counts.data(), full_dimension);
+}
+
+mosaic_status PersistentExplicitSession::advance_impl(
+    std::uint64_t attempt_quota, SessionEpochs epochs, SessionAdvance *out_advance,
+    double max_target, const unsigned *multiplicity, std::size_t full_dimension) noexcept {
     if (!initialized_ || out_advance == nullptr) {
         return MOSAIC_INVALID_ARGUMENT;
     }
@@ -576,7 +600,8 @@ mosaic_status PersistentExplicitSession::advance_one_step(
         ++quota_used;
         bool accepted = false;
         SessionAdvance stop_adv = SessionAdvance::Stopped;
-        const mosaic_status st = try_single_step(clip_target, true, &accepted, &stop_adv);
+        const mosaic_status st = try_single_step(clip_target, true, &accepted, &stop_adv,
+                                                 multiplicity, full_dimension);
         if (st != MOSAIC_OK) {
             *out_advance = stop_adv;
             return st;

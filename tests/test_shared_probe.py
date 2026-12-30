@@ -44,5 +44,23 @@ def test_missing_device_never_produces_gpu_credit():
     assert not sp.device_observed(dict(a, gpu=True, launch_count=10), "overlap-cowork")
     partial = dict(a, gpu=True, launch_count=10, handoff_occurred=True, h2d_count=1, d2h_count=1)
     assert not sp.device_observed(partial, "overlap-cowork")
-    assert sp.device_observed(dict(partial,cpu_prefix_steps=4,gpu_suffix_steps=5), "overlap-cowork")
+    assert not sp.device_observed(dict(partial,cpu_prefix_steps=4,gpu_suffix_steps=5), "overlap-cowork")
+    trace = dict(partial, accepted=9, cpu_prefix_steps=4, gpu_suffix_steps=5,
+                 fallback_triggered=0, gpu_error_fallbacks=0, fallbacks=0, discarded_gpu_steps=0,
+                 cpu_fallback_steps=0, fallback_reason=0, handoff_t=.5, handoff_h_proposed=.1,
+                 handoff_output_idx=6)
+    assert sp.device_observed(trace, "overlap-cowork")
+    for change in (dict(accepted=8), dict(fallbacks=1), dict(fallback_triggered=None),
+                   dict(cpu_fallback_steps=3), dict(handoff_output_idx=101)):
+        assert not sp.device_observed(trace | change, "overlap-cowork")
+    assert not sp.device_observed(trace, "serial-gpu")
+    assert sp.device_observed(dict(trace, cpu_prefix_steps=0, handoff_occurred=False,
+                                   gpu_suffix_steps=9), "serial-gpu")
     assert not sp.device_observed(dict(a, gpu="false", launch_count=2), "serial-gpu")
+
+def test_shared_scalar_budget_cannot_be_relaxed_by_vector():
+    c = dict(atol=1e-11, rtol=1e-9, dim=3)
+    assert sp.scalar_budget(c, c)
+    assert sp.scalar_budget(dict(c, atol_vec=[1e-11]*3), c)
+    for vector in ([1.]*3, [1e-11]*2, [1e-11, 1., 1e-11]):
+        assert not sp.scalar_budget(dict(c, atol_vec=vector), c)

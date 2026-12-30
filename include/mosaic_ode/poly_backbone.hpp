@@ -118,6 +118,12 @@ public:
         const double *atol_vector = nullptr,
         SessionEpochs epochs = {});
 
+    // Exact orbit lift for dense adaptive ERK. Pass the same validated partition
+    // at every step. No borrowed storage is retained between calls.
+    [[nodiscard]] mosaic_status advance_one_orbit_step(
+        std::uint64_t attempt_quota, SessionEpochs epochs, SessionAdvance *out_advance,
+        const std::vector<unsigned> &multiplicities, std::size_t full_dimension) noexcept;
+
     // Advance toward a registered schedule time with bounded attempt_quota (zero heap alloc).
     [[nodiscard]] mosaic_status advance_to(
         double target_time,
@@ -170,7 +176,12 @@ private:
         double next_obs,
         bool unclipped_mode,
         bool *out_accepted,
-        SessionAdvance *out_stop_advance) noexcept;
+        SessionAdvance *out_stop_advance,
+        const unsigned *multiplicity = nullptr,
+        std::size_t full_dimension = 0) noexcept;
+    [[nodiscard]] mosaic_status advance_impl(
+        std::uint64_t attempt_quota, SessionEpochs epochs, SessionAdvance *out_advance,
+        double max_target, const unsigned *multiplicity, std::size_t full_dimension) noexcept;
 
     ExplicitRkMethod method_{ExplicitRkMethod::Dopri5};
     mosaic_system_vtable_v2 system_{};

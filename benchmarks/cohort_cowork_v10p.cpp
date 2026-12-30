@@ -34,6 +34,7 @@
 #include "mosaic_ode/step_audit_jsonl.hpp"
 #include "mosaic_ode/trajectory_cuda_kernels.hpp"
 
+#include "s06_orbits.hpp"
 #include <unistd.h>
 
 #include <algorithm>
@@ -328,6 +329,9 @@ void accumulate_work_counters_delta(
 }
 
 struct ArmTelemetry {
+    std::uint64_t discarded_gpu_steps{0};
+    std::size_t orbit_dof{0};
+    int audit_prefix{-1};
     bool success{false};
     int status{0};
     double seconds{0.0};
@@ -406,6 +410,8 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"handoff_output_idx\":%llu,"
         "\"handoff_h_proposed\":%.17g,"
         "\"cpu_prefix_ns\":%llu,"
+        "\"discarded_gpu_steps\":%llu,\"total_work_accepted_steps\":%llu,"
+        "\"orbit_dof\":%zu,\"audit_prefix\":%d,"
         "\"cpu_prefix_steps\":%llu,"
         "\"gpu_suffix_ns\":%llu,"
         "\"gpu_suffix_steps\":%llu,"
@@ -469,6 +475,9 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         static_cast<unsigned long long>(r.handoff_output_idx),
         r.handoff_h_proposed,
         static_cast<unsigned long long>(r.cpu_prefix_ns),
+        static_cast<unsigned long long>(r.discarded_gpu_steps),
+        static_cast<unsigned long long>(c.accepted_steps + r.discarded_gpu_steps),
+        r.orbit_dof, r.audit_prefix,
         static_cast<unsigned long long>(r.cpu_prefix_steps),
         static_cast<unsigned long long>(r.gpu_suffix_ns),
         static_cast<unsigned long long>(r.gpu_suffix_steps),
@@ -524,7 +533,9 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     mosaic_work_counters &counters_out,
     double &max_bwd_out,
     std::string &err_out,
-    StepAuditJsonlWriter *audit_writer = nullptr) {
+    StepAuditJsonlWriter *audit_writer = nullptr,
+    std::size_t *orbit_dof = nullptr,
+    s06::StageLog *stage_log = nullptr) {
     std::memcpy(traj_out, y0, n * sizeof(double));
     AdaptiveStepConfig cfg{};
     cfg.rtol = rtol;
@@ -567,23 +578,47 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         const auto method = is_tsit5_route(route) ? ExplicitRkMethod::Tsit5 : ExplicitRkMethod::Dopri5;
         cfg.unclipped_dense_schedule = true;
         void *ctx = (case_id < 2) ? static_cast<void *>(&bctx) : static_cast<void *>(&side_mut);
-        if (exp_ws.configure(method, sys, ctx, y0, t.data(), t.size(), cfg) != MOSAIC_OK) {
+        s06::SquareOrbits orbit;
+        auto selected = sys;
+        const bool reduced = orbit_dof && sys.rhs == rhs2 &&
+            orbit.prepare(case_id, side_mut, y0, n, audit_writer);
+        if (reduced) {
+            *orbit_dof = orbit.initial.size();
+            selected.dimension = *orbit_dof;
+            selected.rhs = s06::SquareOrbits::rhs;
+            ctx = &orbit;
+            if (cfg.audit_cb) {
+                cfg.audit_cb = s06::SquareOrbits::audit;
+                cfg.audit_ctx = &orbit;
+            }
+        }
+        if (stage_log && stage_log->fp) {
+            cfg.audit_cb = s06::StageLog::audit;
+            cfg.audit_ctx = stage_log;
+        }
+        if (exp_ws.configure(method, selected, ctx, reduced ? orbit.initial.data() : y0,
+                             t.data(), t.size(), cfg) != MOSAIC_OK) {
             err_out = "PersistentExplicitSession::configure failed";
             return false;
         }
         std::size_t out_j = 1u;
         while (!exp_ws.is_complete()) {
             SessionAdvance adv{};
-            if (exp_ws.advance_one_step(kMaxAttempts, {}, &adv) != MOSAIC_OK ||
+            const auto rc = reduced
+                ? exp_ws.advance_one_orbit_step(kMaxAttempts, {}, &adv, orbit.counts, n)
+                : exp_ws.advance_one_step(kMaxAttempts, {}, &adv);
+            if (rc != MOSAIC_OK ||
                 (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
                 err_out = "PersistentExplicitSession::advance_one_step failed";
                 return false;
             }
             while (out_j < kOutputs && t[out_j] <= exp_ws.last_step_t1()) {
-                if (exp_ws.next_output_via_dense(t[out_j], traj_out + out_j * n) != MOSAIC_OK) {
+                double *dst = traj_out + out_j * n;
+                if (exp_ws.next_output_via_dense(t[out_j], reduced ? orbit.dense.data() : dst) != MOSAIC_OK) {
                     err_out = "PersistentExplicitSession::next_output_via_dense failed";
                     return false;
                 }
+                if (reduced) orbit.expand(orbit.dense.data(), dst);
                 ++out_j;
             }
         }
@@ -733,10 +768,12 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     tel.counters = wc;
 
     const bool traj_ok =
+        !st.fallback_triggered && !wc.fallbacks && st.accepted_steps > 0 &&
+        st.accepted_steps == wc.accepted_steps &&
         (rc == MOSAIC_OK) &&
         (st.status == MOSAIC_OK) &&
         (st.next_output_idx == kOutputs) &&
-        (case_id >= 2 || (std::isfinite(st.max_backward_error) && st.max_backward_error <= 1.0e-11)) &&
+        (case_id >= 2 || (std::isfinite(st.max_backward_error) && st.max_backward_error >= 0 && st.max_backward_error <= 1.0e-11)) &&
         all_finite(traj_out, kOutputs * n);
 
     if (traj_ok) {
@@ -791,6 +828,8 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         bctx, side_mut, sys, rodas_fb_ws, exp_fb_ws,
         traj_out, fb_wc, fb_bwd, fb_err, audit_writer);
     mosaic_work_counters_accumulate(&tel.counters, &fb_wc);
+    tel.discarded_gpu_steps = wc.accepted_steps;
+    tel.counters.accepted_steps = fb_wc.accepted_steps;
     tel.counters.fallbacks += 1u;
     tel.cpu_fallback_steps += fb_wc.accepted_steps;
     tel.cpu_fallback_rejected_steps += fb_wc.rejected_steps;
@@ -1445,6 +1484,9 @@ int run_warm_pairs(
 
 int main(int argc, char **argv) {
     bool high_dim_pcr = false;
+    bool orbit_requested = false;
+    const char *stage_path = nullptr;
+    int audit_prefix = -1;
     const char *arm = nullptr;
     const char *phase = nullptr;
     const char *route = nullptr;
@@ -1526,6 +1568,12 @@ int main(int argc, char **argv) {
             lib_path = argv[++i];
         } else if (std::strcmp(argv[i], "--out-jsonl") == 0 && i + 1 < argc) {
             out_jsonl = argv[++i];
+        } else if (std::strcmp(argv[i], "--s06-audit-f64") == 0 && i + 1 < argc) {
+            stage_path = argv[++i];
+        } else if (std::strcmp(argv[i], "--s06-orbits") == 0) {
+            orbit_requested = true;
+        } else if (std::strcmp(argv[i], "--audit-prefix") == 0 && i + 1 < argc) {
+            if (!parse_int(argv[++i], audit_prefix) || audit_prefix < 0) return 2;
         } else if (std::strcmp(argv[i], "--audit-ledger") == 0 && i + 1 < argc) {
             audit_ledger = argv[++i];
         } else if (std::strcmp(argv[i], "--ic-builtin") == 0) {
@@ -1538,6 +1586,19 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (stage_path && audit_ledger) return 2;
+    if ((orbit_requested || stage_path) && (high_dim_pcr || !saw_cal_case || case_id < 2 ||
+        !phase || std::strcmp(phase, "cold") != 0 || !route || !is_dense_route(route) ||
+        !arm || (std::strcmp(arm, "B") == 0 && std::strcmp(cold_mode, "cpu-abstain") != 0))) {
+        std::fprintf(stderr, "{\"error\":\"orbit option requires dense cold CPU calibration\"}\n");
+        return 2;
+    }
+    if (audit_prefix >= 0 && (high_dim_pcr || !audit_ledger || !phase ||
+        std::strcmp(phase, "cold") != 0 || !arm || std::strcmp(arm, "B") != 0 ||
+        std::strcmp(cold_mode, "overlap-cowork") != 0)) {
+        std::fprintf(stderr, "{\"error\":\"replay prefix requires an overlap audit ledger\"}\n");
+        return 2;
+    }
     if (saw_case && saw_cal_case) {
         std::fprintf(stderr, "{\"error\":\"--case and --cal-case are mutually exclusive\"}\n");
         return 2;
@@ -1616,6 +1677,11 @@ int main(int argc, char **argv) {
     build_system_v2(case_id, n, bctx, side_mut, sys, is_cal_case);
 
     // Open optional audit ledger BEFORE cold_start so cold I/O never skews cold timer.
+    s06::StageLog stages;
+    if (stage_path) {
+        stages.fp = std::fopen(stage_path, "wbx");
+        if (!stages.fp) return 2;
+    }
     StepAuditJsonlWriter audit_writer;
     if (audit_ledger != nullptr) {
         if (!audit_writer.open(audit_ledger)) {
@@ -1633,6 +1699,7 @@ int main(int argc, char **argv) {
     tel.route = route;
     tel.is_cal_case = is_cal_case;
     tel.cold_mode = cold_mode;
+    tel.audit_prefix = audit_prefix;
     tel.test_init_delay_us = test_init_delay_us;
     tel.test_cpu_step_delay_us = test_cpu_step_delay_us;
     tel.test_inject_gpu_suffix_fail = test_inject_gpu_suffix_fail;
@@ -1660,7 +1727,8 @@ int main(int argc, char **argv) {
         const auto t0 = is_cold ? cold_start : SteadyClock::now();
         tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                     bctx, side_mut, sys, rodas_ws, exp_ws,
-                                    traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
+                                    traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr,
+                                    orbit_requested ? &tel.orbit_dof : nullptr, &stages);
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
         tel.status = tel.success ? 0 : 3;
     } else if (is_cold) {
@@ -1695,7 +1763,7 @@ int main(int argc, char **argv) {
         Rodas5pWorkspace rodas_ws;
         PersistentExplicitSession exp_ws;
         if (std::strcmp(cold_mode, "overlap-cowork") == 0) {
-            // Concurrent CPU-prefix + async-GPU-init cowork with exact state/history handoff.
+            // CPU prefix + async init. Pass t, y and proposed h. ABI v1 restarts controller history.
             tel.gate_decision = "OverlapCowork";
             tel.enabled_flags = "BA";
             CompanionSession cs;
@@ -1749,6 +1817,15 @@ int main(int argc, char **argv) {
             std::uint64_t cpu_acc = 0u;
             std::vector<double> y_ho;
 
+            // A JSON writer can turn a CPU-first race into an apparent handoff.
+            // Only a shadow audit may replay the already measured boundary.
+            auto device_ready = [&](std::uint64_t step) {
+                if (audit_prefix >= 0) {
+                    if (!audit_prefix || step != static_cast<std::uint64_t>(audit_prefix)) return false;
+                    init_thr.join();
+                }
+                return init_done.load(std::memory_order_acquire) && init_ok.load(std::memory_order_relaxed);
+            };
             auto advance_cpu_loop = [&](bool stop_on_gpu_ready) -> bool {
                 if (is_bruss) {
                     while (out_j < kOutputs && !rodas_ws.is_complete()) {
@@ -1767,8 +1844,7 @@ int main(int argc, char **argv) {
                             if (test_cpu_step_delay_us > 0) {
                                 std::this_thread::sleep_for(std::chrono::microseconds(test_cpu_step_delay_us));
                             }
-                            if (init_done.load(std::memory_order_acquire) &&
-                                init_ok.load(std::memory_order_relaxed) &&
+                            if (device_ready(ck.accepted_steps) &&
                                 out_j < kOutputs && !rodas_ws.is_complete() &&
                                 ck.t < t_grid[kOutputs - 1u]) {
                                 handoff = true;
@@ -1811,8 +1887,7 @@ int main(int argc, char **argv) {
                             std::this_thread::sleep_for(std::chrono::microseconds(test_cpu_step_delay_us));
                         }
                         const auto ck = exp_ws.checkpoint();
-                        if (init_done.load(std::memory_order_acquire) &&
-                            init_ok.load(std::memory_order_relaxed) &&
+                        if (device_ready(ck.accepted_steps) &&
                             out_j < kOutputs && !exp_ws.is_complete() &&
                             ck.t < t_grid[kOutputs - 1u]) {
                             handoff = true;
@@ -1916,6 +1991,10 @@ int main(int argc, char **argv) {
                 mosaic_work_counters_accumulate(&tel.counters, &gwc);
 
                 const bool gpu_ok = (grc == MOSAIC_OK) && (st.status == MOSAIC_OK) &&
+                                    !st.fallback_triggered && !gwc.fallbacks && st.accepted_steps > 0 &&
+                                    st.accepted_steps == gwc.accepted_steps &&
+                                    (!is_bruss || (std::isfinite(st.max_backward_error) &&
+                                     st.max_backward_error >= 0 && st.max_backward_error <= 1e-11)) &&
                                     (st.next_output_idx == t_sub.size()) &&
                                     (test_inject_gpu_suffix_fail == 0) &&
                                     all_finite(traj_sub.data(), traj_sub.size());
@@ -1971,6 +2050,9 @@ int main(int argc, char **argv) {
                     const bool resume_ok = advance_cpu_loop(false);
                     const mosaic_work_counters post_fb_wc = is_bruss ? rodas_ws.counters() : exp_ws.counters();
                     accumulate_work_counters_delta(tel.counters, post_fb_wc, pre_fb_wc);
+                    tel.discarded_gpu_steps = gwc.accepted_steps;
+                    tel.gpu_suffix_steps = 0;
+                    tel.counters.accepted_steps = post_fb_wc.accepted_steps;
                     tel.cpu_fallback_steps += (post_fb_wc.accepted_steps - pre_fb_wc.accepted_steps);
                     tel.cpu_fallback_rejected_steps += (post_fb_wc.rejected_steps - pre_fb_wc.rejected_steps);
                     tel.kernel_family = is_bruss
@@ -1983,7 +2065,14 @@ int main(int argc, char **argv) {
                     }
                 }
             } else if (cpu_ok && out_j == kOutputs) {
-                tel.kernel_family = "cpu_finished_before_gpu_ready";
+                if (tel.companion_loaded) {
+                    tel.kernel_family = "cpu_finished_before_gpu_ready";
+                } else {
+                    tel.kernel_family = "init_failed_cpu_completed";
+                    tel.fallback_triggered = 1;
+                    ++tel.gpu_error_fallbacks;
+                    if (!init_wc.fallbacks) ++tel.counters.fallbacks;
+                }
                 tel.success = all_finite(traj.data(), kOutputs * n);
                 tel.status = tel.success ? 0 : 3;
             } else {
@@ -2043,7 +2132,8 @@ int main(int argc, char **argv) {
             tel.enabled_flags = "B";
             tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                         bctx, side_mut, sys, rodas_ws, exp_ws,
-                                        traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
+                                        traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr,
+                                        orbit_requested ? &tel.orbit_dof : nullptr, &stages);
             tel.status = tel.success ? 0 : 3;
         }
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
@@ -2103,6 +2193,14 @@ int main(int argc, char **argv) {
     }
 
     audit_writer.close();
+    stages.close();
+    if (!stages.good) return 4;
+    if (audit_prefix > 0 && (!tel.handoff_occurred ||
+        tel.cpu_prefix_steps != static_cast<std::uint64_t>(audit_prefix))) {
+        tel.success = false;
+        tel.status = 3;
+        tel.error = "requested audit handoff was not reproduced";
+    }
     if (tel.success) {
         tel.traj_sha256 = detail_sha256::compute_traj_sha256(
             n, kOutputs, tel.counters.accepted_steps, traj.data());
