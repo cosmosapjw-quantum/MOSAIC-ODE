@@ -1,0 +1,111 @@
+{
+  "fixture": "6f28b5956f53cb8c30458e874967b06bc5b1e20234e87994998fa5a14783604d",
+  "fixture_binary": "55ccbd69c40a42f06b0db97a3e7ec2d542d2578a68d929b58864284c32414133",
+  "tools": {
+    "direct": [
+      "nb=128 rhs=8 max_abs_error=6.6613381477509392e-16 max_abs_residual=2.6645352591003757e-15",
+      "nb=128 cancellation_rejected=yes participants=256",
+      "nb=512 rhs=8 max_abs_error=7.7715611723760958e-16 max_abs_residual=3.5527136788005009e-15",
+      "nb=512 cancellation_rejected=yes participants=512"
+    ],
+    "memcheck": [
+      "========= COMPUTE-SANITIZER",
+      "nb=128 rhs=8 max_abs_error=6.6613381477509392e-16 max_abs_residual=2.6645352591003757e-15",
+      "nb=128 cancellation_rejected=yes participants=256",
+      "nb=512 rhs=8 max_abs_error=7.7715611723760958e-16 max_abs_residual=3.5527136788005009e-15",
+      "nb=512 cancellation_rejected=yes participants=512",
+      "========= ERROR SUMMARY: 0 errors"
+    ],
+    "initcheck": [
+      "========= COMPUTE-SANITIZER",
+      "nb=128 rhs=8 max_abs_error=6.6613381477509392e-16 max_abs_residual=2.6645352591003757e-15",
+      "nb=128 cancellation_rejected=yes participants=256",
+      "nb=512 rhs=8 max_abs_error=7.7715611723760958e-16 max_abs_residual=3.5527136788005009e-15",
+      "nb=512 cancellation_rejected=yes participants=512",
+      "========= ERROR SUMMARY: 0 errors"
+    ],
+    "synccheck": [
+      "========= COMPUTE-SANITIZER",
+      "nb=128 rhs=8 max_abs_error=6.6613381477509392e-16 max_abs_residual=2.6645352591003757e-15",
+      "nb=128 cancellation_rejected=yes participants=256",
+      "nb=512 rhs=8 max_abs_error=7.7715611723760958e-16 max_abs_residual=3.5527136788005009e-15",
+      "nb=512 cancellation_rejected=yes participants=512",
+      "========= ERROR SUMMARY: 0 errors"
+    ],
+    "racecheck": [
+      "========= COMPUTE-SANITIZER",
+      "nb=128 rhs=8 max_abs_error=6.6613381477509392e-16 max_abs_residual=2.6645352591003757e-15",
+      "nb=128 cancellation_rejected=yes participants=256",
+      "nb=512 rhs=8 max_abs_error=7.7715611723760958e-16 max_abs_residual=3.5527136788005009e-15",
+      "nb=512 cancellation_rejected=yes participants=512",
+      "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)"
+    ]
+  },
+  "status": [
+    "direct 0",
+    "memcheck 0",
+    "initcheck 0",
+    "synccheck 0",
+    "racecheck 0",
+    "L 0",
+    "LH 0",
+    "origin-LH 0",
+    "origin-L 0",
+    "cal-0 0",
+    "cal-1 0",
+    "cal-2 0",
+    "cal-3 0"
+  ],
+  "scoped_driver_memcheck": [
+    {
+      "cell": "cal-0:1e-04",
+      "arm": "LH",
+      "trajectory": "b09eeb7087a2feb9a7b3badf93ad18903660877a3505c33d3e2af3111ea1d400",
+      "tag": 6032,
+      "report": [
+        "========= COMPUTE-SANITIZER",
+        "========= ERROR SUMMARY: 0 errors"
+      ]
+    },
+    {
+      "cell": "cal-1:1e-04",
+      "arm": "LH",
+      "trajectory": "4c7018488e8e1fe2fa90c3469c47ea231eca1d1c8ae10390e5620f7e61c49d67",
+      "tag": 6032,
+      "report": [
+        "========= COMPUTE-SANITIZER",
+        "========= ERROR SUMMARY: 0 errors"
+      ]
+    },
+    {
+      "cell": "cal-2:1e-04",
+      "arm": "L",
+      "trajectory": "90cf6fcac58ca6e3d266d71875afac515ab1f7bb3369d4e24b7cd1a8b8ee1c41",
+      "tag": 0,
+      "report": [
+        "========= COMPUTE-SANITIZER",
+        "========= ERROR SUMMARY: 0 errors"
+      ]
+    },
+    {
+      "cell": "cal-3:1e-04",
+      "arm": "L",
+      "trajectory": "a1892d292b00a7fab892dc7b7f55ed08f9177a0b0220efae37464ef32cf90379",
+      "tag": 0,
+      "report": [
+        "========= COMPUTE-SANITIZER",
+        "========= ERROR SUMMARY: 0 errors"
+      ]
+    }
+  ],
+  "origin_L": {
+    "library": "77da909a9872867ba12cff46f7d6aba93d5baae0776516ef1c7684efa4f494d4",
+    "fixture": "ee2d55c6188c6e907ab4ef63ddf4093de6f179a06e70be9c34107d4a2b9a8a9f",
+    "pointer_stable": true
+  },
+  "origin_LH": {
+    "library": "17b80a3d36abb8b791d1e869ca40d790ad44d914f950369c9e27ed12950e1809",
+    "fixture": "ee2d55c6188c6e907ab4ef63ddf4093de6f179a06e70be9c34107d4a2b9a8a9f",
+    "pointer_stable": true
+  }
+}
