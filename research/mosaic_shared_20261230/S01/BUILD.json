@@ -1,0 +1,129 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "node_id": "S01",
+  "build_id": "mosaic-shared-cpu-20261230-3ea33dd2c7be",
+  "timestamp_utc": "2026-12-30T04:16:57.523000+00:00",
+  "source_commit": "3ea33dd2c7bedb362942717c4b4a584b83f81994",
+  "source_tree": "4418f9bbf680e32b57bfaaf70e3369b3c5849d75",
+  "inherits_prior_cuda_package_qualification": false,
+  "source_identity_deltas": {
+    "frozen_q_package_commit": "217d72113fae5bb0d4d5a7df8a14a8828aa654d9",
+    "q_closeout_commit": "465c5d9d41bb599771f9eb70c1dee32db7ae8dc6",
+    "tested_code_commit": "5326c6ae3997fec84a250b730ea37868353708fc",
+    "handoff_commit": "56c7211db6dcdbc6ab5108feb6dbf6e4ad83eceb",
+    "core_paths_changed_217d721_to_handoff": 0,
+    "core_paths_note": "src/, include/, cpp/, cuda/, CMakeLists.txt, setup.py, scripts/ had 0 changes in 217d721..56c7211; S01 updated scripts/verify_preproduct.sh, pyproject.toml, and 3 test files."
+  },
+  "toolchain": {
+    "gcc_gxx": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "cmake": "3.28.3",
+    "nvcc": "Cuda compilation tools, release 13.5, V13.5.79",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti",
+    "driver": "620.73.04",
+    "python_venv_312": {
+      "version": "3.12.3",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "torch": "2.15.0+cu132",
+      "pytest": "9.2.0"
+    },
+    "python_311": {
+      "version": "3.11.18",
+      "torch_installed": false,
+      "verification_scope": "bdist_wheel + direct _native C-extension ABI DOPRI5 solve (err=8.0087e-10)"
+    },
+    "python_313": {
+      "version": "3.13.7",
+      "torch_installed": false,
+      "verification_scope": "bdist_wheel + direct _native C-extension ABI DOPRI5 solve (err=8.0087e-10)"
+    },
+    "note_no_cross_runtime_pooling": "Local workstation runtimes (3.11.18, 3.12.3, 3.13.7) are NOT pooled with RELEASE_REVIEW_KO.md (3.12.16 / GitHub CI)."
+  },
+  "pre_relink_stale_binary_sha256": {
+    "build-verify/mosaic_cohort_cowork_v10p": "1b6c792be4109ba5caf598ce11617fbdee231f38b3459fb72f74f1e657b08215",
+    "build-cuda-verify/mosaic_cohort_cowork_v10p": "1b6c792be4109ba5caf598ce11617fbdee231f38b3459fb72f74f1e657b08215"
+  },
+  "artifacts_sha256": {
+    "build-verify/libweaveode_core.a": "28af4e2cd4cc590bfcd288425cc139c8867b2b3093c05e115bbbe05e0afb99c6",
+    "build-verify/mosaic_cohort_cowork_v10p": "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe",
+    "build-verify/mosaic_native_factorial_driver": "7d951716caf604e12e8f0a689e654906190fc12b664772a38675939dd900b5e7",
+    "build-verify/mosaic_cohort_cpu_v10p": "f108fc60992f90af4d7caf8e3c64f03133baf01403660606b09e5aa986de316c",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "73e1939a8d4d1d85e3ec53cd9e2ecc2b89f577037553be0c99e542d07777a5c0",
+    "build-cuda-verify/mosaic_cohort_cowork_v10p": "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe",
+    "build-cuda-verify/libmosaic_cuda_fast.so": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+    "build-cuda-verify/libmosaic_nvrtc_fast.so": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+    "build-cuda-verify/libmosaic_gpu.a": "0126e1d5012e3d17444f49ec274f4e96498e135a55fec6aebcd4f4f9d542ae3a"
+  },
+  "artifact_provenance_note": "mosaic_cohort_cowork_v10p rebuilt 2026-12-30 on both trees (byte-identical e28687ab...); pre-existing 2026-12-29 21:32 libmosaic_cuda_fast.so (de6e9349...) and libmosaic_nvrtc_fast.so (62030e0d...) passed CTest 24/24 and full 301-test pytest with 0 skips; full CUDA qualification & sanitizer re-verification belong to S05.",
+  "cpu_wheels_hdd": {
+    "directory": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s01/wheels",
+    "wheels": [
+      {
+        "wheel": "mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl",
+        "sha256": "e8980c69a4bd4d43a2e8b17cd369941246a6170e321feaaf73c901ecabd40126",
+        "size": 2101354,
+        "native": [
+          "weaveode/_native.cpython-311-x86_64-linux-gnu.so"
+        ],
+        "companions": []
+      },
+      {
+        "wheel": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+        "sha256": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+        "size": 2086291,
+        "native": [
+          "weaveode/_native.cpython-312-x86_64-linux-gnu.so"
+        ],
+        "companions": []
+      },
+      {
+        "wheel": "mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl",
+        "sha256": "231656c7e9703ad8e4e263ec4c3dd5be1c4538ee4bf89496fcdba5e297137eaf",
+        "size": 2091853,
+        "native": [
+          "weaveode/_native.cpython-313-x86_64-linux-gnu.so"
+        ],
+        "companions": []
+      }
+    ],
+    "companion_libs_bundled": 0,
+    "py312_out_of_source_import": "PASS (mosaic_ode.solve_ivp DOPRI5 err=8.008723684227448e-10)",
+    "py311_out_of_source_native_abi": "PASS (direct _native DOPRI5 err=8.008723684227448e-10; torch absent)",
+    "py313_out_of_source_native_abi": "PASS (direct _native DOPRI5 err=8.008723684227448e-10; torch absent)"
+  },
+  "verification": {
+    "pytest_initial_56c7211": "299 passed in 145.14s",
+    "pytest_post_c9_3ea33dd": "301 passed in 158.25s (including 2 @pytest.mark.cuda tests)",
+    "pytest_s01_abi_negatives": "7 passed in 12.16s (missing path, isolated struct_size, marker-verified traj sub-ABI, isolated NVRTC abi_version/struct_size/missing symbol, MOSAIC_REQUIRE_CUDA=1 non-skip)",
+    "ctest_build_verify": "10/10 passed in 0.07s",
+    "ctest_build_cuda_verify": "24/24 passed in 21.49s",
+    "ast_syntax_files": 106,
+    "shared_lock_checksums": "28/28 OK",
+    "q_ssot_checksums": "11/11 OK",
+    "q_node_checksums": "105/105 OK",
+    "prior_execution_states_unchanged": true
+  },
+  "missing_or_delegated": [
+    {
+      "item": "torch>=2.2 runtime on offline Python 3.11 and 3.13",
+      "reason": "not cached/installed offline; full mosaic_ode package import tested on .venv Python 3.12 only",
+      "owner_node": "S10"
+    },
+    {
+      "item": "live CUDA device qualification, warm calibration-grid check, and 4-tool compute-sanitizer",
+      "reason": "separated from S01 CPU build identity node",
+      "owner_node": "S05"
+    },
+    {
+      "item": "candidate sdist + GPU wheel companion relocation + rollback verification",
+      "reason": "performed on final release candidate",
+      "owner_node": "S10"
+    }
+  ],
+  "storage": {
+    "nvme_free_bytes": 207310462976,
+    "nvme_reserve_bytes": 200000000000,
+    "hdd_free_bytes": 612835647488,
+    "temp_venvs_cleaned": true
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "S02",
+  "outcome": "achieved",
+  "source_commit": "56c7211db6dcdbc6ab5108feb6dbf6e4ad83eceb",
+  "source_tree": "d17b9eaa50894d87d87c9646b115aca8d802daea",
+  "output_sha256": "db2dd00b7864cdbd857baa0fc82db518a231adbdf66825b91a44b1e0eeaa6259",
+  "commands": [
+    "ctxc resource run --cores 1 --ram-mib 1024 --wait-s 60 mosaic-shared -- env -C $REPO ... .venv/bin/python -B -m benchmarks.shared_probe --binary build-verify/mosaic_cohort_cowork_v10p --out $HDD/w{1,2,3}_{control,abstain} --mode {control,cpu-abstain} --blocks 4 --seed {2026123001,2026123002,2026123003} --keep-ledgers",
+    "Pooled 12-block PCG64(20261230) 10,000-draw bootstrap & 96/96 HDD raw ledger SHA-256 verification"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "benchmarks/shared_probe.py": "c7edef5042c5ef11bd1bc35f417b87825b75eea2dcf9b9010ab433bdf9ea8d6c",
+    "benchmarks/step_oracle.py": "90fa0dc72110aa3cd77838dbcc5a0ef946348389f253abb5c273e9bb8a37c511",
+    "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae",
+    "build-verify/mosaic_cohort_cowork_v10p": "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe",
+    "research/mosaic_shared_20261230/S02/THEORY_R1_R10_KO.md": "a8697b7b33b037fd3424f8c35eb4192e94a35012a626c335bf92e3b04526d3f7"
+  },
+  "environment": {
+    "host": "shared",
+    "binary_sha256": "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe",
+    "load1_range": "9.85-15.96",
+    "gpu_util_pct": 0,
+    "threads": 1,
+    "raw_output_root": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02",
+    "note_concurrent_edits": "S01 edits in pyproject.toml/scripts/tests did not modify shared_probe.py, step_oracle.py, or binary e28687ab... during W1-W3."
+  },
+  "independent_review": {
+    "reviewer_subagent": "a7399866-ab41-4c3d-bc6b-207a64910c83",
+    "initial_severity": "CRITICAL: 0 | HIGH: 0 | MEDIUM: 2 | LOW: 5",
+    "resolution": "Independent recomputation matched all metrics to 0..5.6e-17, 96/96 HDD ledgers verified, 0 external process info leaked. Applied M1 (W1 cpu-abstain, W3 process_ns flip, B=4 exact sign-flip p-values, sensitivity b_noise), M2 (R5 short-circuit errata + process/solver ratios), and L1-L2 notes."
+  },
+  "failures": [
+    "W1 initial ctxc resource run invocation omitted env -C $REPO causing ModuleNotFoundError; re-run directly for W1 and fixed with env -C $REPO for W2 and W3."
+  ]
+}

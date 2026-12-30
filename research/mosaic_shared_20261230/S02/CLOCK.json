@@ -1,0 +1,443 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "node_id": "S02",
+  "timestamp_utc": "2026-12-30T04:13:57.887527+00:00",
+  "cell": {
+    "cell_id": "cal-3:1e-08",
+    "cal_case": 3,
+    "dim": 1024,
+    "tau": 1e-08,
+    "route": "DOPRI5_DENSE",
+    "rtol": 1e-08,
+    "atol": 1e-10
+  },
+  "binary_path": "build-verify/mosaic_cohort_cowork_v10p",
+  "binary_sha256": "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe",
+  "relinking_during_measurement": false,
+  "pre_registered_windows": [
+    {
+      "window": "W1",
+      "seed": 2026123001,
+      "blocks": 4,
+      "pairs_per_mode": 8
+    },
+    {
+      "window": "W2",
+      "seed": 2026123002,
+      "blocks": 4,
+      "pairs_per_mode": 8
+    },
+    {
+      "window": "W3",
+      "seed": 2026123003,
+      "blocks": 4,
+      "pairs_per_mode": 8
+    }
+  ],
+  "raw_ledgers_verified_on_hdd": 96,
+  "baseline_reference_separate_not_pooled": {
+    "CONTROL.json_sha256": "b438e4b3397ad5f051813791f92222ef8bc838b996cbdeb998b42721fe5ed1bf",
+    "CONTROL_ratio": 1.1745663596735683,
+    "CONTROL_interval_95": [
+      0.679929977895452,
+      1.8102425240420688
+    ],
+    "ABSTAIN.json_sha256": "0db26240270cbeaa2581e2c6fdd89f77f455a33da9122a35cd2d6c0332a9250a",
+    "ABSTAIN_ratio": 0.7235036088350726,
+    "ABSTAIN_interval_95": [
+      0.6338669083806424,
+      0.8332119782360562
+    ],
+    "note": "Baseline used binary 84ad7f27... under Python 3.12.16; never pooled with current binary e28687ab..."
+  },
+  "control": {
+    "mode": "control",
+    "binary_sha256_unique": [
+      "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe"
+    ],
+    "sources_unique": 1,
+    "windows_count": 3,
+    "total_blocks": 12,
+    "total_pairs": 24,
+    "total_timed_runs": 48,
+    "total_replay_runs": 48,
+    "total_replayed_steps": 3072,
+    "false_acceptances": 0,
+    "gpu_pairs": 0,
+    "unique_traj_sha256": [
+      "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e"
+    ],
+    "pooled_ratio": 1.0107489859216394,
+    "pooled_interval_95": [
+      0.9727715790723853,
+      1.0560565911534732
+    ],
+    "pooled_log_interval_95": [
+      -0.027605983788727396,
+      0.05454177395562679
+    ],
+    "noise_bound_b_log": 0.05454177395562679,
+    "includes_one": true,
+    "order_ratio": {
+      "AB": 0.9804622002834119,
+      "BA": 1.0419713398908346
+    },
+    "order_log_delta_ab_minus_ba": -0.060845623608799845,
+    "lag1_block_autocorr": -0.1920739428414527,
+    "load1_min_median_max": [
+      10.09619140625,
+      10.4970703125,
+      15.96337890625
+    ],
+    "gpu_util_min_median_max": [
+      0,
+      0.0,
+      0
+    ],
+    "timing_ms": {
+      "solver_A_median": 7.862776,
+      "solver_B_median": 7.641624500000001,
+      "process_A_median": 17.63096,
+      "process_B_median": 16.8736385,
+      "overhead_A_median": 9.5996375,
+      "overhead_B_median": 9.9078285,
+      "process_over_solver_ratio_A_median": 2.257770774959553,
+      "process_over_solver_ratio_B_median": 2.3263066496263947
+    },
+    "windows": [
+      {
+        "window": "W1",
+        "seed": 2026123001,
+        "result_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02/w1_control/result.json",
+        "result_sha256": "d1d51e79cac3f2d3545d5a87484e5e9b7c0692657bc588bfcbfd94536aaa77da",
+        "pairs": 8,
+        "blocks": 4,
+        "ratio": 0.9764779076733314,
+        "interval_95": [
+          0.9531116478512022,
+          1.0071730123959468
+        ],
+        "order_ratio": {
+          "AB": 0.9213004185551231,
+          "BA": 1.034960024949817
+        },
+        "load1_min_max": [
+          10.4970703125,
+          10.4970703125
+        ],
+        "gpu_util_min_max": [
+          0,
+          0
+        ],
+        "replayed_steps": 1024,
+        "false_acceptances": 0,
+        "block_log_ratios": [
+          -0.02435016739118545,
+          -0.049084055209080546,
+          -0.046962400983596275,
+          0.025184011936767003
+        ]
+      },
+      {
+        "window": "W2",
+        "seed": 2026123002,
+        "result_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02/w2_control/result.json",
+        "result_sha256": "d8f3432d058e0e5c3614d6ed34cb96903eaa9d30ecde2c033804af6cdb417454",
+        "pairs": 8,
+        "blocks": 4,
+        "ratio": 1.0365792382594508,
+        "interval_95": [
+          0.9261871264515594,
+          1.159188449210975
+        ],
+        "order_ratio": {
+          "AB": 0.996733505035481,
+          "BA": 1.0780178570923973
+        },
+        "load1_min_max": [
+          10.09619140625,
+          10.10498046875
+        ],
+        "gpu_util_min_max": [
+          0,
+          0
+        ],
+        "replayed_steps": 1024,
+        "false_acceptances": 0,
+        "block_log_ratios": [
+          -0.12498302025625518,
+          0.19521315084284874,
+          0.06823312336796761,
+          0.005241137575096921
+        ]
+      },
+      {
+        "window": "W3",
+        "seed": 2026123003,
+        "result_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02/w3_control/result.json",
+        "result_sha256": "534fd28270dfa3e15d157744f2db92b02f4ef35624be3af4a13827e860c40b8d",
+        "pairs": 8,
+        "blocks": 4,
+        "ratio": 1.0201523039680966,
+        "interval_95": [
+          1.0030309203090673,
+          1.0375659436009592
+        ],
+        "order_ratio": {
+          "AB": 1.026389591501777,
+          "BA": 1.0139529199323667
+        },
+        "load1_min_max": [
+          15.88623046875,
+          15.96337890625
+        ],
+        "gpu_util_min_max": [
+          0,
+          0
+        ],
+        "replayed_steps": 1024,
+        "false_acceptances": 0,
+        "block_log_ratios": [
+          0.04269781705781561,
+          0.011988204548577297,
+          0.03105724534252241,
+          -0.005935531888134449
+        ]
+      }
+    ],
+    "process_ns_pooled_ratio": 1.0022192951588234,
+    "process_ns_pooled_interval_95": [
+      0.9734197155524846,
+      1.0368035029921334
+    ],
+    "process_ns_per_window": {
+      "W1": {
+        "ratio": 1.0219665434099061,
+        "interval_95": [
+          0.9753276580191698,
+          1.0949184345135703
+        ]
+      },
+      "W2": {
+        "ratio": 1.0069469430579037,
+        "interval_95": [
+          0.945911963260105,
+          1.0719202055961792
+        ]
+      },
+      "W3": {
+        "ratio": 0.9782390899269496,
+        "interval_95": [
+          0.9588422814654813,
+          0.9980282842747764
+        ]
+      }
+    },
+    "lag1_block_autocorr_within_window": -0.19635556495385478,
+    "lag1_note": "lag1_block_autocorr concatenates W1..W3 (11 pairs including 2 cross-window transitions); lag1_block_autocorr_within_window uses only the 9 intra-window adjacent pairs."
+  },
+  "cpu_abstain": {
+    "mode": "cpu-abstain",
+    "binary_sha256_unique": [
+      "e28687ab6b98a69a9ec080621d3ae44cfb0a92b3c23bb9fc47b5ce12f2912bfe"
+    ],
+    "sources_unique": 1,
+    "windows_count": 3,
+    "total_blocks": 12,
+    "total_pairs": 24,
+    "total_timed_runs": 48,
+    "total_replay_runs": 48,
+    "total_replayed_steps": 3072,
+    "false_acceptances": 0,
+    "gpu_pairs": 0,
+    "unique_traj_sha256": [
+      "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e"
+    ],
+    "pooled_ratio": 1.024703586785016,
+    "pooled_interval_95": [
+      0.975928078501238,
+      1.0776915882524838
+    ],
+    "pooled_log_interval_95": [
+      -0.02436638534449739,
+      0.07482133531272997
+    ],
+    "noise_bound_b_log": 0.07482133531272997,
+    "includes_one": true,
+    "order_ratio": {
+      "AB": 1.0568830040541852,
+      "BA": 0.993503951470719
+    },
+    "order_log_delta_ab_minus_ba": 0.061841253638408256,
+    "lag1_block_autocorr": 0.0031715133639156476,
+    "load1_min_median_max": [
+      9.84716796875,
+      10.53759765625,
+      15.8955078125
+    ],
+    "gpu_util_min_median_max": [
+      0,
+      0.0,
+      0
+    ],
+    "timing_ms": {
+      "solver_A_median": 7.600772,
+      "solver_B_median": 7.6672275,
+      "process_A_median": 17.4514325,
+      "process_B_median": 17.631836,
+      "overhead_A_median": 9.7515845,
+      "overhead_B_median": 9.836748,
+      "process_over_solver_ratio_A_median": 2.281859423482848,
+      "process_over_solver_ratio_B_median": 2.269027647982611
+    },
+    "windows": [
+      {
+        "window": "W1",
+        "seed": 2026123001,
+        "result_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02/w1_abstain/result.json",
+        "result_sha256": "66ba6deab42d1d32cf37f9b54834c955b9ba0293e2670b2f3298d76d4fec6592",
+        "pairs": 8,
+        "blocks": 4,
+        "ratio": 1.0886184591243364,
+        "interval_95": [
+          1.0472590378025095,
+          1.1562273757971493
+        ],
+        "order_ratio": {
+          "AB": 1.0778491406949464,
+          "BA": 1.0994953790863107
+        },
+        "load1_min_max": [
+          10.53759765625,
+          10.57470703125
+        ],
+        "gpu_util_min_max": [
+          0,
+          0
+        ],
+        "replayed_steps": 1024,
+        "false_acceptances": 0,
+        "block_log_ratios": [
+          0.05046687783365522,
+          0.07055744174881662,
+          0.17672763108867873,
+          0.041885743848741885
+        ]
+      },
+      {
+        "window": "W2",
+        "seed": 2026123002,
+        "result_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02/w2_abstain/result.json",
+        "result_sha256": "8d0d269052d2fb8b084053f57cbff8be1e34d5240f010bae461c8ce84676ed83",
+        "pairs": 8,
+        "blocks": 4,
+        "ratio": 1.0157845530926426,
+        "interval_95": [
+          0.9379401459446565,
+          1.1339994071455282
+        ],
+        "order_ratio": {
+          "AB": 1.0652313112148009,
+          "BA": 0.9686330540968828
+        },
+        "load1_min_max": [
+          9.84716796875,
+          10.00830078125
+        ],
+        "gpu_util_min_max": [
+          0,
+          0
+        ],
+        "replayed_steps": 1024,
+        "false_acceptances": 0,
+        "block_log_ratios": [
+          -0.08087548872374573,
+          -0.013650103050438567,
+          0.17291602387108318,
+          -0.015745341588986772
+        ]
+      },
+      {
+        "window": "W3",
+        "seed": 2026123003,
+        "result_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s02/w3_abstain/result.json",
+        "result_sha256": "b657ee88e8631572eaded9434c469e5c3da63ab505796712e7711ce0456a7e87",
+        "pairs": 8,
+        "blocks": 4,
+        "ratio": 0.9730103741542842,
+        "interval_95": [
+          0.9042933214096481,
+          1.0332116531002848
+        ],
+        "order_ratio": {
+          "AB": 1.0282029335072582,
+          "BA": 0.9207804776265762
+        },
+        "load1_min_max": [
+          15.44384765625,
+          15.8955078125
+        ],
+        "gpu_util_min_max": [
+          0,
+          0
+        ],
+        "replayed_steps": 1024,
+        "false_acceptances": 0,
+        "block_log_ratios": [
+          0.04099212077483516,
+          -0.03253359314297377,
+          0.024352000875321966,
+          -0.14225266780279133
+        ]
+      }
+    ],
+    "process_ns_pooled_ratio": 1.026600899698186,
+    "process_ns_pooled_interval_95": [
+      0.9920500866723292,
+      1.0713795092577165
+    ],
+    "process_ns_per_window": {
+      "W1": {
+        "ratio": 1.0444130733034522,
+        "interval_95": [
+          0.9886342783162185,
+          1.1033389106687095
+        ]
+      },
+      "W2": {
+        "ratio": 1.0400060310661903,
+        "interval_95": [
+          0.9694266625204553,
+          1.1563428696420068
+        ]
+      },
+      "W3": {
+        "ratio": 0.9960858354517285,
+        "interval_95": [
+          0.9791822238953937,
+          1.012244963637516
+        ]
+      }
+    },
+    "lag1_block_autocorr_within_window": 0.014843458921229815,
+    "lag1_note": "lag1_block_autocorr concatenates W1..W3 (11 pairs including 2 cross-window transitions); lag1_block_autocorr_within_window uses only the 9 intra-window adjacent pairs."
+  },
+  "acceptance": {
+    "aa_101_points_and_step_count_exact": true,
+    "aa_single_traj_sha256": true,
+    "aa_false_acceptances_zero": true,
+    "abstain_false_acceptances_zero": true,
+    "aa_pooled_ci95_includes_one": true,
+    "s09_noise_bound_b_log": 0.05454177395562679,
+    "release_eligible": false,
+    "cpu_abstain_noise_bound_sensitivity_b_log": 0.07482133531272997
+  },
+  "interpretation_limits": [
+    "3 operational windows support shared-load sensitivity checks, not population-wide inference (total span 3m05s: 2026-12-30T04:09:55Z to 04:13:00Z, shorter than load1 60s smoothing window).",
+    "Under B=4 percentile bootstrap (exact two-sided sign-flip minimum p=2/16=0.125), both W3 control solver-time ([1.0030, 1.0376], sign-flip p=0.2500) and W1 cpu-abstain ([1.0473, 1.1562], 4/4 positive blocks, sign-flip p=0.1250, opposite direction to baseline 0.7235 and R5 expectation) fell outside 1.0; pooling all 12 blocks includes 1.0 in both modes.",
+    "Process lifetime overhead (~9.6-9.9 ms) exceeds solver time (~7.6-7.9 ms, process/solver ratio ~2.26-2.33x); W3 control process_ns ratio flipped side ([0.9588, 0.9980]) relative to solver seconds ([1.0030, 1.0376]).",
+    "S09 uses control b_noise=0.054542 per R3; cpu-abstain b_noise=0.074821 is reported alongside as a sensitivity reference.",
+    "No low-load cherry-picking or process termination performed; all pre-registered samples (including single-pair spikes in w2_abstain pair 5 and w3_abstain pair 7) retained.",
+    "GPU utilization was 0% during these 3 windows while CPU load1 was 9.85-15.96; conclusions apply to the observed CPU-contended/GPU-idle distribution (W1->W2 solver median rose +16.6% to +37.0% despite similar load1, showing load1 alone misses short-horizon contention/clock shifts)."
+  ]
+}

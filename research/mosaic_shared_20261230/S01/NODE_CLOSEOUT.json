@@ -1,0 +1,43 @@
+{
+  "id": "S01",
+  "outcome": "achieved",
+  "source_commit": "3ea33dd2c7bedb362942717c4b4a584b83f81994",
+  "source_tree": "4418f9bbf680e32b57bfaaf70e3369b3c5849d75",
+  "output_sha256": "0a5ea2380d36d592a37f7cf880f72b4dbdf8e1533d4026564a72032626a8d971",
+  "commands": [
+    ".venv/bin/python -B setup.py build_ext --inplace",
+    "cmake --build build-verify --parallel 2 && cmake --build build-verify --target mosaic_cohort_cowork_v10p --parallel 2",
+    "cmake --build build-cuda-verify --parallel 2 && cmake --build build-cuda-verify --target mosaic_cohort_cowork_v10p --parallel 2",
+    "ctest --test-dir build-verify --output-on-failure && ctest --test-dir build-cuda-verify --output-on-failure",
+    "bash -n scripts/verify_preproduct.sh && .venv/bin/python -B -m pytest -p no:cacheprovider -q -ra",
+    ".venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10q_build_identity.py",
+    "offline cp311/cp312/cp313 bdist_wheel onto HDD + out-of-source import/ABI smoke + temp venv cleanup"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "docs/ssot/mosaic-shared-20261230/DAG.json": "d869715b3d32cdccbbd25cac23c8b2bd62183620937a1f65da55763b06089dd4",
+    "docs/ssot/mosaic-shared-20261230/SHA256SUMS": "a2e487862976495b9a24dd304f46d43f6a6766a6ad8351d17672ec1a86ffb0b5",
+    "scripts/verify_preproduct.sh": "48b37acfad221012684313a9e5790c119e3da58615b39fded19fef8f6e0d457b",
+    "pyproject.toml": "2d4505022d9cd6973f0f5fbb9f1fe9f6d3e4af26c99b32c0edfa4e0ea02d9f5a",
+    "tests/test_v10q_build_identity.py": "26f839894ede9c9d53e7cad6fa40849ec3e7311bdc9475ae306ad0696ac740ba",
+    "research/mosaic_shared_20261230/S01/THEORY_R1_R10_KO.md": "55a427993a1ec5f79d6dbb881a344f9d9ca18bfcdc6fa25736586e8ca09e86b8"
+  },
+  "environment": {
+    "host": "shared",
+    "os": "Linux x86_64",
+    "python": "3.12.3 (.venv); wheels tested on 3.11.18, 3.12.3, 3.13.7",
+    "compiler": "g++ 13.3.0 / cmake 3.28.3 / nvcc 13.5.79",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti (driver 620.73.04)"
+  },
+  "independent_review": {
+    "reviewer_subagent": "def01649-f9ee-46d6-91c2-9c83c52ee5c1",
+    "initial_severity": "CRITICAL: 0 | HIGH: 1 | MEDIUM: 2 | LOW: 5",
+    "resolution": "All HIGH-1 (vacuous bad_traj_so), MEDIUM-1 (admit=75 skipped static checks), MEDIUM-2 (cause isolation & exception regex), LOW-1..5 resolved and re-verified with 7/7 ABI tests and 301/301 full pytest."
+  },
+  "failures": [
+    "Initial python env probe had bash single-quote escaping SyntaxError (fixed immediately).",
+    "First bad_traj_abi C stub omitted #include mosaic_ode/trajectory_cuda_kernels.hpp (fixed).",
+    "First py312 wheel smoke indexed res.y[-1,0] instead of res.y[0,-1] (fixed; err=8.01e-10).",
+    "C9 audit def01649 flagged vacuous bad_traj_so, admit=75 silent skip, and unisolated NVRTC negatives (all fixed & re-tested 301/301)."
+  ]
+}
