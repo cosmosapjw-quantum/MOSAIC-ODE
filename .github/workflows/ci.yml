@@ -32,4 +32,5 @@ jobs:
       - run: ctest --test-dir build-verify --output-on-failure
       - run: python -B harness/tools/validate_harness.py
       - run: python -B tools/validate_mosaic_v10q.py
+      - run: python -B tools/validate_mosaic_shared.py --self-test
       - run: git diff --check

@@ -1,0 +1,22 @@
+{
+  "size": 103424,
+  "baseline_mse": 3.730436984406343e-19,
+  "candidate_mse": 3.730436984406343e-19,
+  "mse_ratio": 1.0,
+  "cross_term": 0.0,
+  "update_energy": 0.0,
+  "delta_rms": 0.0,
+  "identity_error": 0.0,
+  "extra_cost_fraction_at_break_even": 0.0,
+  "sign_reversed_mse": 3.730436984406343e-19,
+  "family": "Allen-Cahn periodic",
+  "shape": [
+    101,
+    1024
+  ],
+  "trajectory_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+  "calibration_cell": "cal-3:1e-08",
+  "metric": "uniform mean square, all 101 outputs",
+  "kit": "0.3.1",
+  "reference_sha256": "71b55c36024d6d649f9cf2cc57597d77e087c7290cd96d015d71d464a0ef5994"
+}

@@ -1,0 +1,184 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "topology_locked": true,
+  "new_nodes_permitted": false,
+  "execution_environment": "shared",
+  "prior_qualification_unchanged": true,
+  "calibration_margin": 0.8,
+  "confirmation": {
+    "cells": 12,
+    "pairs_per_cell": 15,
+    "processes_cold": 360,
+    "bootstrap_samples": 10000,
+    "seed": 20261214,
+    "per_arm_seconds": 120,
+    "total_seconds": 7200
+  },
+  "nodes": [
+    {
+      "id": "S01",
+      "title": "소스 신원과 재현 가능한 빌드",
+      "needs": [],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S01/BUILD.json",
+      "locations": "CMakeLists.txt, setup.py, tests/test_v10q_build_identity.py, scripts/verify_preproduct.sh",
+      "design": "현재 로컬 수정과 task 접점을 확인한다. 기존 트리와 설치 환경을 재사용하고, 같은 파일을 누가 편집 중이면 해당 파일만 분리한다. 앞선 Q의 패키지 217d721과 현재 tree의 차이를 공개한다. 컴파일러·의존성·SO·드라이버·실행 파일의 해시, 명령, 저장 장치와 예약량을 묶어 새 빌드 ID를 발급한다.",
+      "implementation": "Python 3.11·3.13에서 확장과 CPU wheel을 만들고 소스 밖에서 import한다. CMake 기본 대상과 mosaic_cohort_cowork_v10p를 빌드한 뒤 pytest와 CTest를 수행한다. 잘못된 ABI, 없는 라이브러리, 장치 요구의 강제 실패를 독립 시험한다. 버전·tree·런타임이 같은 시험만 합산한다.",
+      "acceptance": "필수 CPU 실패 0, 누락 항목마다 이유와 별도 담당 노드 명시. Q의 105개 체크섬 및 기존 4개 실행 원장 불변. 현재 CPU 빌드에 과거 CUDA 패키지의 자격을 승계하지 않는다.",
+      "failure": "출력 경로·패키지 오류는 해당 대상만 재빌드한다. 작업 중 소스 변경은 그 계산만 무효로 하고 기존 수치 실패와 분리한다.",
+      "resources": "CPU, 빌드 병렬도 2부터 시작. 리소스 여유에 맞춰 축소한다."
+    },
+    {
+      "id": "S02",
+      "title": "공유 환경의 시간 측정 신뢰도",
+      "needs": [],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S02/CLOCK.json",
+      "locations": "benchmarks/shared_probe.py, tests/test_shared_probe.py, benchmarks/qualification.py",
+      "design": "기존 CONTROL.json과 ABSTAIN.json을 구분한다. 전자는 동일 A/A, 후자는 CPU와 GPU 기권 경로다. 프로세스 수명과 솔버 시간을 따로 기록하고, 호스트의 1분 부하와 GPU 사용률·여유 메모리만 남긴다. 프로세스 이름·타 연구 인자는 저장하지 않는다.",
+      "implementation": "사전 고정한 3개 이상의 시간대에서 A/A와 A/기권 대조를 실시한다. 한 블록은 인접한 AB와 BA 한 쌍씩이고 먼저 나오는 순서를 PCG64로 무작위화한다. 시간대별 4개 이상 블록을 목표로 한다. 블록 로그비와 순서별 로그비, 인접 블록 상관 및 클럭·경합 민감도를 추정한다. 양팔 측정 후 독립 재생한다.",
+      "acceptance": "같은 입력 A/A의 101시점과 수락 수·궤적 해시가 같고 95% 블록 구간은 1 포함. 대조군의 로그비 불확실성보다 큰 개선만 S09의 후보로 인정한다. 새 측정에서 반복 순서 또는 특정 시간대에만 보이는 이득은 판정 보류다.",
+      "failure": "신호가 잡음보다 작으면 효과 크기를 미확정으로 기록하고 측정기 비용·순서 효과를 분해한다. 미리 정한 표본을 모두 남긴다. 낮은 부하만 골라 다시 측정하지 않는다.",
+      "resources": "CPU 1스레드, 1회 2–64블록. 기존 작업을 계속 허용한다."
+    },
+    {
+      "id": "S03",
+      "title": "수락 스텝과 실제 궤적의 일치",
+      "needs": [
+        "S01"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S03/ORACLE.json",
+      "locations": "benchmarks/step_oracle.py, benchmarks/run_v10q_campaign.py, cpp/integrators/bdf_nordsieck.cpp",
+      "design": "원장과 입력·출력 바이트를 동일 실행 신원으로 묶는다. y0, t0, t1, h, 출력 끝점, 경로, 도함수 권한, rtol, atol, 수락 ID 순서를 검증한다. 영 척도 WRMS, BDF 최초·재시동·차수 승강과 누락된 1차 이력 복원을 독립 검산한다.",
+      "implementation": "원시 로컬 원장이 남아 있으면 먼저 새 검사기로 재생한다. 과거 2,529·24,636·1,402·1,337건과 증거 등급을 따로 집계한다. 없으면 새 후보 바이너리로 정상군과 상태·곡률·허용오차·ID·재생 캐시 변조군을 만든다. GPU 경로의 원장 생성은 S05와 나눈다.",
+      "acceptance": "모든 보고 팔에 대해 accepted = audited = 고유 ID 수 > 0, 순서·경로·궤적 해시 일치, false_acceptances 정수 0, 권한 위반 0. 거절 대조군 100% 적발과 정상 대조군 무오탐. 미계측은 null로 보존한다.",
+      "failure": "원장 누락은 미확인으로 유지한다. 실패한 최소 스텝과 직전 이력을 보존하고 고친 경로만 새 build ID로 재검산한다.",
+      "resources": "CPU, 한 번에 원장 하나. 원시 자료는 지정 HDD에 두고 Git에는 해시와 복원 경로를 둔다."
+    },
+    {
+      "id": "S04",
+      "title": "수치 정확도와 API의 유효범위",
+      "needs": [
+        "S01",
+        "S03"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S04/NUMERICS.json",
+      "locations": "benchmarks/run_v10q_battery.py, src/mosaic_ode/api.py, benchmarks/reaction_reference.py",
+      "design": "대표 문제별 시간·길이·농도 단위, 강성, 해석해·보존량, 도함수 권한을 고정한다. 명시적 RK, Rosenbrock, BDF, JFNK, LAWSON을 지원표에 맞춰 검사한다. DAE는 연구용, 정칙 질량행렬은 실험 범위를 유지한다.",
+      "implementation": "21개 API 조합과 초기근·경계 바로 뒤 표본·비음수·큰 시각·종료 보간을 검증한다. Robertson 보존량과 양성, Riccati 사건, 진동 위상, 매끄러운 해의 고정 h 반감, Prothero–Robinson의 강성 차수 저하를 따로 측정한다. PDE는 동일 공간 이산화로 Radau와 BDF를 대조한다.",
+      "acceptance": "해당 CPU 문제 전부와 API 음성군 통과. 매끄러운 5차 시험의 관측 차수 ≥4.8, 강성 한계의 실측 차수는 별도 보고. 12개 셀 각각 참조 불일치 ≤τ/100 및 두 지표 충족. 이 노드의 판정은 CPU 대조에 한정한다.",
+      "failure": "허용오차를 넓히지 않는다. 공간 이산화, 시간 적분, 조밀 출력, 스텝 검증 중 첫 차이를 분리한다. 접선근·미지원 설정은 보장 범위를 명시한다.",
+      "resources": "CPU·희소 참조, 기존 소스·입력·기준이 일치하면 재사용한다."
+    },
+    {
+      "id": "S05",
+      "title": "장치 실행과 실제 GPU 인계",
+      "needs": [
+        "S01",
+        "S03"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S05/DEVICE.json",
+      "locations": "benchmarks/cohort_cowork_v10p.cpp, CUDA targets in CMakeLists.txt, benchmarks/run_v10q_device_evidence.py",
+      "design": "GPU 예산이 확보되는 시간에만 작은 작업 단위로 진행한다. warm의 교정 격자 폭 전달 수정에 대해 Gray–Scott 16×16과 Allen–Cahn 32×32를 실제 실행한다. 확인용 32×32와 64×64 영역을 혼동하지 않는지 인덱스, 격자 간격, 경계 스텐실을 검사한다.",
+      "implementation": "CUDA·NVRTC·LibTorch 조합과 동반 라이브러리 3개를 현 빌드로 확인한다. H2D·D2H, 런치·동기화, FP64 재생·정밀도, 그래프 비활성 대조, memcheck/initcheck/racecheck/synccheck를 시행한다. 인위적 지연 0인 자연 인계와 지연 주입 연속성, 실패 시 CPU 재개를 분리한다.",
+      "acceptance": "필수 장치 시험에서 오류 0. 과거 18개 검사와 제외 조합 각각의 유효범위를 기재한다. 인계 인정에는 접합 시각·상태·이력 일치, 실제 양쪽 작업량 양수, GPU 전송과 커널 실행, 폴백 0이 필요하다. CPU 선완료는 기권이다. 이 노드는 장치 단독 결과로 닫고 자연 인계가 없으면 그 경로의 가속 주장을 보류한다.",
+      "failure": "메모리 경합이나 장치 부재 시 GPU 단위만 연기하고 CPU·문헌·외부 대조는 계속한다. 수치 불일치와 장치 보류를 구분한다.",
+      "resources": "공유 GPU 한 작업씩, 장치 여유 VRAM 안에서만 실행. 다른 프로젝트 중단·리셋·클럭 변경 금지."
+    },
+    {
+      "id": "S06",
+      "title": "첫 실행 비용 절감과 교정 검증",
+      "needs": [
+        "S02",
+        "S04",
+        "S05"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S06/COST.json",
+      "locations": "benchmarks/replay_shared_cost.py, benchmarks/calibrate_v10q_cost.py, benchmarks/profile_v10q_cold_cuda_init.py, benchmarks/cohort_cowork_v10p.cpp, 새 benchmarks/run_shared_cost.py",
+      "design": "진입 시 S04·S05를 결합해 현 빌드의 12/12 과학 기준을 확인한다. 그다음 저장된 양쪽 108행을 재생한다. 목표는 공유 장비에서 전 구간 비용을 회수하는 것이다. CPU 기권의 추가 제어 비용, CUDA 최초 접근, 동반 라이브러리 로드, JIT, PCR 단계·동기화, ERK halo 전송과 미귀속 시간을 나눈다. 실패한 12셀을 확인 격자로 사용하지 않는다.",
+      "implementation": "① GPU 비적격 CPU 분기에서 컨텍스트·동적 로드 지연과 불필요한 복사 제거. ② PCR의 단계 융합·작업공간 재사용과 ERK halo·스테이지 융합을 하나씩 절제. ③ 같은 IVP의 허용된 접두부만 이용해 남은 비용의 보수적 상계를 추정하고 기권 비용까지 더한다. 별도 교정 4×3셀에서 CPU·serial·overlap을 모드당 최소 3회씩 측정한다. 별도 시간 블록에서 재검증하고 셀 하나씩 제외한 예측구간의 피복을 보고한다.",
+      "acceptance": "모든 반복에서 과학·경로·원장 조건을 만족해야 한다. 직렬은 max(max Tserial, Ihi+Ghi+Dhi), 중첩은 max Toverlap을 각 경로별로 0.8 min Tcpu와 비교한다. 셀 제외 95% 예측에서도 같은 셀·경로의 벽시계 및 직렬 성분합 상한 각각이 양의 CPU 예측 하한의 0.8 이하여야 한다. 중첩에는 벽시계만 쓴다. 학습군에 폴백·비적격 경로가 섞이거나 예측구간을 계산할 수 없으면 기권한다. 실장치가 정상 동작한 동일 경로가 교정·보류 양쪽에서 한 셀 이상 통과해야 한다. 중첩에는 지연 주입 없이 실제 인계가 필요하다. 판단 전 미래 수락 수·확인값 사용 0.",
+      "failure": "0셀이면 원인별 부족 ms와 관측 일량 범위를 보존해 refuted_within_scope로 닫고 S07·S09의 적격 실행을 차단한다. 별도 장시간 단일 IVP의 문턱 예측은 교정 밖 탐색으로만 기록한다. warm·배치·인위적 지연의 대체 금지.",
+      "resources": "CPU 1스레드와 공유 GPU. 1개 완전 블록씩 제출하고 새 커널은 S03–05의 영향받은 시험을 재실행한다."
+    },
+    {
+      "id": "S07",
+      "title": "모듈 상호작용과 정책 동결",
+      "needs": [
+        "S03",
+        "S04",
+        "S05",
+        "S06"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S07/POLICY.json",
+      "locations": "benchmarks/run_v10q_factorial.py, benchmarks/run_v10q_campaign.py, benchmarks/cohort_cowork_v10p.cpp, 새 benchmarks/run_shared_factorial.py",
+      "design": "교정 전용으로 B,W,E,T,H,M,G,A의 원래 16조합 및 7개 상호작용을 읽는다. 단일 기능의 비용, 결합에 따른 잔차·분기 변경과 동반 라이브러리 경로를 식별한다. S06에서 살아남은 경로를 실제 사용자 진입점까지 추적한다.",
+      "implementation": "조합당 ≥5회. 동일 달성오차에서 log(Tij T0/(Ti Tj))와 블록 불확실성을 산출한다. 학습·rollback·폐기를 포함한다. fold 추적과 단순 seed 성공을 구분한다. 메모리 부족, 오래된 캐시, 권한 거절, GPU 오류를 주입하고 실제 CPU 복구·중복 수락을 검사한다. 강제 실행 플래그를 제거한 자동 선택을 별도 재생한다.",
+      "acceptance": "80개 이상 유효 실행, 기존 16개 조합 전수 검산과 7개 상호작용의 부호·미식별 사유 공개, 오류 주입 4종 차단 또는 안전 복귀, 무권한 도함수와 오수락 0. 실행 전 정책·입력·선택 함수·교정·바이너리·통계 코드 해시를 동결한다. S06과 동일한 비용·측정 경로를 입증한다.",
+      "failure": "비용 순위·정확도·경로가 바뀌면 해당 후보 동결 불가. 원시 실패를 지우지 말고 S06 조건을 재검사하며 확인 자료 접근 후에는 그 자료로 재동결하지 않는다.",
+      "resources": "동일 CPU 예산과 공유 GPU. 오류 주입은 해당 프로세스 내부 모의 실패로 한정한다."
+    },
+    {
+      "id": "S08",
+      "title": "외부 솔버의 동일 오차 대조",
+      "needs": [
+        "S04"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S08/EXTERNAL.json",
+      "locations": "benchmarks/run_v10q_external.py, benchmarks/run_v10_cross_solver_campaign.py, benchmarks/qualification.py, 새 benchmarks/run_shared_external.py",
+      "design": "S06의 성패에 종속되지 않는 CPU 대조다. Q의 72칸 중 matched 2, unmatched 22, unavailable 48, failed 0을 초기 누락표로 둔다. 비교군은 CVODE, SciPy Radau·DOP853, Hairer RADAU5, Diffsol, VigilODE다. 설치·빌드·라이선스·선형대수·버전·권한을 기록한다.",
+      "implementation": "S04의 CPU 후보를 별도로 고정한 뒤 같은 초기상태, 경계조건, 101시각으로 6×4×3 작업량–정밀도 표를 만든다. 오차만으로 tol을 동결한다. CPU 대조를 정책 교정과 분리하고 비교 결과는 S07의 선택기에 전달하지 않는다. 정책판을 비교하려면 S07 이후 별도 표로 같은 검사를 한다.",
+      "acceptance": "72개 고유 키의 상태·분모 및 원시 로그 일치. 양 지표 엄격 매칭과 동일 호스트 15쌍이 완전한 항목에만 속도비 허용. 사용 불가·실패·미매칭을 공개한 완전한 조사도 범위 내 완료 가능하다. CPU 결과를 GPU 제품의 우위로 전용하지 않는다.",
+      "failure": "이용 불가 사유와 최소 설치 방법, 실패 셀·한도·허용오차 시도를 저장한다. 미측정 비교군이 있으면 포괄적 우월성 문구를 차단한다. 주 시험의 필수 팔 누락과 구별한다.",
+      "resources": "팔당 120초, 동일 CPU 코어·스레드. 다른 연구 병행 허용, 자체 성능 실험끼리의 간섭은 블록으로 분리한다."
+    },
+    {
+      "id": "S09",
+      "title": "공유 운용 조건의 단일 IVP 확인",
+      "needs": [
+        "S02",
+        "S04",
+        "S05",
+        "S06",
+        "S07"
+      ],
+      "requires": "all_achieved",
+      "output": "research/mosaic_shared_20261230/S09/CAMPAIGN.json",
+      "locations": "benchmarks/shared_probe.py, benchmarks/run_v10q_campaign.py, benchmarks/qualification.py, 새 benchmarks/run_shared_confirmation.py",
+      "design": "S07의 동결물을 읽어 전용 호스트를 요구하지 않는 별도 실행기를 구현한다. 기존 Q 결과 쓰기와 전용성 표시 위조를 금지한다. 순서·시간대·입력·통계·장치 진입 및 7200초 총 한도와 팔별 120초를 시작 전 고정한다. 누락·캐시 공유·가짜 ID·해시 불일치 음성 시험을 먼저 한다.",
+      "implementation": "정해진 12셀 각각 cold 15쌍과 별도 warm 15쌍을 측정한다. 서로 다른 cold 프로세스 360개에 각각 전용 빈 JIT 캐시를 준다. warm은 3회 예열 뒤 수치·학습 상태를 초기화한다. 짝수 AB·홀수 BA의 15쌍을 3개의 사전 지정 시간대에 5쌍씩 나눈다. 셀 진행 순서만 층별 사전 무작위화한다. 두 팔을 마친 뒤 별도 계측·검산해 실제 궤적 바이트·수락 원장을 대조한다.",
+      "acceptance": "cold·warm 각 180/180, warm B 실제 GPU 180, cold B 실제 GPU >0, 모든 수락 검산과 두 오차 조건 충족. 원 프로토콜의 cold 전체 95% 하한 >1 및 세 모델 각각 ≥1, 추가 공유 블록·순서 민감도 조건도 충족해야 한다. 비용 내역·셀별 절감 ms·부하 분포·기권·폐기·실패 모두 보고한다.",
+      "failure": "한 팔이라도 누락·실패하면 대체하지 않는다. 미완료는 blocked, 완전 자료의 효과 미달은 refuted_within_scope, 불확실성·순서 역전은 qualified_limited로 분리한다. 과거 전용 자격이나 모든 호스트로 일반화하지 않는다.",
+      "resources": "공유 GPU, 매번 한 팔씩. S06 비적격이면 360개를 시작하지 않는다. 재개는 사전 고정한 완전 블록 경계에서만 한다."
+    },
+    {
+      "id": "S10",
+      "title": "독립 재현과 출시 판정",
+      "needs": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09"
+      ],
+      "requires": "all_terminal",
+      "output": "research/mosaic_shared_20261230/S10/RELEASE_DECISION.json",
+      "locations": "setup.py, CMakeLists.txt, src/mosaic_ode/, README.md, tests/test_v10q_release_decision.py, 새 tests/test_shared_release.py",
+      "design": "선행 9개 노드의 최종 상태를 모두 읽는다. 실패·차단도 입력이다. 각각의 source tree에서 후보까지 변경된 실행 입력을 확인한다. 독립 검토자가 원시 결과와 고정된 통계 코드로 모든 주장과 최소 실패를 재생한다.",
+      "implementation": "같은 후보를 wheel·sdist로 만들어 소스 밖에서 설치와 import, ABI, 예제, 동반 .so 재배치·누락 시 동작과 복귀를 시험한다. 의존성·라이선스·배포 파일 목록·바이너리 해시, 지원표·제한·실패 코드·업그레이드 및 이전 wheel 복귀 방법을 기재한다. 전체 pytest·CTest와 필수 CUDA·sanitizer를 후보 신원에 묶는다.",
+      "acceptance": "어떤 필수 증거도 불명확하면 HOLD. 모든 선행 달성, 독립 재현, 패키지 및 복귀 시험 통과 시에만 공유 환경의 PRODUCTION_RELEASE 후보로 심사한다. 고정 Q의 판정은 변하지 않는다. 안전성·재현성은 충분하나 제한된 범위만 입증하면 별도 SCOPED_RC 근거를 명시한다. 태그·게시·병합은 이 절차 밖이다.",
+      "failure": "HOLD로도 유한 종결한다. 첫 실패 입력, 담당 경로, 재개 조건, 기각한 주장과 잔여 위험을 남긴다. 재판정에는 추가된 새 증거가 필요하며 계획 자동 증식은 하지 않는다.",
+      "resources": "CPU 패키지 검사, 필수 GPU 회귀는 안전한 공유 할당 내에서만. 상류가 막히면 미확인으로 종결한다."
+    }
+  ]
+}

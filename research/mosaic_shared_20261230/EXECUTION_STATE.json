@@ -1,0 +1,51 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "dag_status": "OPEN",
+  "decision": "HOLD",
+  "ready_nodes": [
+    "S01",
+    "S02"
+  ],
+  "nodes": {
+    "S01": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S02": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S03": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S04": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S05": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S06": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S07": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S08": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S09": {
+      "execution_state": "pending",
+      "outcome": null
+    },
+    "S10": {
+      "execution_state": "pending",
+      "outcome": null
+    }
+  }
+}

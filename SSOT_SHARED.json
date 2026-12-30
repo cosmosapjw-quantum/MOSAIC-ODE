@@ -1,0 +1,19 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "canonical_directory": "docs/ssot/mosaic-shared-20261230",
+  "graph": "docs/ssot/mosaic-shared-20261230/DAG.json",
+  "plan": "docs/ssot/mosaic-shared-20261230/DEVELOPMENT_PLAN_KO.md",
+  "handoff": "docs/ssot/mosaic-shared-20261230/HANDOFF_KO.md",
+  "lock": "docs/ssot/mosaic-shared-20261230/SHA256SUMS",
+  "review": "research/mosaic_shared_20261230/RELEASE_REVIEW_KO.md",
+  "theory": "research/mosaic_shared_20261230/THEORY_KO.md",
+  "execution_state": "research/mosaic_shared_20261230/EXECUTION_STATE.json",
+  "base_review": "HOLD",
+  "audited_base": "465c5d9d41bb599771f9eb70c1dee32db7ae8dc6",
+  "tested_code": "5326c6ae3997fec84a250b730ea37868353708fc",
+  "tested_tree": "2de2967288165995c9a097679bcf5bbe3de31adf",
+  "requires_exclusive_host": false,
+  "requires_clean_room": false,
+  "previous": "SSOT_QUALIFICATION.json",
+  "validator": "tools/validate_mosaic_shared.py"
+}

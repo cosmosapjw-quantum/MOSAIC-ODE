@@ -1,0 +1,38 @@
+{
+  "claim_id": "MOSAIC_Q06_SHARED_REPLAY",
+  "mathematics": {
+    "assertion_tested": "Recompute observed wall envelope and component residual over both archived calibration grids.",
+    "coefficient_domain": "integer ns and binary64",
+    "conventions": "Elapsed time in ms; cross checks share observations; leave one cell out.",
+    "inputs": [
+      "benchmarks/replay_shared_cost.py",
+      "research/mosaic_v10q_qualification/N06/COST.json",
+      "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json"
+    ],
+    "bounds": {
+      "cells_per_host": 12,
+      "modes": 3,
+      "repeats": 3,
+      "files": 2
+    },
+    "non_claims": [
+      "No live GPU measurement or certification."
+    ]
+  },
+  "execution_artifacts": [
+    "benchmarks/replay_shared_cost.py",
+    "research/mosaic_v10q_qualification/N06/COST.json",
+    "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.12.16"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}

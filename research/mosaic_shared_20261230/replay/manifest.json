@@ -1,0 +1,124 @@
+{
+  "schema_version": 2,
+  "claim_id": "MOSAIC_Q06_SHARED_REPLAY",
+  "repository": {
+    "commit": "525da510178b56ebcc698d1d6fd2b161013446e7",
+    "dirty": true
+  },
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "benchmarks.replay_shared_cost"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.12.16"
+      },
+      {
+        "name": "Python",
+        "version": "3.12.16"
+      }
+    ],
+    "hardware": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "mathematics": {
+    "assertion_tested": "Recompute observed wall envelope and component residual over both archived calibration grids.",
+    "coefficient_domain": "integer ns and binary64",
+    "conventions": "Elapsed time in ms; cross checks share observations; leave one cell out.",
+    "inputs": [
+      "benchmarks/replay_shared_cost.py",
+      "research/mosaic_v10q_qualification/N06/COST.json",
+      "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json"
+    ],
+    "bounds": {
+      "cells_per_host": 12,
+      "modes": 3,
+      "repeats": 3,
+      "files": 2
+    },
+    "non_claims": [
+      "No live GPU measurement or certification."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-12-30T03:36:39.143962+00:00",
+    "runtime_seconds": 0.23217,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 45.0,
+    "max_output_bytes": 1048576,
+    "resource_limits": {
+      "memory_bytes": 1073741824,
+      "cpu_seconds": 25,
+      "max_cores": 1,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "benchmarks/replay_shared_cost.py",
+    "research/mosaic_v10q_qualification/N06/COST.json",
+    "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json"
+  ],
+  "input_artifacts": [
+    {
+      "path": "benchmarks/replay_shared_cost.py",
+      "sha256": "8b7058623cf824a6607291633049e5a3c18bd9c43a6929a2473ff829afb76b86",
+      "sha256_after": "8b7058623cf824a6607291633049e5a3c18bd9c43a6929a2473ff829afb76b86"
+    },
+    {
+      "path": "research/mosaic_v10q_qualification/N06/COST.json",
+      "sha256": "b38f89329a7aae6dbac61f0071e6edbc0fb078f967e7d268568e7a9354a21fda",
+      "sha256_after": "b38f89329a7aae6dbac61f0071e6edbc0fb078f967e7d268568e7a9354a21fda"
+    },
+    {
+      "path": "research/mosaic_v10q_qualification/N06/COST_DIAGNOSTIC_CONTENDED.json",
+      "sha256": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae",
+      "sha256_after": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae"
+    }
+  ],
+  "output_directory": "research/mosaic_shared_20261230/replay",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "research/mosaic_shared_20261230/replay/stdout.txt",
+      "sha256": "dc3bdfe5a31aadeec1eafd1b60b98be39f41c15bc61fc7485ba056d3ce5f1c24",
+      "kind": "log"
+    },
+    {
+      "path": "research/mosaic_shared_20261230/replay/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them.",
+    "The POSIX CPU-time limit is per process, not an aggregate descendant budget."
+  ]
+}

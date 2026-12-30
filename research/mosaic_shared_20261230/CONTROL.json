@@ -1,0 +1,637 @@
+{
+  "contract": {
+    "schema": 1,
+    "mode": "control",
+    "source_config": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae",
+    "cell": {
+      "cell_id": "cal-3:1e-08",
+      "cal_case": 3,
+      "dim": 1024,
+      "tau": 1e-08,
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-08,
+      "atol": 1e-10
+    },
+    "plan": [
+      "AB",
+      "BA",
+      "AB",
+      "BA",
+      "BA",
+      "AB",
+      "AB",
+      "BA"
+    ],
+    "seed": 20261230,
+    "release_eligible": false,
+    "binary": "84ad7f27d36ef55f18f8e49313348288f15a46a6e8aee0167019ecbd7cce53bc",
+    "cuda_lib": null,
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "sources": {
+      "shared_probe.py": "c7edef5042c5ef11bd1bc35f417b87825b75eea2dcf9b9010ab433bdf9ea8d6c",
+      "step_oracle.py": "90fa0dc72110aa3cd77838dbcc5a0ef946348389f253abb5c273e9bb8a37c511"
+    }
+  },
+  "summary": {
+    "ratio": 1.1745663596735683,
+    "interval": [
+      0.679929977895452,
+      1.8102425240420688
+    ],
+    "order_ratio": {
+      "AB": 0.975537354962132,
+      "BA": 1.4142012361283396
+    },
+    "blocks": 4,
+    "release_eligible": false
+  },
+  "pairs": 8,
+  "gpu_pairs": 0,
+  "complete_gpu_coverage": false,
+  "total_replayed": 1024,
+  "reference_gap": [
+    2.5600827014152132e-12,
+    3.5737207888435706e-12
+  ],
+  "controls_only": true,
+  "rows": [
+    {
+      "block": 0,
+      "order": "AB",
+      "before": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601759527842448
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601759566116823
+      },
+      "a": 0.006629332,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.006629332,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 17471762,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "b": 0.00554418,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.00554418,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 16768010,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 0,
+      "order": "BA",
+      "before": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601760173107201
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601760487149085
+      },
+      "b": 0.024406672,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.024406672,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 130789678,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "a": 0.026565559,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.026565559,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 119012209,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 1,
+      "order": "AB",
+      "before": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601760998309711
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601761053407389
+      },
+      "a": 0.006152129,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.006152129,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 22105420,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "b": 0.005477269,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.005477269,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 29096755,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 1,
+      "order": "BA",
+      "before": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601762157421230
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.26513671875,
+        "gpu": null,
+        "utc_ns": 1798601762240119315
+      },
+      "b": 0.011212525,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.011212525,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 30278741,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "a": 0.02618568,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.02618568,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 48463701,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 2,
+      "order": "BA",
+      "before": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601763245119025
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601763443960434
+      },
+      "b": 0.021077843,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.021077843,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 131402845,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "a": 0.024887341,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.024887341,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 62020013,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 2,
+      "order": "AB",
+      "before": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601764077158197
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601764191135232
+      },
+      "a": 0.035432005,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.035432005,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 72912464,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "b": 0.010219339,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.010219339,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 38494750,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 3,
+      "order": "AB",
+      "before": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601764687458479
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601764762325846
+      },
+      "a": 0.004843532,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.004843532,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 12220832,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "b": 0.024903093,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.024903093,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 54564110,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    },
+    {
+      "block": 3,
+      "order": "BA",
+      "before": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601765963657865
+      },
+      "after": {
+        "host": "shared",
+        "load1": 8.404296875,
+        "gpu": null,
+        "utc_ns": 1798601766043305739
+      },
+      "b": 0.010163288,
+      "B": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.010163288,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 21480713,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "a": 0.01354428,
+      "A": {
+        "handoff_t": 0,
+        "handoff_output_idx": 0,
+        "cpu_prefix_steps": 0,
+        "gpu_suffix_steps": 0,
+        "h2d_count": 0,
+        "d2h_count": 0,
+        "seconds": 0.01354428,
+        "route": "DOPRI5_DENSE",
+        "cold_mode": "gate",
+        "gpu": false,
+        "launch_count": 0,
+        "handoff_occurred": false,
+        "fallback_triggered": 0,
+        "gpu_error_fallbacks": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "kernel_family": "cpu",
+        "accepted": 64,
+        "process_ns": 55534912,
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "ledger_sha256": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    }
+  ]
+}
