@@ -1,0 +1,51 @@
+{
+  "id": "S03",
+  "outcome": "achieved",
+  "source_commit": "d767cfcdea463528965fdd36ab4604034eaf3bd2",
+  "source_tree": "20c5eb15d2216832316b30a1f5ecde0d087ffb56",
+  "output_sha256": "1c083f540186617abcb3fe84e975ceead0eb60dc469788f7a06aeb35723f22f9",
+  "commands": [
+    "cmake --build build-verify --parallel 2 --target all mosaic_cohort_cowork_v10p",
+    "cmake --build build-cuda-verify --parallel 2 --target all mosaic_cohort_cowork_v10p",
+    ".venv/bin/python setup.py build_ext --inplace",
+    "g++ -std=c++20 -O2 -Iinclude test_writer.cpp -o /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s03/test_writer && test_writer (WRITER_RUNTIME_TESTS_OK)",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_shared_oracle.py tests/test_v10q_step_oracle.py tests/test_shared_probe.py -m 'not cuda' (46 passed, 1 deselected)",
+    "ctest --test-dir build-verify --output-on-failure (10/10 passed)",
+    "ctest --test-dir build-cuda-verify --output-on-failure (24/24 passed)",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B scratch/run_s03_oracle.py (2,631 fresh CPU steps audited, 0 false acceptances, 26/26 negative controls detected)"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "benchmarks/step_oracle.py": "7bb25b7c818b3ad6afc225f2c2fafc4f7d576e584c805e8314c4f14c1a0d48da",
+    "benchmarks/shared_probe.py": "dc4f3a2448883f1db095e54dc782cff8de5b533e03b5cc954e8498cc684dcbb9",
+    "benchmarks/run_v10q_campaign.py": "927a905ef58c132375b242aa3a0d59c960cb6288aec363dce23f7b453a760c76",
+    "include/mosaic_ode/step_audit_jsonl.hpp": "196c69dbc3d46fdfd8fb63bba51ee7208c1d3201b569ed5adbad59df36a6f658",
+    "cpp/integrators/bdf_nordsieck.cpp": "ab9cb524fdd6aee7e0eb9373e59bfbfdaf766d71061b384841ca5a733ae3cdd7",
+    "cpp/python_module.cpp": "3385e58e07ec95f71fe95f77607a9946589f16d9d18d474ab1d3f8a7d81b5a1f",
+    "cpp/cowork/integrated_driver.cpp": "de37fb0f7e0f18bcdccaf8affa4c83fa81ba91955032aaa68648ebadf5778ef5",
+    "benchmarks/cohort_cowork_v10p.cpp": "12e997afde49dbe1f21fe26ab8374ca43e7942f347b068508619b261814816a4",
+    "research/mosaic_v10q_qualification/N03/STEP_LEDGER_SAMPLE.jsonl": "c999dc674000c67b5494fb120d2bcf22085581f002ffd70b4c7cc38b7af8dafb",
+    "research/mosaic_shared_20261230/S03/THEORY_R1_R10_KO.md": "d70ef1acb8161b12be39d5a30d51715b0f3a458e70889259a06ad9a42c60f78f",
+    "build-verify/mosaic_cohort_cowork_v10p": "2c31b387baee6d5af0207c0e9dd34069254e2053cb89722a6c4424cd24b50088",
+    "build-cuda-verify/mosaic_cohort_cowork_v10p": "2c31b387baee6d5af0207c0e9dd34069254e2053cb89722a6c4424cd24b50088",
+    "build-verify/mosaic_native_factorial_driver": "7aff2cde0468fb0330b1591513dd88806a9fd0b9789c1f6722225c682bb0868a",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "d14a727632b428245b5b20dd60e5a3aa85df19f75f69a0220af91223ed9c860f"
+  },
+  "environment": {
+    "host": "shared",
+    "raw_ledger_root": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s03/ledgers",
+    "hdd_summary_sha256": "950580a719fed054e06ec1cea7bc752ad2ebc4a90246c5e19fdcc94317fe5c5f",
+    "scope": "CPU step oracle & ledger integrity (GPU=S05, LAWSON unwired, 29,900 historical raw ledgers missing=null)"
+  },
+  "independent_review": {
+    "reviewer_subagent": "2d718fed-a17a-4cb0-96b7-869bd5a78b9a",
+    "initial_severity": "CRITICAL: 0 | HIGH: 2 | MEDIUM: 5 | LOW: 3",
+    "resolution": "Fixed HIGH-1 (stages_sha256 on BDF q=1/q>=2 and missing sid in non-None map), HIGH-2 (BDF2 sliver-clip regression test & strict_bdf_transitions=False doc), MEDIUM-3 (exact expected_rtol/atol without max(1.0,...)), MEDIUM-4 (exact IEEE-754 t_eps=0.5*ulp_t+0.5*ulp(h)), MEDIUM-5 (RODAS jac_dense/W_band shape & exception guard), MEDIUM-6 (mixed-scale yp_tol/z1_tol, k_tol tightened, CE7/CE21 deferred honestly), MEDIUM-7 (legacy Q callers documented), LOW-8 (fixed S02 cal-3:1e-08 live match 8f43f181... vs historical N03 afec045d...), LOW-9 (step_audit_jsonl.hpp is_bdf&&order>=1, dim>64 finiteness, invalid-arg io_error_), LOW-10 (duplicate JSON keys rejected, JFNK h_prev tightened, C++ writer runtime test). Rebuilt & re-verified: WRITER_RUNTIME_TESTS_OK, pytest 46/46, CTest 10/10 & 24/24, 2,631 CPU steps 0 FA, 26/26 negative detected."
+  },
+  "failures": [
+    "Initial task-4269 build-cuda-verify CTest hit transient cowork_switcher failure (probes=3 discarded=3) under shared GPU load; standalone and two subsequent full CTest runs passed 24/24.",
+    "Initial S03 negative script checked false_acceptances>=1 on missing_step_id (fixed to check passed=False and step_id_set_exact_match=False, since present steps are valid).",
+    "Initial native_cpu_jfnk_BETHMW invocation passed unsupported --gpu off flag (fixed by omitting G flag and MOSAIC_CUDA_FAST_LIB; audited 853 CPU JFNK steps, 0 FA).",
+    "First S02 cal-3 parity check used guessed (1e-7,1e-9); re-checked with exact N06 cal-3:1e-08 (1e-8,1e-10) and matched 8f43f181... identically."
+  ]
+}
