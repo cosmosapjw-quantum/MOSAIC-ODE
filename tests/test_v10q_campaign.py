@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pytest
 
 from benchmarks.calibrate_v10r_policy import canonical_policy_sha256
 from benchmarks.qualification import CELLS
+from benchmarks import run_v10q_campaign as campaign
 from benchmarks.run_v10q_campaign import (
     COHORT_BIN,
     CUDA_LIB,
@@ -27,7 +29,23 @@ def _make_synthetic_campaign() -> tuple[list[dict], list[dict], dict]:
     policy = {
         "schema_version": 1,
         "plan_id": "MOSAIC-V10Q-QUALIFICATION-20261226",
-        "admissible_cells": ["cal-3:1e-04"],
+        "node_id": "M10Q-N07",
+        "host_class": "dedicated_host",
+        "factorial_arms_verified": 16, "factorial_runs_completed": 80,
+        "total_false_acceptances": 0, "unauthorized_derivative_calls": 0,
+        "bootstrap_seed": 20261214, "bootstrap_draws": 10000,
+        "cost_envelope_margin": 0.8,
+        "cost_json_sha256": "a" * 64,
+        "admissible_cells": [f"cal-{i // 3}:{t:.0e}" for i, (_, _, t) in enumerate(CELLS)],
+        "abstaining_cells": [],
+        "cell_routes": {
+            f"{i // 3}:{t:.0e}": {
+                "cal_cell_id": f"cal-{i // 3}:{t:.0e}", "case_id": i // 3,
+                "route": "RODAS5P_BANDED" if i // 3 < 2 else "TSIT5_DENSE",
+                "rtol": t, "atol": t / 100, "admissible": True,
+                "preferred_cold_mode": "serial-gpu",
+            } for i, (_, _, t) in enumerate(CELLS)
+        },
     }
     policy["policy_sha256"] = canonical_policy_sha256(policy)
     psha = policy["policy_sha256"]
@@ -41,6 +59,15 @@ def _make_synthetic_campaign() -> tuple[list[dict], list[dict], dict]:
             def _arm(phase: str, name: str, sec: float, gpu: bool) -> dict:
                 return {
                     "seconds": sec,
+                    "case_id": c_idx // 3,
+                    "is_cal_case": False,
+                    "route": "RODAS5P_BANDED" if c_idx // 3 < 2 else "TSIT5_DENSE",
+                    "rtol": tau, "atol": tau / 100,
+                    "cold_mode": "serial-gpu" if phase == "cold" and name == "B" else "gate",
+                    "replay_passed": True, "step_id_set_exact_match": True,
+                    "step_id_order_exact_match": True,
+                    "record_count": 50,
+                    "replay_id": f"{phase}-{c_idx}-{b}-{name}-replay",
                     "outputs": 101,
                     "complete": True,
                     "empty_cache": True,
@@ -88,6 +115,26 @@ def test_n09_join_accepts_valid_campaign_and_rejects_r7_counterexamples() -> Non
     res = join_and_assess_v10q_campaign(cold, warm, policy, host_start=h_ok, host_end=h_ok)
     assert res["passed"] is True
     assert res["failures"] == []
+
+    for field, value in (
+        ("cold_mode", "cpu-abstain"), ("route", "TSIT5_DENSE"), ("case_id", 1),
+        ("is_cal_case", True), ("rtol", 0.1), ("replay_passed", False),
+        ("step_id_set_exact_match", False), ("step_id_order_exact_match", False),
+        ("record_count", 51), ("replay_id", warm[0]["B"]["replay_id"]),
+    ):
+        bad = copy.deepcopy(cold)
+        bad[0]["B"][field] = value
+        assert not join_and_assess_v10q_campaign(bad, warm, policy, host_start=h_ok, host_end=h_ok)["passed"], field
+    bad = copy.deepcopy(warm)
+    bad[0]["B"]["plain_traj_sha256"] = bad[0]["B"]["audit_traj_sha256"] = "z" * 64
+    assert not join_and_assess_v10q_campaign(cold, bad, policy, host_start=h_ok, host_end=h_ok)["passed"]
+    invalid = copy.deepcopy(policy)
+    invalid["admissible_cells"] = ["absent-route"]
+    invalid["policy_sha256"] = canonical_policy_sha256(invalid)
+    c2, w2 = copy.deepcopy((cold, warm))
+    for row in c2 + w2:
+        row["policy_sha256"] = invalid["policy_sha256"]
+    assert not join_and_assess_v10q_campaign(c2, w2, invalid, host_start=h_ok, host_end=h_ok)["passed"]
 
     # 1. Single false acceptance (passes raw timing assess(), MUST fail Q join!)
     c_fa = copy.deepcopy(cold)
@@ -231,3 +278,51 @@ def test_n09_readiness_artifact_keeps_zero_cold_runs() -> None:
     assert rep["cold_360_processes_executed"] == 0
     assert rep["warm_180_pairs_executed"] == 0
     assert not (N09_DIR / "CAMPAIGN.json").exists()
+
+
+def test_n09_no_gpu_management_tool_is_explicit_blocker(tmp_path, monkeypatch):
+    def unavailable():
+        raise FileNotFoundError("nvidia-smi")
+    monkeypatch.setattr(campaign, "check_host", unavailable)
+    status = check_campaign_readiness(tmp_path / "missing.json")
+    assert not status["eligible_to_launch_360_cold"]
+    assert status["host_check"]["host_dedicated"] is False
+    assert "host_telemetry_unavailable" in status["blockers"]
+
+
+def test_n09_plain_and_replay_digests_bind_output_bytes():
+    traj = np.arange(202, dtype=float).reshape(101, 2)
+    meta = dict(outputs=101, success=True, counters=dict(accepted_steps=13),
+                traj_sha256=campaign.so.compute_traj_sha256(2, 101, 13, traj))
+    assert campaign._checked_trajectory(meta, traj.tobytes(), 2)[1] == 13
+    traj[-1, 1] += 1
+    with pytest.raises(ValueError, match="trajectory"):
+        campaign._checked_trajectory(meta, traj.tobytes(), 2)
+
+
+
+def test_n09_rehashed_policy_cannot_override_n06_refutation(tmp_path, monkeypatch):
+    _, _, policy = _make_synthetic_campaign()
+    cost = ROOT / "research/mosaic_v10q_qualification/N06/COST.json"
+    assert json.loads(cost.read_bytes())["admissible_cell_count"] == 0
+    policy["cost_json_sha256"] = hashlib.sha256(cost.read_bytes()).hexdigest()
+    policy["policy_sha256"] = canonical_policy_sha256(policy)
+    path = tmp_path / "policy.json"
+    path.write_text(json.dumps(policy), encoding="utf-8")
+    monkeypatch.setattr(campaign, "check_host", lambda: {"host_dedicated": True})
+    status = check_campaign_readiness(path)
+    assert not status["eligible_to_launch_360_cold"]
+    assert "missing_or_mismatched_cost_record" in status["blockers"]
+    assert status["verified_policy_sha256"] is None
+
+@pytest.mark.parametrize("key,bad", [("total_false_acceptances",1),
+        ("unauthorized_derivative_calls",False), ("bootstrap_seed",1),
+        ("factorial_arms_verified",0), ("factorial_runs_completed",0), ("bootstrap_draws",9999)])
+def test_n09_resigned_negative_policy(key, bad):
+    cold, warm, policy = _make_synthetic_campaign()
+    policy[key] = bad
+    policy["policy_sha256"] = canonical_policy_sha256(policy)
+    for r in cold + warm:
+        r["policy_sha256"] = policy["policy_sha256"]
+    ok = {"host_dedicated": True}
+    assert not join_and_assess_v10q_campaign(cold,warm,policy,host_start=ok,host_end=ok)["passed"]

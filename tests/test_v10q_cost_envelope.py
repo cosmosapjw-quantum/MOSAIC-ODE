@@ -86,6 +86,7 @@ def test_n06_loco_pi95_admission_and_bottleneck_attribution() -> None:
         ser_runs = [
             {
                 "total_ms": init_ms + gpu_ms + td_ms + d,
+                "gpu": True, "launch_count": 1, "fallback_triggered": 0, "gpu_error_fallbacks": 0,
                 "init_ms": init_ms + 0.3 * d,
                 "gpu_suffix_ms": gpu_ms + 0.5 * d,
                 "teardown_ms": td_ms + 0.2 * d,
@@ -125,6 +126,12 @@ def test_n06_loco_pi95_admission_and_bottleneck_attribution() -> None:
     res_fast = evaluate_cost_envelope_models(fast_cells, margin=0.8)
     assert res_fast["admissible_cell_count"] == 6
     assert res_fast["loco_summary_primary_3mode"]["obs_coverage_rate"] >= 0.8
+
+    for r in fast_cells[0]["serial_gpu"]["runs"]:
+        r["gpu_error_fallbacks"] = 1
+    # A CPU fallback invalidates the route for its own cell and also every
+    # other held-out prediction trained on it.
+    assert evaluate_cost_envelope_models(fast_cells)["admissible_cell_count"] == 0
 
     # Case 2: cold CUDA primary-context regime (~160 ms init vs 5-50 ms CPU) abstains everywhere.
     cold_cells = [
@@ -178,3 +185,15 @@ def test_n06_cold_init_profile_schema_and_primary_context_dominance() -> None:
     for mode in ("EAGER", "LAZY"):
         entry = prof["module_loading_mode_comparison"][mode]
         assert entry["primary_context_share_of_first_create"] > 0.90
+
+
+def test_component_sums_cannot_hide_wall_time_or_an_unused_device():
+    cells = json.loads((N06_DIR / "COST.json").read_text())["cells"]
+    for c in cells:
+        for r in c["serial_gpu"]["runs"]:
+            r.update(init_ms=.001, gpu_suffix_ms=.001, teardown_ms=.001, total_ms=400.)
+        for r in c["overlap_cowork"]["runs"]:
+            r.update(total_ms=.001, gpu=False, handoff_occurred=False)
+        c["bounds_ms"].update(serial_component_sum_hi_ms=.003, serial_total_hi_ms=400.,
+                              overlap_total_hi_ms=.001)
+    assert evaluate_cost_envelope_models(cells)["admissible_cell_count"] == 0

@@ -176,11 +176,18 @@ def test_source_identity_matches_packaged_commit():
 
     tree = subprocess.check_output(["git", "rev-parse", f"{src_commit}^{{tree}}"], cwd=ROOT, text=True).strip()
     assert tree == pkg["source_tree"]
+    # The closed Q package only claims identity up to its recorded closeout.
+    # A descendant must not inherit publication approval from this historical test.
+    closeout = "465c5d9d41bb599771f9eb70c1dee32db7ae8dc6"
+    subprocess.run(["git","merge-base","--is-ancestor",src_commit,closeout],cwd=ROOT,check=True)
+    subprocess.run(["git","merge-base","--is-ancestor",closeout,"HEAD"],cwd=ROOT,check=True)
+    assert _load(N10 / "NODE_CLOSEOUT.json")["production_eligible"] is False
     diff = subprocess.check_output(
         [
             "git",
             "diff",
             src_commit,
+            closeout,
             "--",
             "src/",
             "include/",

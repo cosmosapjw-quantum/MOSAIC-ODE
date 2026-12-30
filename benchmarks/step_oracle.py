@@ -118,10 +118,37 @@ def _wrms(vec: np.ndarray, ya: np.ndarray, yb: np.ndarray, rtol: float, atol: np
     scale = atol + rtol * np.maximum(np.abs(ya), np.abs(yb))
     if not np.all(np.isfinite(scale)) or np.any(scale < 0.0) or not np.all(np.isfinite(vec)):
         return math.inf
-    if np.any(scale == 0.0):
-        return math.inf if np.any(vec[scale == 0.0] != 0.0) else 0.0
-    ratio = vec / scale
+    # A zero-error component at zero scale contributes zero, with the
+    # original dimension still in the RMS denominator (as in C++).
+    if np.any((scale == 0.0) & (vec != 0.0)):
+        return math.inf
+    ratio = np.divide(vec, scale, out=np.zeros_like(scale, dtype=np.float64), where=scale > 0.)
     return float(np.sqrt(np.mean(ratio * ratio)))
+
+
+def _finite_vector(value: Any, size: int) -> np.ndarray | None:
+    """The wire format is a flat sequence, even for Nordsieck columns."""
+    try:
+        a = np.asarray(value)
+        if a.shape != (size,) or a.dtype.kind not in "fiu":
+            return None
+        v = np.asarray(a, dtype=np.float64)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return v if np.all(np.isfinite(v)) else None
+
+
+def _bdf_left_matches(z: np.ndarray, y0: np.ndarray) -> bool:
+    # The endpoint-centered Pascal predictor at x=-1 recovers y0. The
+    # corrector adds delta * prod_{j=1}^q (1+x/j), which vanishes there.
+    # Bound cancellation per component using absolute polynomial terms.
+    q = len(z) - 1
+    left = np.sum(z[::2], axis=0) - np.sum(z[1::2], axis=0)
+    scale = np.abs(y0) + np.sum(np.abs(z), axis=0)
+    # Pascal translation and its inverse amplify 1-norm by at most 2^q
+    # each. Include scale changes and correction in the roundoff budget.
+    bound = (4 ** q) * (2 * q + 6) * np.finfo(float).eps * scale
+    return bool(np.all(np.isfinite(bound)) and np.all(np.abs(left - y0) <= bound))
 
 
 def _solve_linear_rodas(
@@ -301,7 +328,9 @@ def replay_step_ledger(
 
         try:
             method = str(rec["method"])
-            dim = int(rec["dim"])
+            dim = rec["dim"]
+            if type(dim) is not int or dim <= 0:
+                raise ValueError("invalid dimension")
             t0 = float(rec["t0"])
             t1 = float(rec["t1"])
             h = float(rec["h"])
@@ -327,6 +356,9 @@ def replay_step_ledger(
             and math.isfinite(h)
             and h > 0.0
             and t1 > t0
+            and math.isfinite(rtol) and rtol >= 0.0
+            and math.isfinite(atol_s) and atol_s >= 0.0
+            and np.all(atol_vec >= 0.0)
             and y0.shape == (dim,)
             and y1.shape == (dim,)
             and atol_vec.shape == (dim,)
@@ -352,6 +384,10 @@ def replay_step_ledger(
                 violations.append({"step_id": sid, "reason": "time_gap_between_steps", "prev_t1": prev_t1, "t0": t0})
                 step_bad = True
         if prev_y1 is not None:
+            if prev_y1.shape != y0.shape:
+                violations.append({"step_id": sid, "reason": "state_dimension_changed"})
+                false_acceptances += 1
+                continue
             y_jump = float(np.max(np.abs(y0 - prev_y1)))
             if y_jump > 1e-12 * max(1.0, float(np.max(np.abs(prev_y1)))):
                 violations.append({"step_id": sid, "reason": "state_discontinuity", "jump": y_jump})
@@ -385,7 +421,7 @@ def replay_step_ledger(
             step_bad = True
         else:
             wrms_rep = float(rec["wrms_reported"])
-            if not math.isfinite(wrms_rep) or wrms_rep > 1.0 + wrms_slack:
+            if not math.isfinite(wrms_rep) or wrms_rep < 0.0 or wrms_rep > 1.0 + wrms_slack:
                 violations.append({"step_id": sid, "reason": "reported_wrms_exceeds_gate", "wrms_reported": wrms_rep})
                 step_bad = True
 
@@ -526,8 +562,8 @@ def replay_step_ledger(
                                 step_bad = True
 
         elif method == "BDF":
-            q = int(rec.get("order", 0))
-            if q not in _BDF_ERR_CONST:
+            q = rec.get("order")
+            if type(q) is not int or q not in _BDF_ERR_CONST:
                 violations.append({"step_id": sid, "reason": "bdf_invalid_order", "order": q})
                 step_bad = True
             elif "y_pred" not in rec or "z1_post" not in rec or "err_or_delta" not in rec:
@@ -541,38 +577,27 @@ def replay_step_ledger(
                         violations.append({"step_id": sid, "reason": "bdf_newton_tol_forged", "newton_tol": ntol_rep, "expected_max": expected_tol})
                         step_bad = True
                 f1_ref = np.asarray(rhs(t1, y1), dtype=np.float64)
-                y_pred = np.asarray(rec["y_pred"], dtype=np.float64)
-                z1_post = np.asarray(rec["z1_post"], dtype=np.float64)
-                delta = np.asarray(rec["err_or_delta"], dtype=np.float64)
+                y_pred = _finite_vector(rec["y_pred"], dim)
+                z1_post = _finite_vector(rec["z1_post"], dim)
+                delta = _finite_vector(rec["err_or_delta"], dim)
                 if (
                     f1_ref.shape != (dim,)
-                    or y_pred.shape != (dim,)
-                    or z1_post.shape != (dim,)
-                    or delta.shape != (dim,)
                     or not np.all(np.isfinite(f1_ref))
-                    or not np.all(np.isfinite(y_pred))
-                    or not np.all(np.isfinite(z1_post))
-                    or not np.all(np.isfinite(delta))
+                    or y_pred is None or z1_post is None or delta is None
                 ):
                     violations.append({"step_id": sid, "reason": "bdf_nonfinite_or_bad_shape"})
                     step_bad = True
                 else:
-                    # Independent history chaining check: y_pred must match Pascal-predicted y0 from prev Z_post.
-                    if prev_bdf_z_post is not None and prev_h is not None and prev_h > 0.0:
-                        r_scale = h / prev_h
-                        k_max = min(q, prev_bdf_q)
-                        y_pred_hist = np.zeros(dim, dtype=np.float64)
-                        rk = 1.0
-                        for k in range(k_max + 1):
-                            y_pred_hist += rk * prev_bdf_z_post[k]
-                            rk *= r_scale
-                        hdiff = float(np.max(np.abs(y_pred - y_pred_hist)))
-                        hscale = max(1.0, float(np.max(np.abs(y_pred_hist))))
-                        # Note: allow order-restart reset to BDF1 (q == 1 and hdiff <= h*|f0|); flag otherwise when q == prev_bdf_q.
-                        if q == prev_bdf_q and hdiff > 1e-9 * hscale:
-                            violations.append({"step_id": sid, "reason": "bdf_history_chain_mismatch", "y_pred_diff": hdiff})
+                    # The adaptive workspace starts from [y0, h*f0, 0, ...].
+                    # A self-consistent forged predictor and correction can
+                    # otherwise conceal the step error even at a valid y1.
+                    if prev_bdf_z_post is None:
+                        f0_ref = _finite_vector(rhs(t0, y0), dim)
+                        if f0_ref is None or not _bdf_left_matches(
+                            np.stack((y_pred, h * f0_ref)), y0
+                        ):
+                            violations.append({"step_id": sid, "reason": "bdf_initial_predictor_mismatch"})
                             step_bad = True
-
                     delta_ref = y1 - y_pred
                     dscale = max(1.0, float(np.max(np.abs(y1))))
                     if float(np.max(np.abs(delta_ref - delta))) > 1e-10 * dscale:
@@ -608,15 +633,63 @@ def replay_step_ledger(
                         violations.append({"step_id": sid, "reason": "bdf_collocation_residual", "res_wrms": colloc_w})
                         step_bad = True
 
-                    if "stages" in rec and "aux" in rec:
-                        Z_post = np.asarray(rec["stages"], dtype=np.float64).reshape(q + 1, dim)
-                        Z_pred = np.asarray(rec["aux"], dtype=np.float64).reshape(q + 1, dim)
+                    size = (q + 1) * dim
+                    post = _finite_vector(rec.get("stages"), size)
+                    pred = _finite_vector(rec.get("aux"), size)
+                    if q == 1 and not require_stages and "stages" not in rec and "aux" not in rec:
+                        # Compact BDF1 carries enough information to retain the
+                        # entire history. Do not break the chain on promotion.
+                        post = np.concatenate((y1, z1_post))
+                        pred = np.concatenate((y_pred, y_pred - y0))
+                    if post is not None and pred is not None:
+                        Z_post = post.reshape(q + 1, dim)
+                        Z_pred = pred.reshape(q + 1, dim)
+                        if not (_bdf_left_matches(Z_post, y0) and _bdf_left_matches(Z_pred, y0)):
+                            violations.append({"step_id": sid, "reason": "bdf_left_endpoint_mismatch"})
+                            step_bad = True
+                        if not np.array_equal(Z_post[0], y1):
+                            violations.append({"step_id": sid, "reason": "bdf_y1_stage_mismatch"})
+                            step_bad = True
                         if float(np.max(np.abs(Z_post[1] - z1_post))) > 1e-12 * max(1.0, float(np.max(np.abs(z1_post)))):
                             violations.append({"step_id": sid, "reason": "bdf_z1_post_stage_mismatch"})
                             step_bad = True
                         if float(np.max(np.abs(Z_pred[0] - y_pred))) > 1e-12 * max(1.0, float(np.max(np.abs(y_pred)))):
                             violations.append({"step_id": sid, "reason": "bdf_y_pred_aux_mismatch"})
                             step_bad = True
+                        # Independently evaluate the previous polynomial
+                        # translated by one new step, including promotion or
+                        # truncation. A left-endpoint anchor alone cannot
+                        # detect added curvature vanishing at x=-1.
+                        if prev_bdf_z_post is None:
+                            if (f0_ref is None or np.any(Z_pred[2:] != 0.)
+                                    or not np.allclose(Z_pred[1], h * f0_ref, rtol=1e-9, atol=1e-12)):
+                                violations.append({"step_id": sid, "reason": "bdf_unbound_initial_history"})
+                                step_bad = True
+                        elif prev_h is not None:
+                            old = np.zeros_like(Z_pred)
+                            kmax = min(q, prev_bdf_q)
+                            old[:kmax + 1] = prev_bdf_z_post[:kmax + 1]
+                            if q == prev_bdf_q + 1:
+                                old[q] = _GEAR_L[prev_bdf_q][-1] / q * np.asarray(
+                                    records[idx - 1]["err_or_delta"], dtype=np.float64)
+                            ratio = h / prev_h
+                            with np.errstate(over="ignore", invalid="ignore"):
+                                powers = np.power(ratio, np.arange(q + 1))
+                                transform = np.array([[math.comb(k, j) * powers[k]
+                                                       for k in range(q + 1)] for j in range(q + 1)])
+                                expected = transform @ old
+                            valid_history = q <= prev_bdf_q + 1 and np.allclose(
+                                Z_pred, expected, rtol=1e-9, atol=1e-12)
+                            if not valid_history and q == 1:
+                                # Repeated rejection may explicitly restart
+                                # BDF1 at the original RHS derivative.
+                                f0 = _finite_vector(rhs(t0, y0), dim)
+                                valid_history = f0 is not None and np.allclose(
+                                    Z_pred, np.stack((y0 + h * f0, h * f0)),
+                                    rtol=1e-9, atol=1e-12)
+                            if not valid_history:
+                                violations.append({"step_id": sid, "reason": "bdf_history_chain_mismatch"})
+                                step_bad = True
                         lvec = _GEAR_L[q]
                         Z_exp = Z_pred + np.outer(lvec, delta_ref)
                         zdiff = float(np.max(np.abs(Z_post - Z_exp)))
@@ -627,7 +700,10 @@ def replay_step_ledger(
                         cur_bdf_z_post = Z_post
                         cur_bdf_q = q
                         max_state_diff = max(max_state_diff, zdiff)
-                    elif require_stages:
+                    elif "stages" in rec or "aux" in rec:
+                        violations.append({"step_id": sid, "reason": "bdf_stages_malformed_or_nonfinite"})
+                        step_bad = True
+                    else:
                         violations.append({"step_id": sid, "reason": "bdf_stages_missing"})
                         step_bad = True
 
@@ -709,9 +785,9 @@ def replay_step_ledger(
         prev_y1 = y1
         prev_y0 = y0
         prev_h = h
-        if method == "BDF":
-            prev_bdf_z_post = cur_bdf_z_post
-            prev_bdf_q = cur_bdf_q
+        # A change of solver starts a new multistep history.
+        prev_bdf_z_post = cur_bdf_z_post
+        prev_bdf_q = cur_bdf_q
         if step_bad:
             false_acceptances += 1
 

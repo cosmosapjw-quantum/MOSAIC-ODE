@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -57,7 +59,7 @@ def _valid_cell_routes(cr: Any) -> bool:
     if not isinstance(cr, dict):
         return False
     expected_keys = {f"{cid}:{tau:.0e}" for cid in range(4) for tau in TARGETS}
-    if not expected_keys <= set(cr.keys()):
+    if expected_keys != set(cr):
         return False
     for k in expected_keys:
         spec = cr.get(k)
@@ -67,7 +69,11 @@ def _valid_cell_routes(cr: Any) -> bool:
         rtol = spec.get("rtol")
         atol = spec.get("atol")
         mode = spec.get("preferred_cold_mode")
-        if not (isinstance(route, str) and bool(route)):
+        cid = int(k.split(":")[0])
+        if (type(spec.get("case_id")) is not int or spec["case_id"] != cid
+                or spec.get("cal_cell_id") != "cal-" + k
+                or spec.get("admissible") is not (mode != "cpu-abstain")
+                or route not in CAL_SPECS[cid]["candidate_routes"]):
             return False
         if not (type(rtol) in (int, float) and math.isfinite(rtol) and rtol > 0.0):
             return False
@@ -76,6 +82,91 @@ def _valid_cell_routes(cr: Any) -> bool:
         if mode not in VALID_COLD_MODES:
             return False
     return True
+
+
+def _digest(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
+
+
+def _policy_routes_ok(policy: dict[str, Any]) -> bool:
+    required = dict(schema_version=1, factorial_arms_verified=16, factorial_runs_completed=80,
+                    total_false_acceptances=0, unauthorized_derivative_calls=0,
+                    bootstrap_seed=20261214, bootstrap_draws=10000)
+    if any(type(policy.get(k)) is not int or policy[k] != v for k, v in required.items()):
+        return False
+    routes = policy.get("cell_routes")
+    if (policy.get("plan_id") != "MOSAIC-V10Q-QUALIFICATION-20261226"
+            or policy.get("node_id") != "M10Q-N07"
+            or policy.get("host_class") != "dedicated_host"
+            or policy.get("cost_envelope_margin") != 0.8
+            or not _digest(policy.get("cost_json_sha256"))
+            or not _valid_cell_routes(routes)):
+        return False
+    for flag, key in ((True, "admissible_cells"), (False, "abstaining_cells")):
+        ids = policy.get(key)
+        expected = sorted(r["cal_cell_id"] for r in routes.values() if r["admissible"] is flag)
+        if not isinstance(ids, list) or not all(isinstance(x, str) for x in ids) or sorted(ids) != expected:
+            return False
+    return bool(policy["admissible_cells"])
+
+
+def _cost_routes_ok(policy, cost):
+    """A self-consistent policy must also agree with the original N06 decision."""
+    if (not isinstance(cost, dict) or cost.get("plan_id") != policy["plan_id"]
+            or cost.get("node_id") != "M10Q-N06"
+            or cost.get("official_cost_calibration_valid") is not True
+            or cost.get("host_dedicated") is not True
+            or cost.get("cost_envelope_margin") != policy["cost_envelope_margin"]
+            or type(cost.get("admissible_cell_count")) is not int
+            or cost["admissible_cell_count"] != len(policy["admissible_cells"])
+            or not isinstance(cost.get("cells"), list) or len(cost["cells"]) != len(CELLS)):
+        return False
+    seen = set()
+    for cell in cost["cells"]:
+        if not isinstance(cell, dict) or type(cell.get("cal_case")) is not int:
+            return False
+        if cell.get("tau") not in TARGETS:
+            return False
+        key = f"{cell['cal_case']}:{cell['tau']:.0e}"
+        spec = policy["cell_routes"].get(key)
+        adm = cell.get("admission")
+        if (spec is None or key in seen or not isinstance(adm, dict)
+                or cell.get("cell_id") != spec["cal_cell_id"]
+                or any(cell.get(k) != spec[k] for k in ("route", "rtol", "atol"))
+                or adm.get("cell_admissible") is not spec["admissible"]):
+            return False
+        seen.add(key)
+        serial = (adm.get("empirical_serial_admissible") is True
+                  and adm.get("holdout_pi95_serial_admissible") is True)
+        overlap = (adm.get("empirical_overlap_admissible") is True
+                   and adm.get("holdout_pi95_overlap_admissible") is True)
+        expected = "serial-gpu" if serial else "overlap-cowork" if overlap else "cpu-abstain"
+        if spec["preferred_cold_mode"] != expected:
+            return False
+    return True
+
+
+def _route_matches(arm, spec, *, phase, name):
+    mode = spec["preferred_cold_mode"] if (phase, name) == ("cold", "B") else "gate"
+    return (arm.get("is_cal_case") is False and arm.get("cold_mode") == mode
+            and type(arm.get("case_id")) is int and arm["case_id"] == spec["case_id"]
+            and all(type(arm.get(k)) in (int, float) and arm[k] == spec[k] for k in ("rtol", "atol"))
+            and arm.get("route") == spec["route"]
+            and (mode != "cpu-abstain" or arm.get("gpu") is False)
+            and (mode != "serial-gpu" or arm.get("gpu") is True))
+
+
+def _checked_trajectory(meta: dict, data: bytes, dim: int):
+    """Bind each plain/replay declaration to the actual native FP64 payload."""
+    count = meta["counters"]["accepted_steps"]
+    if (meta.get("success") is not True or type(meta.get("outputs")) is not int
+            or meta["outputs"] != 101 or type(count) is not int or count <= 0):
+        raise ValueError("invalid trajectory metadata")
+    traj = np.frombuffer(data, dtype=np.float64).reshape(101, dim)
+    digest = so.compute_traj_sha256(dim, 101, count, traj)
+    if digest != meta.get("traj_sha256") or not np.isfinite(traj).all():
+        raise ValueError("trajectory bytes disagree with metadata or are nonfinite")
+    return traj, count, digest
 
 
 def _arm_audit_ok(arm: dict[str, Any]) -> tuple[bool, str | None]:
@@ -93,9 +184,13 @@ def _arm_audit_ok(arm: dict[str, Any]) -> tuple[bool, str | None]:
         return False, "accepted_vs_audited_mismatch"
     if type(fa) is not int or fa != 0:
         return False, f"false_acceptances_invalid:{fa!r}"
+    if (not all(arm.get(k) is True for k in ("replay_passed", "step_id_set_exact_match",
+                                            "step_id_order_exact_match"))
+            or type(arm.get("record_count")) is not int or arm["record_count"] != accepted):
+        return False, "step_replay_incomplete"
     plain_sha = arm.get("plain_traj_sha256")
     audit_sha = arm.get("audit_traj_sha256")
-    if not (isinstance(plain_sha, str) and len(plain_sha) == 64 and plain_sha == audit_sha):
+    if not (_digest(plain_sha) and plain_sha == audit_sha):
         return False, "plain_audit_traj_sha256_mismatch"
     return True, None
 
@@ -119,6 +214,30 @@ def join_and_assess_v10q_campaign(
             failures.append("policy_sha256_mismatch")
         if not _valid_admissible_cells(policy.get("admissible_cells")):
             failures.append("policy_has_no_admissible_cells")
+    policy_ok = isinstance(policy, dict) and _policy_routes_ok(policy)
+    if not policy_ok:
+        failures.append("invalid_policy_route_binding")
+    seen_replays: set[str] = set()
+
+    def validate_arm(phase, idx, row, name):
+        arm = row.get(name)
+        ok, reason = _arm_audit_ok(arm)
+        if not ok:
+            failures.append(f"{phase}[{idx}].{name}:{reason}")
+            return
+        rid = arm.get("replay_id")
+        if not isinstance(rid, str) or not rid or rid in seen_replays:
+            failures.append(f"{phase}[{idx}].{name}:missing_or_reused_replay")
+        else:
+            seen_replays.add(rid)
+        raw = row.get("cell")
+        cell = tuple(raw) if isinstance(raw, (list, tuple)) else ()
+        if policy_ok and cell in CELLS:
+            index = CELLS.index(cell)
+            key = f"{index // len(TARGETS)}:{CELLS[index][2]:.0e}"
+            if not _route_matches(arm, policy["cell_routes"][key], phase=phase, name=name):
+                failures.append(f"{phase}[{idx}].{name}:policy_route_mismatch")
+
     if host_start.get("host_dedicated") is not True or host_end.get("host_dedicated") is not True:
         failures.append("host_not_dedicated_pre_or_post")
 
@@ -153,7 +272,7 @@ def join_and_assess_v10q_campaign(
         if row.get("host") != "dedicated_host":
             failures.append(f"warm[{idx}]:host_not_dedicated")
         key = (cell, block)
-        if cell not in CELLS or type(block) is not int or not (0 <= block < 15) or key in seen_warm:
+        if any(type(x) not in (int, float, str) for x in cell) or cell not in CELLS or type(block) is not int or not (0 <= block < 15) or key in seen_warm:
             failures.append(f"warm[{idx}]:invalid_or_duplicate_cell_block")
         else:
             seen_warm.add(key)
@@ -190,10 +309,8 @@ def join_and_assess_v10q_campaign(
                 failures.append(f"warm[{idx}]:unmatched")
         else:
             failures.append(f"warm[{idx}]:missing_disagreement")
-        for arm_name, arm in (("A", a_arm), ("B", b_arm)):
-            ok, reason = _arm_audit_ok(arm)
-            if not ok:
-                failures.append(f"warm[{idx}].{arm_name}:{reason}")
+        for arm_name in ("A", "B"):
+            validate_arm("warm", idx, row, arm_name)
     if warm_gpu_count != REQUIRED_WARM_PAIRS:
         failures.append(f"warm_b_gpu_count_{warm_gpu_count}_ne_{REQUIRED_WARM_PAIRS}")
 
@@ -204,9 +321,7 @@ def join_and_assess_v10q_campaign(
         if expected_sha is None or row.get("policy_sha256") != expected_sha:
             failures.append(f"cold[{idx}]:policy_sha256_mismatch")
         for arm_name in ("A", "B"):
-            ok, reason = _arm_audit_ok(row.get(arm_name, {}))
-            if not ok:
-                failures.append(f"cold[{idx}].{arm_name}:{reason}")
+            validate_arm("cold", idx, row, arm_name)
 
     passed = len(failures) == 0
     return {
@@ -266,8 +381,8 @@ def _execute_timed_arm_and_audit(
         "--cal-case" if is_cal_case else "--case", str(case_id),
         "--ic-builtin",
         "--route", route,
-        "--rtol", f"{rtol:.16g}",
-        "--atol", f"{atol:.16g}",
+        "--rtol", f"{rtol:.17g}",
+        "--atol", f"{atol:.17g}",
     ]
     if phase == "cold" and arm == "B":
         cmd += ["--cold-mode", cold_mode]
@@ -298,51 +413,51 @@ def _execute_timed_arm_and_audit(
                 f"{stderr_b.decode('utf-8', 'replace')}"
             )
         meta = json.loads(stderr_b.decode("utf-8"))
-        traj = np.frombuffer(stdout_b, dtype=np.float64).reshape(101, dim)
+        traj, accepted, plain_sha = _checked_trajectory(meta, stdout_b, dim)
         l2, wrms = errors(traj, ref)
-        plain_sha = str(meta["traj_sha256"])
-        accepted = int(meta["counters"]["accepted_steps"])
         pid = int(proc.pid)
     finally:
         env.pop("CUDA_CACHE_PATH", None)
         if cache_dir is not None:
             shutil.rmtree(cache_dir, ignore_errors=True)
 
-    cache_key = (phase, is_cal_case, case_id, arm, route, rtol, atol, cold_mode, plain_sha, accepted)
-    if cache_key in replay_cache:
-        audit_info = replay_cache[cache_key]
-    else:
-        rhs_fn, jac_fn = _oracle_callables(case_id, is_cal_case)
-        with tempfile.TemporaryDirectory(prefix="v10q_n09_audit_") as td:
-            ledger_path = Path(td) / "audit.jsonl"
-            audit_cmd = [*cmd, "--audit-ledger", str(ledger_path)]
-            aproc = subprocess.run(audit_cmd, capture_output=True, env=env, timeout=120, check=False)
-            if aproc.returncode != 0:
-                raise RuntimeError(
-                    f"audit replay failed phase={phase} arm={arm} case={case_id}: "
-                    f"{aproc.stderr.decode('utf-8', 'replace')}"
-                )
-            ameta = json.loads(aproc.stderr.decode("utf-8"))
-            audit_sha = str(ameta["traj_sha256"])
-            recs = so.load_step_ledger(ledger_path)
-            rep = so.replay_step_ledger(
-                recs,
-                rhs=rhs_fn,
-                rodas_W_banded=jac_fn,
-                expected_accept_count=accepted,
-                bwd_tol=1e-11,
-                wrms_slack=0.0,
-            )
-            audit_info = {
-                "audit_traj_sha256": audit_sha,
-                "audited_accept_count": int(rep["audited_accept_count"]),
-                "false_acceptances": int(rep["false_acceptances"]),
-                "replay_passed": bool(rep["passed"]),
-            }
-            if audit_sha == plain_sha and audit_info["replay_passed"]:
-                replay_cache[cache_key] = audit_info
+    # Never infer identical internal steps from identical 101-point output.
+    # Retain the keyword for callers of the original Q API, but do not use it.
+    del replay_cache
+    rhs_fn, jac_fn = _oracle_callables(case_id, is_cal_case)
+    with tempfile.TemporaryDirectory(prefix="v10q_n09_audit_") as td:
+        ledger_path = Path(td) / "audit.jsonl"
+        if phase == "cold":
+            env["CUDA_CACHE_PATH"] = str(Path(td) / "cache")
+            Path(env["CUDA_CACHE_PATH"]).mkdir()
+        audit_cmd = [*cmd, "--audit-ledger", str(ledger_path)]
+        aproc = subprocess.run(audit_cmd, capture_output=True, env=env, timeout=120, check=False)
+        if aproc.returncode != 0:
+            raise RuntimeError(f"audit failed phase={phase} arm={arm} case={case_id}: {aproc.stderr!r}")
+        ameta = json.loads(aproc.stderr.decode("utf-8"))
+        _, audit_count, audit_sha = _checked_trajectory(ameta, aproc.stdout, dim)
+        if audit_count != accepted or audit_sha != plain_sha:
+            raise ValueError("replay did not reproduce the measured trajectory")
+        for observed in (meta, ameta):
+            if (observed.get("route") != route or observed.get("cold_mode") != cold_mode
+                    or observed.get("is_cal_case") is not is_cal_case
+                    or type(observed.get("gpu")) is not bool or observed["gpu"] != meta["gpu"]):
+                raise ValueError("plain/replay execution mode mismatch")
+        recs = so.load_step_ledger(ledger_path)
+        if (not recs or recs[0]["t0"] != 0 or recs[-1]["t1"] != (100 if case_id == 2 else 10)
+                or not np.allclose(recs[0]["y0"], traj[0], rtol=0, atol=1e-13)
+                or not np.allclose(recs[-1]["y1"], traj[-1], rtol=1e-12, atol=1e-13)
+                or any(r["dim"] != dim or r["rtol"] != rtol or r["atol"] != atol
+                       or r["method"].split("_")[0] != route.split("_")[0] for r in recs)):
+            raise ValueError("ledger not bound to trajectory, route and error budget")
+        rep = so.replay_step_ledger(
+            recs, rhs=rhs_fn, rodas_W_banded=jac_fn, expected_accept_count=accepted,
+            bwd_tol=1e-11, wrms_slack=0.0,
+        )
 
     return {
+        "case_id": case_id, "is_cal_case": is_cal_case, "route": route,
+        "rtol": rtol, "atol": atol, "cold_mode": cold_mode,
         "seconds": float(meta["seconds"]),
         "outputs": int(meta["outputs"]),
         "complete": bool(meta.get("success") is True and int(meta["outputs"]) == 101),
@@ -355,16 +470,26 @@ def _execute_timed_arm_and_audit(
         "wrms": float(wrms),
         "audit_kind": "independent_fp64_replay",
         "counters": dict(meta["counters"]),
-        "audited_accept_count": int(audit_info["audited_accept_count"]),
-        "false_acceptances": int(audit_info["false_acceptances"]),
+        "replay_id": uuid.uuid4().hex,
+        "audited_accept_count": rep["audited_accept_count"],
+        "false_acceptances": rep["false_acceptances"],
+        "record_count": rep["record_count"],
+        "step_id_set_exact_match": rep["step_id_set_exact_match"],
+        "step_id_order_exact_match": rep["step_id_order_exact_match"],
+        "replay_passed": rep["passed"],
         "plain_traj_sha256": plain_sha,
-        "audit_traj_sha256": str(audit_info["audit_traj_sha256"]),
+        "audit_traj_sha256": audit_sha,
     }
 
 
 def check_campaign_readiness(policy_path: Path = N07_DIR / "POLICY.json") -> dict[str, Any]:
-    host = check_host()
     blockers: list[str] = []
+    verified_sha = None
+    try:
+        host = check_host()
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError) as exc:
+        host = {"host_dedicated": False, "host_class": "unknown", "error": str(exc)}
+        blockers.append("host_telemetry_unavailable")
     if not policy_path.is_file():
         blockers.append("missing_frozen_N07_POLICY_json")
         admissible_count = 0
@@ -393,11 +518,24 @@ def check_campaign_readiness(policy_path: Path = N07_DIR / "POLICY.json") -> dic
                     admissible_count = len(ac)
                 if not _valid_cell_routes(pol.get("cell_routes")):
                     blockers.append("missing_or_incomplete_cell_routes")
+                elif not _policy_routes_ok(pol):
+                    blockers.append("invalid_policy_route_binding")
+                else:
+                    cost = N07_DIR.parent / "N06" / "COST.json"
+                    try:
+                        raw = cost.read_bytes()
+                        if (hashlib.sha256(raw).hexdigest() != pol["cost_json_sha256"]
+                                or not _cost_routes_ok(pol, json.loads(raw))):
+                            blockers.append("missing_or_mismatched_cost_record")
+                        else:
+                            verified_sha = pol["policy_sha256"]
+                    except (OSError, ValueError):
+                        blockers.append("missing_or_mismatched_cost_record")
     if not COHORT_BIN.is_file():
         blockers.append("missing_cohort_binary")
     if not CUDA_LIB.is_file():
         blockers.append("missing_cuda_companion_lib")
-    if not host["host_dedicated"]:
+    if not host["host_dedicated"] and "host_telemetry_unavailable" not in blockers:
         blockers.append(
             f"host_not_dedicated(loadavg={host['loadavg_1m']:.2f}/{host['loadavg_5m']:.2f},gpu_apps={host['competing_gpu_app_count']})"
         )
@@ -412,6 +550,7 @@ def check_campaign_readiness(policy_path: Path = N07_DIR / "POLICY.json") -> dic
         "warm_180_pairs_executed": 0,
         "policy_path": str(policy_path.relative_to(ROOT)) if policy_path.is_relative_to(ROOT) else str(policy_path),
         "policy_admissible_cell_count": admissible_count,
+        "verified_policy_sha256": verified_sha,
         "host_check": host,
         "blockers": blockers,
         "campaign_join_requirements": [
@@ -437,6 +576,8 @@ def run_live_v10q_campaign(
     host_start = readiness["host_check"]
     policy = json.loads(policy_path.read_text(encoding="utf-8"))
     psha = str(policy["policy_sha256"])
+    if canonical_policy_sha256(policy) != psha or psha != readiness["verified_policy_sha256"]:
+        raise SystemExit("REFUSED: N07 policy changed after preflight")
     replay_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
     cold_rows: list[dict[str, Any]] = []
     warm_rows: list[dict[str, Any]] = []
@@ -546,7 +687,7 @@ def run_live_v10q_campaign(
         "host_check_end": host_end,
         "cold_360_processes_executed": len(cold_rows) * 2,
         "warm_180_pairs_executed": len(warm_rows),
-        "official_campaign_valid": official_clean,
+        "official_campaign_valid": official_clean and join["passed"],
         "cold_rows": cold_rows,
         "warm_rows": warm_rows,
     }

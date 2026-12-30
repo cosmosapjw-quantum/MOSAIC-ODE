@@ -452,6 +452,7 @@ def evaluate_cost_envelope_models(
         "serial_gpu_body_ms",
         "serial_teardown_ms",
         "serial_component_sum_ms",
+        "serial_total_ms",
         "overlap_total_ms",
     )
     family_models: dict[str, Any] = {}
@@ -460,6 +461,14 @@ def evaluate_cost_envelope_models(
     total_obs_count = 0
     total_med_covered = 0
     total_med_count = 0
+
+    def ran_gpu(r, overlap):
+        valid = (r.get("gpu") is True and type(r.get("launch_count")) is int
+                 and r["launch_count"] > 0 and all(type(r.get(k)) is int and r[k] == 0
+                     for k in ("fallback_triggered", "gpu_error_fallbacks")))
+        return valid and (not overlap or (r.get("handoff_occurred") is True and
+                          all(type(r.get(k)) is int and r[k] > 0
+                              for k in ("cpu_prefix_steps", "gpu_suffix_steps"))))
 
     families = sorted({c["kernel_family"] for c in cells})
     for fam in families:
@@ -477,6 +486,7 @@ def evaluate_cost_envelope_models(
                     "cell_id": key,
                     "work": work,
                     "cpu_total_ms": float(cpu_runs[r_i]["total_ms"]),
+                    "serial_total_ms": float(ser_runs[r_i]["total_ms"]),
                     "serial_init_ms": float(ser_runs[r_i]["init_ms"]),
                     "serial_gpu_body_ms": float(ser_runs[r_i]["gpu_suffix_ms"]),
                     "serial_teardown_ms": float(ser_runs[r_i]["teardown_ms"]),
@@ -549,7 +559,7 @@ def evaluate_cost_envelope_models(
                 "held_out_cell_medians_total": len(fam_cells),
                 "cell_median_coverage_rate": round(med_cov / max(1, len(fam_cells)), 6),
             }
-            if resp in ("cpu_total_ms", "serial_component_sum_ms", "overlap_total_ms"):
+            if resp in ("cpu_total_ms", "serial_total_ms", "overlap_total_ms"):
                 fam_obs_cov += obs_cov
                 fam_obs_tot += len(obs_rows)
                 fam_med_cov += med_cov
@@ -592,11 +602,23 @@ def evaluate_cost_envelope_models(
         loco_ovl_hi = float(loco_by_cell[cid_key]["overlap_total_ms"]["pred_hi_95_ms"])
         loco_budget = margin * loco_cpu_lo
 
-        emp_ser_ok = s_sum_hi <= budget
-        emp_ovl_ok = o_hi <= budget
-        pi_ser_ok = loco_ser_hi <= loco_budget
+        # Measured wall time includes routing and work missing from the component sum.
+        # A fast CPU fallback cannot earn a GPU route.
+        serial_runs = c["serial_gpu"]["runs"]
+        overlap_runs = c["overlap_cowork"]["runs"]
+        # A held-out fit also consumes the other cells' timings. None of
+        # those may substitute a CPU-only completion for GPU measurements.
+        same = [v for v in cells if v["kernel_family"] == c["kernel_family"]]
+        serial_real = all(ran_gpu(r, False) for v in same for r in v["serial_gpu"]["runs"])
+        overlap_real = all(ran_gpu(r, True) for v in same for r in v["overlap_cowork"]["runs"])
+        serial_wall = max(float(r["total_ms"]) for r in serial_runs)
+        overlap_wall = max(float(r["total_ms"]) for r in overlap_runs)
+        loco_wall_hi = float(loco_by_cell[cid_key]["serial_total_ms"]["pred_hi_95_ms"])
+        emp_ser_ok = serial_real and s_sum_hi <= budget and serial_wall <= budget
+        emp_ovl_ok = overlap_real and o_hi <= budget and overlap_wall <= budget
+        pi_ser_ok = loco_ser_hi <= loco_budget and loco_wall_hi <= loco_budget
         pi_ovl_ok = loco_ovl_hi <= loco_budget
-        med_ok = (s_med <= margin * c_med) or (o_med <= margin * c_med)
+        med_ok = (serial_real and s_med <= margin * c_med) or (overlap_real and o_med <= margin * c_med)
         cell_adm = bool((emp_ser_ok and pi_ser_ok) or (emp_ovl_ok and pi_ovl_ok))
         if emp_ser_ok or emp_ovl_ok:
             empirical_admissible_count += 1
@@ -794,9 +816,8 @@ def run_cost_calibration(
                         "linear_factorizations": int(meta["counters"]["linear_factorizations"]),
                         "h2d_count": int(meta["h2d_count"]),
                         "d2h_count": int(meta["d2h_count"]),
-                        "launch_count": int(meta["launch_count"]),
-                        "gpu": bool(meta["gpu"]),
-                        "handoff_occurred": bool(meta["handoff_occurred"]),
+                        **{k: meta[k] for k in ("launch_count", "gpu", "handoff_occurred",
+                            "fallback_triggered", "gpu_error_fallbacks", "cpu_prefix_steps", "gpu_suffix_steps")},
                         "errors_l2_wrms": [float(e) for e in errs],
                         "traj_sha256": str(meta["traj_sha256"]),
                     })
@@ -946,6 +967,8 @@ def main() -> None:
         print("VERIFY N06 artifacts OK host_class=", hc["host_class"])
         return
 
+    if (N06_DIR / "NODE_CLOSEOUT.json").exists():
+        ap.error("Q-N06 is closed. Use benchmarks.shared_probe with a new output directory.")
     disjoint_info = check_disjoint_refs()
     host_start = check_host()
     ov = verify_overlap_continuity()

@@ -25,11 +25,11 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install numpy scipy torch pytest setuptools
       - run: python setup.py build_ext --inplace
+      - run: cmake -S . -B build-verify -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-verify --parallel
+      - run: cmake --build build-verify --target mosaic_cohort_cowork_v10p --parallel
       - run: PYTHONPATH=src:. python -B -m pytest -p no:cacheprovider -q
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --parallel
-      - run: cmake --build build --target mosaic_cohort_cowork_v10p --parallel
-      - run: ctest --test-dir build --output-on-failure
+      - run: ctest --test-dir build-verify --output-on-failure
       - run: python -B harness/tools/validate_harness.py
       - run: python -B tools/validate_mosaic_v10q.py
       - run: git diff --check

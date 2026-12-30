@@ -2084,7 +2084,7 @@ int main(int argc, char **argv) {
             dummy.route = route;
             if (!run_gpu_traj_solve(cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
                                     rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
-                                    rodas_ws, exp_ws, traj.data(), dummy)) {
+                                    rodas_ws, exp_ws, traj.data(), dummy, nullptr, is_cal_case)) {
                 tel.error = dummy.error;
                 audit_writer.close();
                 write_arm_json(stderr, tel);
@@ -2096,7 +2096,7 @@ int main(int argc, char **argv) {
         tel.success = run_gpu_traj_solve(
             cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
             rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
-            rodas_ws, exp_ws, traj.data(), tel, audit_ptr);
+            rodas_ws, exp_ws, traj.data(), tel, audit_ptr, is_cal_case);
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
         mosaic_work_counters td_w{};
         cs.destroy(tel.teardown_ns, td_w);
