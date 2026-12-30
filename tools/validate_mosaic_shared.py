@@ -56,7 +56,67 @@ def graph_check(graph):
     return nodes
 
 
-def receipt(node, row):
+def validate_s10_release_decision(nodes, state, output, row, closeout_loader=None):
+    """Candidate-specific scientific release gate validation for S10/RELEASE_DECISION.json."""
+    rows = state["nodes"]
+    check(output.get("plan_id") == PLAN and output.get("node_id") == "S10", "S10 identity")
+    decision = output.get("decision")
+    check(decision in ("HOLD", "SCOPED_RC", "PRODUCTION_RELEASE"), "S10 invalid decision")
+    upstream = output.get("upstream_nodes")
+    check(isinstance(upstream, dict) and set(upstream) == set(IDS[:-1]), "S10 upstream_nodes mismatch")
+    for n in nodes[:-1]:
+        k = n["id"]
+        u = upstream[k]
+        r = rows[k]
+        check(u.get("execution_state") == r["execution_state"] and u.get("outcome") == r["outcome"],
+              f"S10 upstream drift on {k}")
+        if r["execution_state"] == "completed":
+            if closeout_loader is None:
+                c = read(Path(n["output"]).with_name("NODE_CLOSEOUT.json"))
+            else:
+                c = closeout_loader(k)
+            check(u.get("output_sha256") == c["output_sha256"], f"S10 upstream sha mismatch on {k}")
+        elif r["execution_state"] == "blocked":
+            check(bool(u.get("reason", "").strip()), f"S10 missing block reason on {k}")
+
+    pkg = output.get("package_verification")
+    pkg_ok = (isinstance(pkg, dict) and all(
+        pkg.get(flag) is True
+        for flag in ("wheel_ok", "sdist_ok", "origin_relocation_ok", "missing_fallback_ok", "rollback_ok")
+    ))
+    if decision == "PRODUCTION_RELEASE":
+        all_ach = all(
+            rows[k]["execution_state"] == "completed" and rows[k]["outcome"] == "achieved"
+            for k in IDS[:-1]
+        )
+        check(all_ach and output.get("cold_confirmation_verified") is True
+              and output.get("false_acceptances") == 0 and type(output.get("false_acceptances")) is int
+              and pkg_ok and state["decision"] == "PRODUCTION_RELEASE",
+              "PRODUCTION_RELEASE requires all upstream achieved, confirmation, 0 FA, and package gates")
+    elif decision == "SCOPED_RC":
+        check(isinstance(output.get("scoped_contract"), dict) and bool(output["scoped_contract"])
+              and output.get("false_acceptances") == 0 and type(output.get("false_acceptances")) is int
+              and pkg_ok and state["decision"] in ("HOLD", "SCOPED_RC"),
+              "SCOPED_RC requires explicit scoped_contract, 0 FA, and package gates")
+    else:
+        check(row["outcome"] in ("refuted_within_scope", "qualified_limited")
+              and state["decision"] == "HOLD",
+              "HOLD closeout requires refuted_within_scope or qualified_limited outcome")
+        for field in (
+            "first_failing_node_or_input",
+            "responsible_path",
+            "resume_conditions",
+            "rejected_claims",
+            "supported_scope_table",
+            "package_verification",
+            "residual_risks",
+        ):
+            val = output.get(field)
+            check(val is not None and (bool(val.strip()) if isinstance(val, str) else bool(val)),
+                  f"S10 HOLD missing {field}")
+
+
+def receipt(node, row, nodes=None, state=None):
     key, out = node["id"], Path(node["output"])
     c = read(out.with_name("NODE_CLOSEOUT.json"))
     check(c["id"] == key and c["outcome"] == row["outcome"]
@@ -69,14 +129,15 @@ def receipt(node, row):
     output = read(out)
     check(isinstance(output, dict) and output, key + " invalid output")
     if key == "S10":
-        check(output["decision"] == "HOLD" and row["outcome"] != "achieved",
-              "promotion requires candidate-specific scientific validation")
+        validate_s10_release_decision(nodes, state, output, row)
 
 
 def state_check(nodes, state):
     rows = state["nodes"]
     check(state["plan_id"] == PLAN and set(rows) == set(IDS), "state identity")
-    check(state["decision"] == "HOLD", "no promotion by structural checks")
+    s10_done = rows["S10"]["execution_state"] == "completed"
+    if not s10_done:
+        check(state["decision"] == "HOLD", "no promotion by structural checks")
     ready = []
     for n in nodes:
         key = n["id"]
@@ -91,7 +152,7 @@ def state_check(nodes, state):
         if status == "completed":
             check(outcome in ("achieved", "qualified_limited", "refuted_within_scope"),
                   key + " outcome")
-            receipt(n, row)
+            receipt(n, row, nodes=nodes, state=state)
         else:
             check(outcome is None, key + " premature result")
         if status == "blocked":
