@@ -1,0 +1,465 @@
+{
+  "binary": "8b1bdbf99c0cccee858cb943fe882d19bcfbde452aa277beb46a285326dc8ec3",
+  "calibration_sha256": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae",
+  "cells": {
+    "cal-0:1e-04": {
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001,
+      "atol": 1e-06,
+      "gap": [
+        4.501300598806064e-11,
+        8.991441313523309e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          5.619011359155013e-06,
+          1.619265979348555e-05
+        ],
+        "accepted": 107,
+        "orbit_dof": 0,
+        "trajectory_sha256": "26ba51365b2b02b29df985154a4135acc699484584a0497d51d60abf0053a834",
+        "ledger_sha256": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8",
+        "ledger_bytes": 2297159,
+        "full_rk": false,
+        "audited": 107,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          5.619011359155013e-06,
+          1.619265979348555e-05
+        ],
+        "accepted": 107,
+        "orbit_dof": 0,
+        "trajectory_sha256": "26ba51365b2b02b29df985154a4135acc699484584a0497d51d60abf0053a834",
+        "ledger_sha256": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8",
+        "ledger_bytes": 2297159,
+        "full_rk": false,
+        "audited": 107,
+        "false_acceptances": 0
+      }
+    },
+    "cal-0:1e-06": {
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06,
+      "atol": 1e-08,
+      "gap": [
+        4.501300598806064e-11,
+        8.991441313523309e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          1.419213605356581e-07,
+          2.7270538761439096e-07
+        ],
+        "accepted": 136,
+        "orbit_dof": 0,
+        "trajectory_sha256": "579097eb376b09a4a56f4e64f84460de8c3ecca0e9588636c447211da4873ade",
+        "ledger_sha256": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725",
+        "ledger_bytes": 2914058,
+        "full_rk": false,
+        "audited": 136,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          1.419213605356581e-07,
+          2.7270538761439096e-07
+        ],
+        "accepted": 136,
+        "orbit_dof": 0,
+        "trajectory_sha256": "579097eb376b09a4a56f4e64f84460de8c3ecca0e9588636c447211da4873ade",
+        "ledger_sha256": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725",
+        "ledger_bytes": 2914058,
+        "full_rk": false,
+        "audited": 136,
+        "false_acceptances": 0
+      }
+    },
+    "cal-0:1e-08": {
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09,
+      "atol": 1.0000000000000001e-11,
+      "gap": [
+        4.501300598806064e-11,
+        8.991441313523309e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          1.2027384847179257e-09,
+          2.7492189623445203e-09
+        ],
+        "accepted": 381,
+        "orbit_dof": 0,
+        "trajectory_sha256": "bc8014c0a246fd79100c3c8d693c7a3459e666b2e22ae046fe5e4f4aa25c9aac",
+        "ledger_sha256": "d22837a16993c56808d7437c2d779249c85c0d56542415e61c579705c431cb61",
+        "ledger_bytes": 8167081,
+        "full_rk": false,
+        "audited": 381,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          1.2027384847179257e-09,
+          2.7492189623445203e-09
+        ],
+        "accepted": 381,
+        "orbit_dof": 0,
+        "trajectory_sha256": "bc8014c0a246fd79100c3c8d693c7a3459e666b2e22ae046fe5e4f4aa25c9aac",
+        "ledger_sha256": "d22837a16993c56808d7437c2d779249c85c0d56542415e61c579705c431cb61",
+        "ledger_bytes": 8167081,
+        "full_rk": false,
+        "audited": 381,
+        "false_acceptances": 0
+      }
+    },
+    "cal-1:1e-04": {
+      "route": "RODAS5P_BANDED",
+      "rtol": 0.0001,
+      "atol": 1e-06,
+      "gap": [
+        4.483869151705433e-11,
+        8.965293404675997e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          5.616321004920778e-06,
+          1.6196291874795612e-05
+        ],
+        "accepted": 107,
+        "orbit_dof": 0,
+        "trajectory_sha256": "519c37ba8718037e1590da2c260d19aef8a7af726c1245a95b3554be049c14ff",
+        "ledger_sha256": "a32d5fbd68fd204b0133c146c4edd0b172eae8c94d7fa0960ffaaa9dd97a1420",
+        "ledger_bytes": 9054120,
+        "full_rk": false,
+        "audited": 107,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          5.616321004920778e-06,
+          1.6196291874795612e-05
+        ],
+        "accepted": 107,
+        "orbit_dof": 0,
+        "trajectory_sha256": "519c37ba8718037e1590da2c260d19aef8a7af726c1245a95b3554be049c14ff",
+        "ledger_sha256": "a32d5fbd68fd204b0133c146c4edd0b172eae8c94d7fa0960ffaaa9dd97a1420",
+        "ledger_bytes": 9054120,
+        "full_rk": false,
+        "audited": 107,
+        "false_acceptances": 0
+      }
+    },
+    "cal-1:1e-06": {
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-06,
+      "atol": 1e-08,
+      "gap": [
+        4.483869151705433e-11,
+        8.965293404675997e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          1.416986002703295e-07,
+          2.720263303039696e-07
+        ],
+        "accepted": 136,
+        "orbit_dof": 0,
+        "trajectory_sha256": "7bbf12668e8b649296bf19a4fb657b3e65e41e295cb57aae159c7435004fb9f1",
+        "ledger_sha256": "b550c82698c7d6d946e0a8579c12f4f604b22791529a12b03d21941176b1d671",
+        "ledger_bytes": 11485578,
+        "full_rk": false,
+        "audited": 136,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          1.416986002703295e-07,
+          2.720263303039696e-07
+        ],
+        "accepted": 136,
+        "orbit_dof": 0,
+        "trajectory_sha256": "7bbf12668e8b649296bf19a4fb657b3e65e41e295cb57aae159c7435004fb9f1",
+        "ledger_sha256": "b550c82698c7d6d946e0a8579c12f4f604b22791529a12b03d21941176b1d671",
+        "ledger_bytes": 11485578,
+        "full_rk": false,
+        "audited": 136,
+        "false_acceptances": 0
+      }
+    },
+    "cal-1:1e-08": {
+      "route": "RODAS5P_BANDED",
+      "rtol": 1e-09,
+      "atol": 1.0000000000000001e-11,
+      "gap": [
+        4.483869151705433e-11,
+        8.965293404675997e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          1.2024522668586814e-09,
+          2.7480338882854658e-09
+        ],
+        "accepted": 381,
+        "orbit_dof": 0,
+        "trajectory_sha256": "4116bf714c40aaebfdfb46eb9390aa2ccd4ecf54c4f89dd4790e35b9b0e02f4f",
+        "ledger_sha256": "dc138139b39f6456f15e17c9e89adf180a07892c8f7e9d0ad267e43501d4f94f",
+        "ledger_bytes": 32168549,
+        "full_rk": false,
+        "audited": 381,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          1.2024522668586814e-09,
+          2.7480338882854658e-09
+        ],
+        "accepted": 381,
+        "orbit_dof": 0,
+        "trajectory_sha256": "4116bf714c40aaebfdfb46eb9390aa2ccd4ecf54c4f89dd4790e35b9b0e02f4f",
+        "ledger_sha256": "dc138139b39f6456f15e17c9e89adf180a07892c8f7e9d0ad267e43501d4f94f",
+        "ledger_bytes": 32168549,
+        "full_rk": false,
+        "audited": 381,
+        "false_acceptances": 0
+      }
+    },
+    "cal-2:1e-04": {
+      "route": "DOPRI5_DENSE",
+      "rtol": 0.0001,
+      "atol": 1e-06,
+      "gap": [
+        2.1902012203171376e-11,
+        2.7984384411996537e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          4.7385124176056056e-05,
+          6.347732655128847e-05
+        ],
+        "accepted": 13,
+        "orbit_dof": 0,
+        "trajectory_sha256": "015209dbd0e9aa1b5d2f9d700b687603e39eb9266edd8a169ecd3f9d6dd63c40",
+        "ledger_sha256": "24be85680221b6df7e96c639312432817d39a885575c9d5d24d79616381375e2",
+        "ledger_bytes": 480272,
+        "full_rk": true,
+        "audited": 13,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          4.738512417606694e-05,
+          6.347732655133671e-05
+        ],
+        "accepted": 13,
+        "orbit_dof": 72,
+        "trajectory_sha256": "f113d1661b4d0db698688906caf3c107bfda8f605fb5bcbd6997f64dddc76e1c",
+        "ledger_sha256": "3885aa7c45bb82ef3859fc23bf4276ef55afebd3d072fe8af4a1bad6c9bd09c4",
+        "ledger_bytes": 68432,
+        "full_rk": true,
+        "audited": 13,
+        "false_acceptances": 0
+      }
+    },
+    "cal-2:1e-06": {
+      "route": "TSIT5_DENSE",
+      "rtol": 1e-07,
+      "atol": 9.999999999999999e-10,
+      "gap": [
+        2.1902012203171376e-11,
+        2.7984384411996537e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          5.315345099817472e-08,
+          1.221904488001751e-07
+        ],
+        "accepted": 32,
+        "orbit_dof": 0,
+        "trajectory_sha256": "e0e78c9a103bd6862bcac4288e94d86053531892996007505cffc84c10daa873",
+        "ledger_sha256": "eb62184c16c4f55703f7716deab4f9afe4fa4697c07607f4e3c0d41c35bb03e6",
+        "ledger_bytes": 1182208,
+        "full_rk": true,
+        "audited": 32,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          5.3153450998853615e-08,
+          1.2219044878103624e-07
+        ],
+        "accepted": 32,
+        "orbit_dof": 72,
+        "trajectory_sha256": "90941f658366c33df83b26cccd1c6d0ed330fdcb501890be7d39793a359b25fd",
+        "ledger_sha256": "870833fd11933a21e6af366a816296cfd040580eae5b12980707275ecb8b77ef",
+        "ledger_bytes": 168448,
+        "full_rk": true,
+        "audited": 32,
+        "false_acceptances": 0
+      }
+    },
+    "cal-2:1e-08": {
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-08,
+      "atol": 1e-10,
+      "gap": [
+        2.1902012203171376e-11,
+        2.7984384411996537e-11
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          2.7682936810534803e-09,
+          4.1833410912139734e-09
+        ],
+        "accepted": 49,
+        "orbit_dof": 0,
+        "trajectory_sha256": "928b14b6008979c646e299351da3b4b2fa3d8a53046c8625a8ec28869e2fa90d",
+        "ledger_sha256": "5f3f33110b50656e6b4ab2f7e88af727870358e9b07be12918ba6740ca4a4740",
+        "ledger_bytes": 1810256,
+        "full_rk": true,
+        "audited": 49,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          2.768293671469824e-09,
+          4.183341085853268e-09
+        ],
+        "accepted": 49,
+        "orbit_dof": 72,
+        "trajectory_sha256": "389779473e184944433cb5557ec343d84eb68884db8c633cf0266b00a4f06842",
+        "ledger_sha256": "f9d25d083c7cb4f546a9d31c990bdbef686de91fef59bde8f3cc33fac1019656",
+        "ledger_bytes": 257936,
+        "full_rk": true,
+        "audited": 49,
+        "false_acceptances": 0
+      }
+    },
+    "cal-3:1e-04": {
+      "route": "TSIT5_DENSE",
+      "rtol": 1e-05,
+      "atol": 1.0000000000000001e-07,
+      "gap": [
+        2.5600827014152132e-12,
+        3.5737207888435706e-12
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          6.998556905174738e-06,
+          1.7223687149508363e-05
+        ],
+        "accepted": 22,
+        "orbit_dof": 0,
+        "trajectory_sha256": "22b98968763ddb21475ef70b9c54c73e1dc41fca8b90c6bd06fc53ea6d42ff79",
+        "ledger_sha256": "aa2607025c730a0dd262fad73170cd6f4ab79289fe114326d088d162258502ce",
+        "ledger_bytes": 1623776,
+        "full_rk": true,
+        "audited": 22,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          6.9985569045484595e-06,
+          1.7223687148607604e-05
+        ],
+        "accepted": 22,
+        "orbit_dof": 153,
+        "trajectory_sha256": "76c7e05fba53d0f87454f20fdf647679f29aadfe1debbcaa605310b4cc9aef1e",
+        "ledger_sha256": "5f62e35cc27253d5ebf372eb88ee6e113504ca5e35f01dc55c6f801e30a06948",
+        "ledger_bytes": 244112,
+        "full_rk": true,
+        "audited": 22,
+        "false_acceptances": 0
+      }
+    },
+    "cal-3:1e-06": {
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-06,
+      "atol": 1e-08,
+      "gap": [
+        2.5600827014152132e-12,
+        3.5737207888435706e-12
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          9.55562580994373e-08,
+          2.2884810764264284e-07
+        ],
+        "accepted": 29,
+        "orbit_dof": 0,
+        "trajectory_sha256": "c43c9c452b8ae15f9ce8d60ae960754efa7cf246d55e04574a67044c01811be6",
+        "ledger_sha256": "b2d5a2593a766dba526fdebd5c343a07606054e67961cb43935cbe83701d9005",
+        "ledger_bytes": 2140432,
+        "full_rk": true,
+        "audited": 29,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          9.555625809940271e-08,
+          2.2884810766449028e-07
+        ],
+        "accepted": 29,
+        "orbit_dof": 153,
+        "trajectory_sha256": "6ca03eb1c7f10bd9af485fcc2a35949df8885f5671e2a09f40ae6fc0c089c5ad",
+        "ledger_sha256": "d4e97131d74c18cd6c79856ac80d03716f0904fedc0964685f07744781b3a5db",
+        "ledger_bytes": 321784,
+        "full_rk": true,
+        "audited": 29,
+        "false_acceptances": 0
+      }
+    },
+    "cal-3:1e-08": {
+      "route": "DOPRI5_DENSE",
+      "rtol": 1e-08,
+      "atol": 1e-10,
+      "gap": [
+        2.5600827014152132e-12,
+        3.5737207888435706e-12
+      ],
+      "matched": true,
+      "A": {
+        "errors": [
+          6.447379962893954e-10,
+          1.3725842672787088e-09
+        ],
+        "accepted": 64,
+        "orbit_dof": 0,
+        "trajectory_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "ledger_sha256": "f692f1e5f8002f6ffd4d444181bf21b8bd3973e4ecd8b6049ca9dd944f901cbd",
+        "ledger_bytes": 4723712,
+        "full_rk": true,
+        "audited": 64,
+        "false_acceptances": 0
+      },
+      "B": {
+        "errors": [
+          6.447379949437723e-10,
+          1.3725842566734336e-09
+        ],
+        "accepted": 64,
+        "orbit_dof": 153,
+        "trajectory_sha256": "a3703e640a947fc3efacc6c4dfb63e7d7b27089b0ed948af40180aff3a791e6c",
+        "ledger_sha256": "8d094746863377ea6676021cf4695a042454d0f54223e8d59ff8e5e76fc9e457",
+        "ledger_bytes": 710144,
+        "full_rk": true,
+        "audited": 64,
+        "false_acceptances": 0
+      }
+    }
+  },
+  "matched": 12,
+  "replayed": 2914,
+  "release_eligible": false
+}

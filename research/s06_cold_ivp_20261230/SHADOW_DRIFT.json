@@ -1,0 +1,306 @@
+{
+  "base": [
+    "build/mosaic_cohort_cowork_v10p",
+    "--arm",
+    "B",
+    "--phase",
+    "cold",
+    "--cal-case",
+    "3",
+    "--route",
+    "DOPRI5_DENSE",
+    "--rtol",
+    "1e-8",
+    "--atol",
+    "1e-10",
+    "--lib",
+    "/tmp/s06cold_stub.so",
+    "--cold-mode",
+    "overlap-cowork",
+    "--test-inject-gpu-suffix-fail"
+  ],
+  "binary_sha": "84ad7f27d36ef55f18f8e49313348288f15a46a6e8aee0167019ecbd7cce53bc",
+  "rows": [
+    [
+      {
+        "seconds": 0.008613386,
+        "cpu_prefix_steps": 43,
+        "cpu_prefix_ns": 5395169,
+        "handoff_occurred": true,
+        "handoff_t": 6.294771082628132,
+        "init_thread_total_ns": 2274878,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.157464771,
+        "cpu_prefix_steps": 2,
+        "cpu_prefix_ns": 3272267,
+        "handoff_occurred": true,
+        "handoff_t": 0.060000000000000005,
+        "init_thread_total_ns": 2275629,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.012176813,
+        "cpu_prefix_steps": 28,
+        "cpu_prefix_ns": 5448874,
+        "handoff_occurred": true,
+        "handoff_t": 3.6058140905329736,
+        "init_thread_total_ns": 2378457,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.206131959,
+        "cpu_prefix_steps": 1,
+        "cpu_prefix_ns": 3484584,
+        "handoff_occurred": true,
+        "handoff_t": 0.01,
+        "init_thread_total_ns": 2291597,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.011386488,
+        "cpu_prefix_steps": 29,
+        "cpu_prefix_ns": 3188793,
+        "handoff_occurred": true,
+        "handoff_t": 3.79373083816122,
+        "init_thread_total_ns": 2818915,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.165400734,
+        "cpu_prefix_steps": 2,
+        "cpu_prefix_ns": 5093848,
+        "handoff_occurred": true,
+        "handoff_t": 0.060000000000000005,
+        "init_thread_total_ns": 2609628,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.009996963,
+        "cpu_prefix_steps": 34,
+        "cpu_prefix_ns": 5324573,
+        "handoff_occurred": true,
+        "handoff_t": 4.712359706577939,
+        "init_thread_total_ns": 5210943,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.1904406,
+        "cpu_prefix_steps": 3,
+        "cpu_prefix_ns": 4026004,
+        "handoff_occurred": true,
+        "handoff_t": 0.13133569350037047,
+        "init_thread_total_ns": 2734324,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.007235948,
+        "cpu_prefix_steps": 39,
+        "cpu_prefix_ns": 3864082,
+        "handoff_occurred": true,
+        "handoff_t": 5.556800142362233,
+        "init_thread_total_ns": 2869966,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.165251306,
+        "cpu_prefix_steps": 1,
+        "cpu_prefix_ns": 2565734,
+        "handoff_occurred": true,
+        "handoff_t": 0.01,
+        "init_thread_total_ns": 2333340,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 2000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.020891875,
+        "cpu_prefix_steps": 64,
+        "cpu_prefix_ns": 6643163,
+        "handoff_occurred": false,
+        "handoff_t": 0,
+        "init_thread_total_ns": 20341554,
+        "fallback_triggered": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.117088331,
+        "cpu_prefix_steps": 12,
+        "cpu_prefix_ns": 22125218,
+        "handoff_occurred": true,
+        "handoff_t": 0.9870414001870386,
+        "init_thread_total_ns": 21740889,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.022463168,
+        "cpu_prefix_steps": 64,
+        "cpu_prefix_ns": 9570575,
+        "handoff_occurred": false,
+        "handoff_t": 0,
+        "init_thread_total_ns": 21425122,
+        "fallback_triggered": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.152861005,
+        "cpu_prefix_steps": 11,
+        "cpu_prefix_ns": 25701500,
+        "handoff_occurred": true,
+        "handoff_t": 0.8694687889437113,
+        "init_thread_total_ns": 20334463,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.026836049,
+        "cpu_prefix_steps": 64,
+        "cpu_prefix_ns": 4741898,
+        "handoff_occurred": false,
+        "handoff_t": 0,
+        "init_thread_total_ns": 25911624,
+        "fallback_triggered": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.212779217,
+        "cpu_prefix_steps": 4,
+        "cpu_prefix_ns": 23933890,
+        "handoff_occurred": true,
+        "handoff_t": 0.206235596671132,
+        "init_thread_total_ns": 20767841,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.021621766,
+        "cpu_prefix_steps": 64,
+        "cpu_prefix_ns": 4877455,
+        "handoff_occurred": false,
+        "handoff_t": 0,
+        "init_thread_total_ns": 20894354,
+        "fallback_triggered": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.096839717,
+        "cpu_prefix_steps": 11,
+        "cpu_prefix_ns": 22500678,
+        "handoff_occurred": true,
+        "handoff_t": 0.8694687889437113,
+        "init_thread_total_ns": 21677790,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ],
+    [
+      {
+        "seconds": 0.02084732,
+        "cpu_prefix_steps": 64,
+        "cpu_prefix_ns": 4151430,
+        "handoff_occurred": false,
+        "handoff_t": 0,
+        "init_thread_total_ns": 20296798,
+        "fallback_triggered": 0,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": false,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      },
+      {
+        "seconds": 0.111856445,
+        "cpu_prefix_steps": 12,
+        "cpu_prefix_ns": 26948562,
+        "handoff_occurred": true,
+        "handoff_t": 0.9870414001870386,
+        "init_thread_total_ns": 20889652,
+        "fallback_triggered": 1,
+        "traj_sha256": "8f43f1810a90db46d30a1169ee3f87f659ad2e5fc8101a35d31db40bc07dae1e",
+        "audit": true,
+        "delay": 20000,
+        "raw_sha": "868834b7bd1e3c7f11ab98c5b7bb8256aeb801305866d17803a35861225a555e"
+      }
+    ]
+  ],
+  "gpu_measurement": false
+}

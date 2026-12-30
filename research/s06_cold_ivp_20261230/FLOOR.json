@@ -1,0 +1,739 @@
+{
+  "scope": "Diagnostic extrema within two archived experiments. No future lower bound.",
+  "policy_use": false,
+  "interpretation": [
+    "Optimistic deficit = minimum observed init (both modes) minus 4/5 maximum CPU.",
+    "Other deficits use 4/5 minimum CPU. Negative values indicate headroom.",
+    "Serial wall minus init holds every other observed cost fixed. It is not warm.",
+    "Overlap overcount = I + P + G + D - wall, residual = wall - max(I,P) - G - D.",
+    "A missing GPU suffix in overlap is no evidence for a fast GPU body."
+  ],
+  "hosts": {
+    "dedicated_host": {
+      "source": "COST.json",
+      "sha256": "b38f89329a7aae6dbac61f0071e6edbc0fb078f967e7d268568e7a9354a21fda",
+      "cells": {
+        "cal-0:1e-04": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 4.569863,
+          "cpu_max_ms": 4.770091,
+          "best_observed_init_ms": 139.002409,
+          "min_init_over_cpu": 29.140410319216134,
+          "optimistic_deficit_ms": 135.1863362,
+          "min_init_cut_fraction": 0.9725467146400318,
+          "workspace_min_over_strict_budget": 37.90108149850444,
+          "strict_budget_ms": 3.6558904,
+          "body_hi_ms": 16.434535,
+          "body_deficit_ms": 12.7786446,
+          "body_plus_teardown_deficit_ms": 13.2958196,
+          "zero_init_serial_hi_ms": 17.049885,
+          "zero_init_serial_deficit_ms": 13.3939946,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 134.008577,
+          "overlap_serialization_overcount_ms": [
+            4.484873,
+            4.523405,
+            5.721252
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.217621,
+            0.222199,
+            0.24361
+          ]
+        },
+        "cal-0:1e-06": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 5.969822,
+          "cpu_max_ms": 6.410082,
+          "best_observed_init_ms": 140.803623,
+          "min_init_over_cpu": 21.965962837916894,
+          "optimistic_deficit_ms": 135.6755574,
+          "min_init_cut_fraction": 0.9635800166874967,
+          "workspace_min_over_strict_budget": 29.40230734685222,
+          "strict_budget_ms": 4.7758576,
+          "body_hi_ms": 21.177455,
+          "body_deficit_ms": 16.4015974,
+          "body_plus_teardown_deficit_ms": 17.0245104,
+          "zero_init_serial_hi_ms": 21.860572,
+          "zero_init_serial_deficit_ms": 17.0847144,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 136.894466,
+          "overlap_serialization_overcount_ms": [
+            5.863069,
+            5.946647,
+            5.732294
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.204326,
+            0.240574,
+            0.268325
+          ]
+        },
+        "cal-0:1e-08": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 16.604626,
+          "cpu_max_ms": 16.725253,
+          "best_observed_init_ms": 138.38782,
+          "min_init_over_cpu": 8.274183954048407,
+          "optimistic_deficit_ms": 125.0076176,
+          "min_init_cut_fraction": 0.9033137280434073,
+          "workspace_min_over_strict_budget": 10.38757452290705,
+          "strict_budget_ms": 13.2837008,
+          "body_hi_ms": 58.158926,
+          "body_deficit_ms": 44.8752252,
+          "body_plus_teardown_deficit_ms": 45.5241982,
+          "zero_init_serial_hi_ms": 58.897048,
+          "zero_init_serial_deficit_ms": 45.6133472,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 124.570648,
+          "overlap_serialization_overcount_ms": [
+            16.160569,
+            16.179394,
+            16.326141
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.220596,
+            0.260291,
+            0.232127
+          ]
+        },
+        "cal-1:1e-04": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 20.570541,
+          "cpu_max_ms": 21.20169,
+          "best_observed_init_ms": 139.018179,
+          "min_init_over_cpu": 6.556938574236299,
+          "optimistic_deficit_ms": 122.056827,
+          "min_init_cut_fraction": 0.877991841628137,
+          "workspace_min_over_strict_budget": 8.420501495317989,
+          "strict_budget_ms": 16.4564328,
+          "body_hi_ms": 63.926698,
+          "body_deficit_ms": 47.4702652,
+          "body_plus_teardown_deficit_ms": 48.0712672,
+          "zero_init_serial_hi_ms": 64.907256,
+          "zero_init_serial_deficit_ms": 48.4508232,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 121.870439,
+          "overlap_serialization_overcount_ms": [
+            20.727708,
+            19.938449,
+            20.531517
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.505943,
+            0.50875,
+            0.515903
+          ]
+        },
+        "cal-1:1e-06": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 27.362873,
+          "cpu_max_ms": 27.480785,
+          "best_observed_init_ms": 140.97678,
+          "min_init_over_cpu": 5.130012843519572,
+          "optimistic_deficit_ms": 118.992152,
+          "min_init_cut_fraction": 0.8440549713222276,
+          "workspace_min_over_strict_budget": 6.4211324318904675,
+          "strict_budget_ms": 21.8902984,
+          "body_hi_ms": 82.261796,
+          "body_deficit_ms": 60.3714976,
+          "body_plus_teardown_deficit_ms": 61.0353186,
+          "zero_init_serial_hi_ms": 83.299401,
+          "zero_init_serial_deficit_ms": 61.4091026,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 116.049207,
+          "overlap_serialization_overcount_ms": [
+            26.352548,
+            26.561934,
+            26.206143
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.602506,
+            0.528786,
+            0.591645
+          ]
+        },
+        "cal-1:1e-08": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 70.73006,
+          "cpu_max_ms": 73.352594,
+          "best_observed_init_ms": 136.255121,
+          "min_init_over_cpu": 1.8575365037533642,
+          "optimistic_deficit_ms": 77.5730458,
+          "min_init_cut_fraction": 0.5693220572605121,
+          "workspace_min_over_strict_budget": 2.399726456474093,
+          "strict_budget_ms": 56.584048,
+          "body_hi_ms": 225.94139,
+          "body_deficit_ms": 169.357342,
+          "body_plus_teardown_deficit_ms": 170.036593,
+          "zero_init_serial_hi_ms": 227.025022,
+          "zero_init_serial_deficit_ms": 170.440974,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 69.440671,
+          "overlap_serialization_overcount_ms": [
+            70.694602,
+            70.11364,
+            72.81946
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.515964,
+            0.506083,
+            0.523235
+          ]
+        },
+        "cal-2:1e-04": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 0.819635,
+          "cpu_max_ms": 0.853699,
+          "best_observed_init_ms": 138.323028,
+          "min_init_over_cpu": 162.02786696482016,
+          "optimistic_deficit_ms": 137.6400688,
+          "min_init_cut_fraction": 0.9950625777220551,
+          "workspace_min_over_strict_budget": 210.07763669194213,
+          "strict_budget_ms": 0.655708,
+          "body_hi_ms": 1.719441,
+          "body_deficit_ms": 1.063733,
+          "body_plus_teardown_deficit_ms": 1.640279,
+          "zero_init_serial_hi_ms": 2.471818,
+          "zero_init_serial_deficit_ms": 1.81611,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 137.673273,
+          "overlap_serialization_overcount_ms": [
+            0.32327,
+            0.358588,
+            0.294354
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.326485,
+            0.318128,
+            0.345582
+          ]
+        },
+        "cal-2:1e-06": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 1.074365,
+          "cpu_max_ms": 1.142594,
+          "best_observed_init_ms": 140.360278,
+          "min_init_over_cpu": 122.84352797231563,
+          "optimistic_deficit_ms": 139.4462028,
+          "min_init_cut_fraction": 0.9934876504020603,
+          "workspace_min_over_strict_budget": 162.6391845415664,
+          "strict_budget_ms": 0.859492,
+          "body_hi_ms": 2.383422,
+          "body_deficit_ms": 1.52393,
+          "body_plus_teardown_deficit_ms": 2.024914,
+          "zero_init_serial_hi_ms": 3.054347,
+          "zero_init_serial_deficit_ms": 2.194855,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 139.306362,
+          "overlap_serialization_overcount_ms": [
+            0.650526,
+            0.583419,
+            0.715979
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.362062,
+            0.395416,
+            0.337937
+          ]
+        },
+        "cal-2:1e-08": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 1.63992,
+          "cpu_max_ms": 1.994759,
+          "best_observed_init_ms": 140.30268,
+          "min_init_over_cpu": 70.33565458283432,
+          "optimistic_deficit_ms": 138.7068728,
+          "min_init_cut_fraction": 0.9886259678004725,
+          "workspace_min_over_strict_budget": 106.49554017878921,
+          "strict_budget_ms": 1.311936,
+          "body_hi_ms": 3.769194,
+          "body_deficit_ms": 2.457258,
+          "body_plus_teardown_deficit_ms": 2.933235,
+          "zero_init_serial_hi_ms": 4.444396,
+          "zero_init_serial_deficit_ms": 3.13246,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 138.783467,
+          "overlap_serialization_overcount_ms": [
+            1.208137,
+            1.204901,
+            1.370353
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.35013,
+            0.314312,
+            0.335683
+          ]
+        },
+        "cal-3:1e-04": {
+          "route": "TSIT5_DENSE",
+          "cpu_min_ms": 2.53072,
+          "cpu_max_ms": 2.822911,
+          "best_observed_init_ms": 137.330137,
+          "min_init_over_cpu": 48.64841186987475,
+          "optimistic_deficit_ms": 135.0718082,
+          "min_init_cut_fraction": 0.9835554755180941,
+          "workspace_min_over_strict_budget": 67.5692273345135,
+          "strict_budget_ms": 2.024576,
+          "body_hi_ms": 2.19669,
+          "body_deficit_ms": 0.172114,
+          "body_plus_teardown_deficit_ms": 0.648613,
+          "zero_init_serial_hi_ms": 3.11981,
+          "zero_init_serial_deficit_ms": 1.095234,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 139.093491,
+          "overlap_serialization_overcount_ms": [
+            1.75011,
+            1.730743,
+            1.734689
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.513787,
+            0.540077,
+            0.501846
+          ]
+        },
+        "cal-3:1e-06": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 2.730697,
+          "cpu_max_ms": 2.919162,
+          "best_observed_init_ms": 141.452828,
+          "min_init_over_cpu": 48.45665571146788,
+          "optimistic_deficit_ms": 139.1174984,
+          "min_init_cut_fraction": 0.9834904000646774,
+          "workspace_min_over_strict_budget": 64.47033989856803,
+          "strict_budget_ms": 2.1845576,
+          "body_hi_ms": 2.250021,
+          "body_deficit_ms": 0.0654634,
+          "body_plus_teardown_deficit_ms": 0.5348984,
+          "zero_init_serial_hi_ms": 3.099302,
+          "zero_init_serial_deficit_ms": 0.9147444,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 138.930714,
+          "overlap_serialization_overcount_ms": [
+            1.910873,
+            1.905271,
+            2.111158
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.611241,
+            0.535359,
+            0.528517
+          ]
+        },
+        "cal-3:1e-08": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 5.049547,
+          "cpu_max_ms": 5.389137,
+          "best_observed_init_ms": 139.445845,
+          "min_init_over_cpu": 25.87535722324372,
+          "optimistic_deficit_ms": 135.1345354,
+          "min_init_cut_fraction": 0.9690825524417741,
+          "workspace_min_over_strict_budget": 34.42084359250444,
+          "strict_budget_ms": 4.0396376,
+          "body_hi_ms": 4.220795,
+          "body_deficit_ms": 0.1811574,
+          "body_plus_teardown_deficit_ms": 0.6968384,
+          "zero_init_serial_hi_ms": 5.118047,
+          "zero_init_serial_deficit_ms": 1.0784094,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 135.98424,
+          "overlap_serialization_overcount_ms": [
+            4.541089,
+            4.156604,
+            4.177104
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.556539,
+            0.516934,
+            0.539155
+          ]
+        }
+      },
+      "most_favorable_ratio_cell": "cal-1:1e-08",
+      "min_init_over_cpu": 1.8575365037533642,
+      "min_init_cut_fraction": 0.5693220572605121,
+      "min_optimistic_deficit_ms": 77.5730458,
+      "min_workspace_over_strict_budget": 2.399726456474093,
+      "min_init_minus_prefix_ms": 69.440671,
+      "body_only_passes": 0,
+      "zero_init_serial_passes": 0,
+      "natural_handoffs": 0
+    },
+    "shared_host": {
+      "source": "COST_DIAGNOSTIC_CONTENDED.json",
+      "sha256": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae",
+      "cells": {
+        "cal-0:1e-04": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 5.248648,
+          "cpu_max_ms": 5.819072,
+          "best_observed_init_ms": 130.768227,
+          "min_init_over_cpu": 22.472350745960867,
+          "optimistic_deficit_ms": 126.1129694,
+          "min_init_cut_fraction": 0.9644006980380639,
+          "workspace_min_over_strict_budget": 30.89751470283395,
+          "strict_budget_ms": 4.1989184,
+          "body_hi_ms": 18.628654,
+          "body_deficit_ms": 14.4297356,
+          "body_plus_teardown_deficit_ms": 15.4830406,
+          "zero_init_serial_hi_ms": 19.569166,
+          "zero_init_serial_deficit_ms": 15.3702476,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 125.062779,
+          "overlap_serialization_overcount_ms": [
+            5.18612,
+            5.53114,
+            5.846304
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.519328,
+            0.400735,
+            0.353024
+          ]
+        },
+        "cal-0:1e-06": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 7.389791,
+          "cpu_max_ms": 8.039515,
+          "best_observed_init_ms": 120.632343,
+          "min_init_over_cpu": 15.004927909208453,
+          "optimistic_deficit_ms": 114.200731,
+          "min_init_cut_fraction": 0.9466841823672446,
+          "workspace_min_over_strict_budget": 20.33138183475013,
+          "strict_budget_ms": 5.9118328,
+          "body_hi_ms": 23.836945,
+          "body_deficit_ms": 17.9251122,
+          "body_plus_teardown_deficit_ms": 18.7255792,
+          "zero_init_serial_hi_ms": 24.761827,
+          "zero_init_serial_deficit_ms": 18.8499942,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 121.393457,
+          "overlap_serialization_overcount_ms": [
+            7.970455,
+            7.748337,
+            7.273332
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.295717,
+            0.263526,
+            0.480024
+          ]
+        },
+        "cal-0:1e-08": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 19.49723,
+          "cpu_max_ms": 20.285705,
+          "best_observed_init_ms": 125.374968,
+          "min_init_over_cpu": 6.1804589980974285,
+          "optimistic_deficit_ms": 109.146404,
+          "min_init_cut_fraction": 0.8705597755366925,
+          "workspace_min_over_strict_budget": 7.991646505683115,
+          "strict_budget_ms": 15.597784,
+          "body_hi_ms": 64.620956,
+          "body_deficit_ms": 49.023172,
+          "body_plus_teardown_deficit_ms": 49.937555,
+          "zero_init_serial_hi_ms": 65.593377,
+          "zero_init_serial_deficit_ms": 49.995593,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 105.553498,
+          "overlap_serialization_overcount_ms": [
+            19.966074,
+            19.520894,
+            19.601127
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.28691,
+            0.300576,
+            0.307348
+          ]
+        },
+        "cal-1:1e-04": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 24.562793,
+          "cpu_max_ms": 25.252903,
+          "best_observed_init_ms": 122.734634,
+          "min_init_over_cpu": 4.860218803358964,
+          "optimistic_deficit_ms": 102.5323116,
+          "min_init_cut_fraction": 0.8353983570766178,
+          "workspace_min_over_strict_budget": 6.212315665812109,
+          "strict_budget_ms": 19.6502344,
+          "body_hi_ms": 71.057462,
+          "body_deficit_ms": 51.4072276,
+          "body_plus_teardown_deficit_ms": 52.2941586,
+          "zero_init_serial_hi_ms": 72.53727,
+          "zero_init_serial_deficit_ms": 52.8870356,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 116.891928,
+          "overlap_serialization_overcount_ms": [
+            25.204581,
+            23.166251,
+            25.879023
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.677286,
+            0.96042,
+            0.814474
+          ]
+        },
+        "cal-1:1e-06": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 32.510294,
+          "cpu_max_ms": 35.694203,
+          "best_observed_init_ms": 142.042658,
+          "min_init_over_cpu": 3.9794321223533133,
+          "optimistic_deficit_ms": 113.4872956,
+          "min_init_cut_fraction": 0.7989662908166644,
+          "workspace_min_over_strict_budget": 5.438432823769603,
+          "strict_budget_ms": 26.0082352,
+          "body_hi_ms": 119.926274,
+          "body_deficit_ms": 93.9180388,
+          "body_plus_teardown_deficit_ms": 94.7470408,
+          "zero_init_serial_hi_ms": 121.116095,
+          "zero_init_serial_deficit_ms": 95.1078598,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 138.676377,
+          "overlap_serialization_overcount_ms": [
+            36.166924,
+            31.873445,
+            42.351214
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            1.038747,
+            0.885037,
+            1.287907
+          ]
+        },
+        "cal-1:1e-08": {
+          "route": "RODAS5P_BANDED",
+          "cpu_min_ms": 84.931429,
+          "cpu_max_ms": 97.71963,
+          "best_observed_init_ms": 144.629262,
+          "min_init_over_cpu": 1.4800430783456713,
+          "optimistic_deficit_ms": 66.453558,
+          "min_init_cut_fraction": 0.4594751925097979,
+          "workspace_min_over_strict_budget": 2.1190634417560545,
+          "strict_budget_ms": 67.9451432,
+          "body_hi_ms": 339.40332,
+          "body_deficit_ms": 271.4581768,
+          "body_plus_teardown_deficit_ms": 272.4719368,
+          "zero_init_serial_hi_ms": 341.389942,
+          "zero_init_serial_deficit_ms": 273.4447988,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 47.562912,
+          "overlap_serialization_overcount_ms": [
+            82.143046,
+            84.777849,
+            112.293216
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            2.008064,
+            0.7426,
+            0.919923
+          ]
+        },
+        "cal-2:1e-04": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 1.22058,
+          "cpu_max_ms": 1.335576,
+          "best_observed_init_ms": 150.785961,
+          "min_init_over_cpu": 112.89957366709196,
+          "optimistic_deficit_ms": 149.7175002,
+          "min_init_cut_fraction": 0.9929140565015864,
+          "workspace_min_over_strict_budget": 153.77774193416244,
+          "strict_budget_ms": 0.976464,
+          "body_hi_ms": 1.944643,
+          "body_deficit_ms": 0.968179,
+          "body_plus_teardown_deficit_ms": 1.718733,
+          "zero_init_serial_hi_ms": 2.938505,
+          "zero_init_serial_deficit_ms": 1.962041,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 149.942141,
+          "overlap_serialization_overcount_ms": [
+            0.382631,
+            0.733132,
+            0.317366
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.461189,
+            0.617212,
+            0.584212
+          ]
+        },
+        "cal-2:1e-06": {
+          "route": "TSIT5_DENSE",
+          "cpu_min_ms": 1.994759,
+          "cpu_max_ms": 2.029533,
+          "best_observed_init_ms": 127.107965,
+          "min_init_over_cpu": 62.62916887776646,
+          "optimistic_deficit_ms": 125.4843386,
+          "min_init_cut_fraction": 0.9872263992268305,
+          "workspace_min_over_strict_budget": 79.30527259182688,
+          "strict_budget_ms": 1.5958072,
+          "body_hi_ms": 4.191255,
+          "body_deficit_ms": 2.5954478,
+          "body_plus_teardown_deficit_ms": 3.2057478,
+          "zero_init_serial_hi_ms": 5.045725,
+          "zero_init_serial_deficit_ms": 3.4499178,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 125.438761,
+          "overlap_serialization_overcount_ms": [
+            1.430745,
+            1.169682,
+            1.104971
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.619297,
+            0.499522,
+            0.530129
+          ]
+        },
+        "cal-2:1e-08": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 2.27214,
+          "cpu_max_ms": 2.856451,
+          "best_observed_init_ms": 127.295308,
+          "min_init_over_cpu": 44.56414900868245,
+          "optimistic_deficit_ms": 125.0101472,
+          "min_init_cut_fraction": 0.982048350124578,
+          "workspace_min_over_strict_budget": 69.6964337584832,
+          "strict_budget_ms": 1.817712,
+          "body_hi_ms": 4.529382,
+          "body_deficit_ms": 2.71167,
+          "body_plus_teardown_deficit_ms": 3.421417,
+          "zero_init_serial_hi_ms": 5.400815,
+          "zero_init_serial_deficit_ms": 3.583103,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 124.916536,
+          "overlap_serialization_overcount_ms": [
+            1.936778,
+            1.768761,
+            2.364875
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.441994,
+            0.467291,
+            0.446482
+          ]
+        },
+        "cal-3:1e-04": {
+          "route": "TSIT5_DENSE",
+          "cpu_min_ms": 2.91394,
+          "cpu_max_ms": 3.560968,
+          "best_observed_init_ms": 132.414663,
+          "min_init_over_cpu": 37.18501907346542,
+          "optimistic_deficit_ms": 129.5658886,
+          "min_init_cut_fraction": 0.9784859596704936,
+          "workspace_min_over_strict_budget": 56.58954842927445,
+          "strict_budget_ms": 2.331152,
+          "body_hi_ms": 2.4151,
+          "body_deficit_ms": 0.083948,
+          "body_plus_teardown_deficit_ms": 0.867254,
+          "zero_init_serial_hi_ms": 3.931297,
+          "zero_init_serial_deficit_ms": 1.600145,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 135.61907,
+          "overlap_serialization_overcount_ms": [
+            3.292012,
+            2.998078,
+            1.000617
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            1.052333,
+            0.830575,
+            2.151151
+          ]
+        },
+        "cal-3:1e-06": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 3.272775,
+          "cpu_max_ms": 4.996924,
+          "best_observed_init_ms": 141.352883,
+          "min_init_over_cpu": 28.28797936490529,
+          "optimistic_deficit_ms": 137.3553438,
+          "min_init_cut_fraction": 0.9717194363839046,
+          "workspace_min_over_strict_budget": 53.6853201793585,
+          "strict_budget_ms": 2.61822,
+          "body_hi_ms": 2.681703,
+          "body_deficit_ms": 0.063483,
+          "body_plus_teardown_deficit_ms": 0.988977,
+          "zero_init_serial_hi_ms": 4.088252,
+          "zero_init_serial_deficit_ms": 1.470032,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 136.583558,
+          "overlap_serialization_overcount_ms": [
+            3.294315,
+            3.857608,
+            2.588015
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            0.983193,
+            0.911717,
+            1.86282
+          ]
+        },
+        "cal-3:1e-08": {
+          "route": "DOPRI5_DENSE",
+          "cpu_min_ms": 8.90178,
+          "cpu_max_ms": 10.048219,
+          "best_observed_init_ms": 158.527907,
+          "min_init_over_cpu": 15.776716948545808,
+          "optimistic_deficit_ms": 150.4893318,
+          "min_init_cut_fraction": 0.9492923652868261,
+          "workspace_min_over_strict_budget": 22.080253471777553,
+          "strict_budget_ms": 7.121424,
+          "body_hi_ms": 5.286399,
+          "body_deficit_ms": -1.835025,
+          "body_plus_teardown_deficit_ms": -0.598416,
+          "zero_init_serial_hi_ms": 7.175587,
+          "zero_init_serial_deficit_ms": 0.054163,
+          "zero_init_serial_pass": false,
+          "natural_handoffs": 0,
+          "min_init_minus_prefix_ms": 153.359643,
+          "overlap_serialization_overcount_ms": [
+            7.34688,
+            6.451304,
+            5.184416
+          ],
+          "overlap_wall_minus_ideal_ms": [
+            1.043416,
+            2.112449,
+            2.664029
+          ]
+        }
+      },
+      "most_favorable_ratio_cell": "cal-1:1e-08",
+      "min_init_over_cpu": 1.4800430783456713,
+      "min_init_cut_fraction": 0.4594751925097979,
+      "min_optimistic_deficit_ms": 66.453558,
+      "min_workspace_over_strict_budget": 2.1190634417560545,
+      "min_init_minus_prefix_ms": 47.562912,
+      "body_only_passes": 1,
+      "zero_init_serial_passes": 0,
+      "natural_handoffs": 0
+    }
+  }
+}

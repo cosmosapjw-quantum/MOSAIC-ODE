@@ -129,8 +129,7 @@ def _verify_row(r, tau, overlap):
         _require(_integer(r, k) == 0, k)
     for k in ("cpu_fallback_steps", "fallback_reason", "discarded_gpu_steps",
               "test_init_delay_us", "test_cpu_step_delay_us", "test_inject_gpu_suffix_fail"):
-        if k in r:
-            _require(_integer(r, k) == 0, k)
+        _require(_integer(r, k) == 0, k)
     p, g = _integer(r, "prefix_steps"), _integer(r, "suffix_steps", 1)
     _require((p > 0) == overlap and p+g == _integer(r, "accepted", 1)
              == _integer(r, "audited", 1), "committed steps")

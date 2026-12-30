@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import resource
 import shutil
 import subprocess
 import tempfile
@@ -140,9 +141,14 @@ def run_arm(args, cell, label, ledger=None, measured=None):
         env = dict(os.environ,CUDA_CACHE_PATH=cache)
         for k in ("OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","OMP_NUM_THREADS"):
             env[k] = "1"
+        # This harness waits for one child at a time. Count its system + user
+        # CPU separately, never as a substitute for cold elapsed wall time.
+        u0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         start = time.perf_counter_ns()
         p = subprocess.run(cmd,env=env,capture_output=True,timeout=120)
         dt = time.perf_counter_ns() - start
+        u1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        child_ns = round(1e9*((u1.ru_utime-u0.ru_utime)+(u1.ru_stime-u0.ru_stime)))
     require(p.returncode == 0, f"native exit {p.returncode}")
     m = json.loads(p.stderr)
     n = cell["dim"]
@@ -166,13 +172,13 @@ def run_arm(args, cell, label, ledger=None, measured=None):
             "orbit_dof","handoff_h_proposed","handoff_t","handoff_output_idx","cpu_prefix_steps","gpu_suffix_steps",
             "h2d_count","d2h_count","seconds","route","cold_mode","gpu","launch_count","handoff_occurred",
             "fallback_triggered","gpu_error_fallbacks","traj_sha256","kernel_family")
-    return dict(**{k:m[k] for k in keep}, accepted=count, process_ns=dt), y
+    return dict(**{k:m[k] for k in keep}, accepted=count, process_ns=dt, child_cpu_ns=child_ns), y
 
 
 def audit(args, c, label, plain, y, t, path):
     audit_start = time.perf_counter_ns()
     other, ya = run_arm(args,c,label,path,plain)
-    require(all(other[k]==v for k,v in plain.items() if k not in ("seconds","process_ns","errors"))
+    require(all(other[k]==v for k,v in plain.items() if k not in ("seconds","process_ns","child_cpu_ns","errors"))
             and ya.tobytes()==y.tobytes(), "plain/audit path or trajectory mismatch")
     full_rk = args.mode in ("cpu-orbit", "orbit-control")
     if full_rk:
@@ -268,6 +274,8 @@ def run(args):
         summary = summarize(rows,plan)
         summary["process"] = summarize([dict(r, a=r["A"]["process_ns"],
                                               b=r["B"]["process_ns"]) for r in rows], plan)
+        summary["child_cpu"] = summarize([dict(r, a=r["A"]["child_cpu_ns"],
+                                                b=r["B"]["child_cpu_ns"]) for r in rows],plan)
         summary["process_and_replay"] = summarize(
             [dict(r, a=r["A"]["process_ns"]+r["A"]["audit_ns"],
                   b=r["B"]["process_ns"]+r["B"]["audit_ns"]) for r in rows], plan)

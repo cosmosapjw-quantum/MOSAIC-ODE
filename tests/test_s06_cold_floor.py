@@ -31,6 +31,8 @@ def sample(mode="serial-gpu"):
                          teardown_ns=5*tick, prefix_ns=9*tick if ov else 0,
                          gpu=True, launch_count=1, h2d_count=1, d2h_count=1,
                          fallback_triggered=0, gpu_error_fallbacks=0, fallbacks=0,
+                         cpu_fallback_steps=0, fallback_reason=0, discarded_gpu_steps=0,
+                         test_init_delay_us=0, test_cpu_step_delay_us=0, test_inject_gpu_suffix_fail=0,
                          handoff_occurred=ov, prefix_steps=1 if ov else 0, suffix_steps=6,
                          accepted=7 if ov else 6, audited=7 if ov else 6,
                          false_acceptances=0, unauthorized_derivatives=0,
@@ -170,4 +172,12 @@ def test_cross_grid_identity_alias(field):
 def test_contradictory_fallback():
     req, rows = sample()
     rows[-1]["cpu_fallback_steps"] = 9
+    assert floor.screen(req, rows)["decision"] == "abstain"
+
+
+@pytest.mark.parametrize("field", ["discarded_gpu_steps","cpu_fallback_steps","fallback_reason",
+                                   "test_init_delay_us","test_cpu_step_delay_us","test_inject_gpu_suffix_fail"])
+def test_missing_negative_controls_abstain(field):
+    req, rows = sample()
+    del rows[-1][field]
     assert floor.screen(req, rows)["decision"] == "abstain"
