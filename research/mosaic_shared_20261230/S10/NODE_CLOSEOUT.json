@@ -1,0 +1,47 @@
+{
+  "id": "S10",
+  "outcome": "refuted_within_scope",
+  "source_commit": "293f2c3767647edaab48dfe3e814b06d302e2f81",
+  "source_tree": "2331e7af38ba766a767a85a8b329068050db1d4a",
+  "output_sha256": "54191cc72a7964c80214ced8d52fee9fdba69486ccb894bad41b03596cd2c7fb",
+  "commands": [
+    "python -B scratch/run_s10_packaging.py (HDD git archive stage, wheel+sdist, out-of-source solve, empty-LD_LIBRARY_PATH $ORIGIN/ relocation 3/3, missing/corrupt fail-closed, S01 cp312 wheel rollback)",
+    "ctest --test-dir build-verify --output-on-failure (10/10 in 0.24s)",
+    "ctest --test-dir build-cuda-verify --output-on-failure (24/24 in 40.73s)",
+    "python -B -m pytest -p no:cacheprovider -q tests/test_shared_release.py tests/test_shared_cost_runner.py tests/test_shared_external.py tests/test_shared_numerics.py tests/test_shared_oracle.py tests/test_v10q_step_oracle.py tests/test_v10q_api_contract.py tests/test_v10q_battery.py -m 'not cuda' (101 passed, 1 deselected in 28.42s)",
+    "MOSAIC_REQUIRE_CUDA=1 python -B -m pytest -p no:cacheprovider -q tests/test_v10p_factorial.py tests/test_v10q_step_oracle.py -m cuda (2 passed, 10 deselected in 47.70s)",
+    "python -B tools/validate_mosaic_shared.py --self-test && python -B tools/validate_mosaic_v10q.py && python -B harness/tools/validate_harness.py && python -B -m benchmarks.calibrate_v10q_cost --verify && python -B -m benchmarks.replay_shared_cost"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "tools/validate_mosaic_shared.py": "4b41b78def0ca873b7d7c6ab56cc5b94814104b2c1a1d4659e67a6ff4996940c",
+    "tests/test_shared_release.py": "31834d8584cc13a6ec1ed31d9d7efd1abfe44b5be9976578d048f4a7be455b5d",
+    "research/mosaic_shared_20261230/S10/THEORY_R1_R10_KO.md": "ee942a30b1285e8174f2929aeef1e621c7f1b36b4e49a22659e34378313d08da",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s10/packaging_verification.json": "bc57502c395551a92044ab3bdbfa5fdaac67c98454cdb089b4ec1f9a3c7f4ec4",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s10/dist/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl": "3e8367ec70d43d97244b3cc438f0368b778f5ec9686a19861fa856e50efe46d1",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s10/dist/mosaic_ode-0.2.0a0.tar.gz": "bd011a3d2f146723d044487788ee6b3a8c6e920a0cb4c385425dca25371effac",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s01/wheels/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc"
+  },
+  "environment": {
+    "host": "shared",
+    "decision": "HOLD",
+    "dag_status": "CLOSED",
+    "sum_fresh_audited_steps_zero_fa": 43484,
+    "historical_missing_q_rows": 29900,
+    "cold_confirmation_processes_launched": 0,
+    "locked_shared_checksums": "28/28 OK",
+    "locked_q_checksums": "105/105 OK",
+    "prior_execution_states_unchanged": true,
+    "local_agents_md_preserved": true
+  },
+  "independent_review": {
+    "reviewer_subagent": "d7095b35-1691-4c9d-a949-374b6053174a",
+    "initial_severity": "CRITICAL: 0 | HIGH: 0 | MEDIUM: 1 | LOW: 5",
+    "verdict": "PASS_WITH_NOTES",
+    "resolution": "Applied MEDIUM-1 (CPU-only wheel, S05/build-pkg-gpu companion provenance, and 15eed634 staging note), LOW-1 (fresh run-set content-SHA overlap wording), LOW-2 (finest-step qualifier on TSIT5 5th-order), and LOW-5 (explicit labeling of two non-qualifying exploratory logs) in RELEASE_DECISION.json and THEORY_R1_R10_KO.md. Deferred LOW-3 non-HOLD validator tightening since decision is HOLD."
+  },
+  "failures": [
+    "Initial S10 packaging run (task-4789) hit transient ctxc DEFER (reason: ram_mib, free 318 MiB) on libmosaic_gpu.so arena_probe; reran cleanly reusing HDD dist/ with --ram-mib 1024 --vram-mib 512 --wait-s 180 (task-4803 packaging_verification.json OK).",
+    "Overall DAG release decision is HOLD (outcome: refuted_within_scope) because S06 yielded 0/12 admissible cold cells under the frozen 0.8 margin, blocking S07 and S09 (0/360 cold confirmation processes launched)."
+  ]
+}

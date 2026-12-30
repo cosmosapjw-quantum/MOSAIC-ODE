@@ -1,0 +1,142 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "node_id": "S10",
+  "decision": "HOLD",
+  "scoped_rc_status": "not_issued (cold single-IVP speedup unachieved; CPU core & GPU device-only scopes documented below)",
+  "prior_q_verdict_unchanged": "HOLD",
+  "false_acceptances": 0,
+  "historical_missing_raw_ledger_rows": 29900,
+  "historical_missing_false_acceptances": null,
+  "cold_confirmation_verified": false,
+  "cold_confirmation_processes_launched": 0,
+  "fresh_audited_steps_totals": {
+    "S02_clock_controls": 6144,
+    "S03_cpu_oracle_controls": 2631,
+    "S04_cpu_numerics": 20704,
+    "S05_gpu_device_and_handoff": 5263,
+    "S06_cal_and_holdout": 8742,
+    "sum_fresh_steps_zero_fa": 43484,
+    "note": "Five separate fresh run sets (zero reused ledger files; deterministic problems repeat identical trajectory/ledger SHA-256s across runs); all 43,484 audited steps recorded 0 false acceptances. Earlier 29,900 missing Q raw ledger rows remain null (unverified)."
+  },
+  "upstream_nodes": {
+    "S01": {
+      "execution_state": "completed",
+      "outcome": "achieved",
+      "output_sha256": "0a5ea2380d36d592a37f7cf880f72b4dbdf8e1533d4026564a72032626a8d971",
+      "reason": null
+    },
+    "S02": {
+      "execution_state": "completed",
+      "outcome": "achieved",
+      "output_sha256": "db2dd00b7864cdbd857baa0fc82db518a231adbdf66825b91a44b1e0eeaa6259",
+      "reason": null
+    },
+    "S03": {
+      "execution_state": "completed",
+      "outcome": "achieved",
+      "output_sha256": "1c083f540186617abcb3fe84e975ceead0eb60dc469788f7a06aeb35723f22f9",
+      "reason": null
+    },
+    "S04": {
+      "execution_state": "completed",
+      "outcome": "achieved",
+      "output_sha256": "b4a2965e4377a97b116b41974f4fa3d19c43355e775007becb7d716fa3abe199",
+      "reason": null
+    },
+    "S05": {
+      "execution_state": "completed",
+      "outcome": "achieved",
+      "output_sha256": "66c50c0ef8f83ca0a3e28aba0e7bf45c8dd8c314f32dec4fe97bfed2c098d037",
+      "reason": null
+    },
+    "S06": {
+      "execution_state": "completed",
+      "outcome": "refuted_within_scope",
+      "output_sha256": "81d6f8de371fb586db1ee87cee35cb63ed520c88132aaed7ab16220600ed97ff",
+      "reason": null
+    },
+    "S07": {
+      "execution_state": "blocked",
+      "outcome": null,
+      "output_sha256": null,
+      "reason": "Blocked by S06 refuted_within_scope: 0/12 calibration cells satisfied the frozen 0.8 cold cost margin in cal+holdout blocks (min init_to_budget=3.80x cal / 3.92x holdout; 0/72 natural delay=0 overlap handoffs)."
+    },
+    "S08": {
+      "execution_state": "completed",
+      "outcome": "achieved",
+      "output_sha256": "ec22ac53c8f2f25c3785dac3a89f52e30d68de24ca732d3e8713db36fd0a4512",
+      "reason": null
+    },
+    "S09": {
+      "execution_state": "blocked",
+      "outcome": null,
+      "output_sha256": null,
+      "reason": "Blocked by S06 refuted_within_scope (0/12 admissible cold paths) and blocked S07; 0/360 cold confirmation processes launched per DAG.json stop rule."
+    }
+  },
+  "first_failing_node_or_input": "S06: cal-0..3 x {1e-4, 1e-6, 1e-8} (best cell cal-1:1e-08: init_hi=343.27 ms vs budget=90.25 ms cal, 351.46 ms vs 89.61 ms holdout)",
+  "responsible_path": "cuda/device_trajectory_kernels.cu (cold CUDA primary-context initialization dominates workspace_create), benchmarks/cohort_cowork_v10p.cpp",
+  "resume_conditions": [
+    "Eliminate or amortize cold per-process CUDA primary-context init (~250-350 ms on shared host) below 0.8 * C_lo via persistent GPU worker/daemon or driver-level architecture approved under a new pre-registered plan.",
+    "Or re-register a new benchmark scope targeting large single-IVP grids (dim >= 4096-16384) where warm PCR/ERK gains (4.0x-24.2x) exceed cold init overhead.",
+    "Re-run S06 -> S07 (16-combo interactions & fault injections) -> S09 (180 cold + 180 warm pairs) -> S10 with fresh evidence before reconsidering PRODUCTION_RELEASE."
+  ],
+  "rejected_claims": [
+    "Cold single-IVP GPU speedup within frozen 0.8 margin on the 12-cell calibration/confirmation grid.",
+    "Natural delay=0 overlap-cowork speedup on calibration grids (0/4 S05 + 0/72 S06 natural handoffs).",
+    "Broad superiority over external ODE solvers (36/72 cells unavailable: hairer_radau5, diffsol, vigilode; 31 unmatched; 2 timed out).",
+    "Zero false acceptances across 29,900 missing historical Q raw ledger rows."
+  ],
+  "supported_scope_table": {
+    "cpu_core_api_and_accuracy": "verified (S01 cp311/312/313 wheels, S03 26/26 neg controls, S04 21/21 API & 12/12 PDE cells, 0 FA)",
+    "cpu_external_comparison_subset": "3/72 matched (scipy_radau brusselator 512/2048: 7.81x/6.20x; sundials_cvode gray_scott 2048: 3.81x) with derivative/linsol asymmetry caveats; CPU-only, not GPU",
+    "gpu_device_only_integrity": "verified (S05: 18/18 compute-sanitizer 0 errors/0 hazards, 5,263 audited steps 0 FA, relocatable 3 companions verified with empty LD_LIBRARY_PATH in S10)",
+    "out_of_grid_warm_gpu_exploration_non_qualifying": "COST.json out_of_grid_exploration (--high-dim-pcr, truncated at 8000 chars): Brusselator-1D RODAS5P-PCR n=4096 2.35x, n=8192 4.00x, n=16384 7.31x; Allen-Cahn-2D s=64 n=4096 6.00x. Separate HDD s06/device_trajectory_kernels.log (single-slab arena): Brusselator n=4096/8192/16384 1.71x/3.21x/6.99x; Allen-Cahn s=64 6.55x, s=256 n=65536 24.21x.",
+    "cold_single_ivp_gpu_speedup": "REFUTED_WITHIN_SCOPE (0/12 admissible cells)",
+    "mass_matrix_systems": "experimental",
+    "dae_systems": "research_only"
+  },
+  "package_verification": {
+    "receipt_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s10/packaging_verification.json",
+    "receipt_sha256": "bc57502c395551a92044ab3bdbfa5fdaac67c98454cdb089b4ec1f9a3c7f4ec4",
+    "wheel_ok": true,
+    "sdist_ok": true,
+    "origin_relocation_ok": true,
+    "missing_fallback_ok": true,
+    "rollback_ok": true,
+    "wheel_sha256": "3e8367ec70d43d97244b3cc438f0368b778f5ec9686a19861fa856e50efe46d1",
+    "sdist_sha256": "bd011a3d2f146723d044487788ee6b3a8c6e920a0cb4c385425dca25371effac",
+    "s01_rollback_wheel_sha256": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+    "origin_relocation_closes_s05_medium_1": true,
+    "companion_provenance_note": "The verified S10 wheel (3e8367ec...) is CPU-only (0 bundled GPU .so companions, matching S01 layout). The 3 empty-LD_LIBRARY_PATH $ORIGIN/ companions come from S05/build-pkg-gpu (pre-S06 cuda/device_trajectory_kernels.cu; nvrtc_fast and mosaic_gpu had zero source changes in S06, while libmosaic_cuda_fast.so S06 single-slab arena binary is 2b90d938... on HDD s06/build-cuda). packaging_verification.json was staged from 15eed634... (zero package-source changes through 293f2c37...).",
+    "python_311_313_torch_note": "Offline Python 3.11 and 3.13 verified CPU native C-extension ABI in S01 (torch not installed offline)."
+  },
+  "regression_verification": {
+    "validate_mosaic_shared_self_test": "PASS (locked=28, negative_tests=7)",
+    "validate_mosaic_v10q": "PASS (10 nodes, 105/105 Q checksums OK)",
+    "validate_harness": "PASS (41 required files)",
+    "calibrate_v10q_cost_verify": "PASS (dedicated_host)",
+    "replay_shared_cost": "PASS",
+    "ctest_build_verify": "10/10 passed in 0.24s (pre-S06 NVMe tree; S06 changes verified on HDD build-cuda)",
+    "ctest_build_cuda_verify": "24/24 passed in 40.73s (pre-S06 NVMe tree; S06 single-slab arena & causal-gate verified on HDD build-cuda)",
+    "pytest_s01_s10_cpu": "101 passed, 1 deselected in 28.42s",
+    "pytest_cuda": "2 passed, 10 deselected in 47.70s (MOSAIC_REQUIRE_CUDA=1)",
+    "nvme_build_skip_reason": "External workstation activity reduced NVMe / free space to ~200.05 GB; zero NVMe rebuilds performed to preserve 200 GB hard reserve.",
+    "local_agents_md_preserved": true
+  },
+  "residual_risks": [
+    "Cold CUDA primary-context initialization (251.6-483.4 ms) dominates small/medium single-IVP wall time on shared workstation.",
+    "S07 (16-combo module interactions / 4 fault injections) and S09 (360 cold confirmation runs) remain blocked and unexecuted.",
+    "36/72 external comparison cells unavailable (hairer_radau5, diffsol, vigilode); 2 scipy_dop853 Brusselator 2048 cells timed out at 120s.",
+    "29,900 historical Q raw ledger rows remain missing (unverified, null).",
+    "causal-gate GPU-escalate/fallback branches were patched post-C9 in S06 and compiled cleanly, but only abstain branches executed live.",
+    "NVMe build-verify and build-cuda-verify reflect pre-S06 binaries (S06 modified CUDA/cohort targets verified on HDD s06/build-cuda)."
+  ],
+  "exclusions": {
+    "main_merge": false,
+    "git_tag": false,
+    "package_publish": false,
+    "paid_cloud_compute": false,
+    "new_nodes_created": false
+  }
+}

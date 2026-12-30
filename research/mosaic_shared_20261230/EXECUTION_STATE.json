@@ -1,10 +1,8 @@
 {
   "plan_id": "MOSAIC-SHARED-20261230",
-  "dag_status": "OPEN",
+  "dag_status": "CLOSED",
   "decision": "HOLD",
-  "ready_nodes": [
-    "S10"
-  ],
+  "ready_nodes": [],
   "nodes": {
     "S01": {
       "execution_state": "completed",
@@ -45,8 +43,8 @@
       "reason": "Blocked by S06 refuted_within_scope (0/12 admissible cold paths) and blocked S07; 0/360 cold confirmation processes launched per DAG.json stop rule."
     },
     "S10": {
-      "execution_state": "pending",
-      "outcome": null
+      "execution_state": "completed",
+      "outcome": "refuted_within_scope"
     }
   }
 }
