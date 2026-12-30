@@ -1903,8 +1903,12 @@ int main(int argc, char **argv) {
                             cs.traj_ws, &gcfg, y_ho.data(), t_sub.data(), traj_sub.data(), &st, &gwc);
                     }
                 }
+                const bool gpu_ok = (grc == MOSAIC_OK) && (st.status == MOSAIC_OK) &&
+                                    (st.next_output_idx == t_sub.size()) &&
+                                    (test_inject_gpu_suffix_fail == 0) &&
+                                    all_finite(traj_sub.data(), traj_sub.size());
                 tel.gpu_suffix_ns = elapsed_ns(gs0);
-                tel.gpu_suffix_steps = st.accepted_steps;
+                tel.gpu_suffix_steps = gpu_ok ? st.accepted_steps : 0u;
                 tel.h2d_count = st.h2d_count;
                 tel.d2h_count = st.d2h_count;
                 tel.launch_count = st.launch_count;
@@ -1913,12 +1917,14 @@ int main(int argc, char **argv) {
                 tel.fallback_triggered = st.fallback_triggered;
                 tel.fallback_reason = st.fallback_reason;
                 tel.max_backward_error = std::max(tel.max_backward_error, st.max_backward_error);
-                mosaic_work_counters_accumulate(&tel.counters, &gwc);
-
-                const bool gpu_ok = (grc == MOSAIC_OK) && (st.status == MOSAIC_OK) &&
-                                    (st.next_output_idx == t_sub.size()) &&
-                                    (test_inject_gpu_suffix_fail == 0) &&
-                                    all_finite(traj_sub.data(), traj_sub.size());
+                if (gpu_ok) {
+                    mosaic_work_counters_accumulate(&tel.counters, &gwc);
+                } else {
+                    // Do not double-count discarded GPU/internal-fallback steps into committed accepted_steps.
+                    mosaic_work_counters wasted = gwc;
+                    wasted.accepted_steps = 0u;
+                    mosaic_work_counters_accumulate(&tel.counters, &wasted);
+                }
                 if (gpu_ok) {
                     tel.gpu = true;
                     const std::size_t need = kOutputs - out_j;

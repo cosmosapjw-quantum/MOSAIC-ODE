@@ -172,6 +172,7 @@ public:
 private:
     [[nodiscard]] static mosaic_status dense_eval_trampoline(
         void *ctx, double theta, double *y_out) noexcept;
+    static void audit_relay(void *ctx, const StepAuditRecord &rec) noexcept;
     [[nodiscard]] mosaic_status switch_to_method(
         AutoActiveMethod target, double initial_h) noexcept;
     void accumulate_active_counters() noexcept;

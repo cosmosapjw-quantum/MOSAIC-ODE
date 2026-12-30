@@ -337,3 +337,42 @@ def test_c9_s03_fixes_stages_sha256_sliver_tol_t_eps_jac_shape_dup_keys(tmp_path
     dup_file.write_text('{"step_id":0,"wrms_reported":999.0,"wrms_reported":0.0}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate JSON key"):
         load_step_ledger(dup_file)
+    # CE12: small component stage forgery (+5e-13 on K[3,1] ~ -1e-14) caught while permitting eps cancellation
+    from benchmarks.step_oracle import _DOPRI5_A
+    def _ce12_rhs(t, y):
+        del t
+        return np.array([-y[0], -1e-14 * y[1]], dtype=np.float64)
+    y0_12 = np.array([1.0, 1.0])
+    h_12 = 0.05
+    K12 = np.zeros((7, 2))
+    for s in range(7):
+        ys = y0_12 + h_12 * (_DOPRI5_A[s, :s] @ K12[:s]) if s > 0 else y0_12
+        K12[s] = _ce12_rhs(s * h_12, ys)
+    y1_12 = y0_12 + h_12 * (_DOPRI5_A[6, :6] @ K12[:6])
+    K12_bad = K12.copy()
+    K12_bad[3, 1] += 5e-13
+    r_ce12 = dict(step_id=0, method="DOPRI5", dim=2, t0=0.0, t1=h_12, h=h_12,
+                  rtol=1e-4, atol=1e-6, y0=y0_12.tolist(), y1=y1_12.tolist(),
+                  wrms_reported=0.0, stages=K12_bad.ravel().tolist())
+    rep_12 = replay_step_ledger([r_ce12], rhs=_ce12_rhs, expected_accept_count=1)
+    assert not rep_12["passed"]
+    assert any(v["reason"] == "rk_dense_stage_corrupted" for v in rep_12["violations"])
+    # S04 C9 M1: multi-scale uncoupled trace component stage forgery caught via WRMS-scaled cap
+    def _ms_rhs(t, y):
+        del t
+        return np.array([-1e6 * y[0], -1e-14 * y[1]], dtype=np.float64)
+    y0_ms = np.array([1.0, 1e-10])
+    h_ms = 1e-7
+    Kms = np.zeros((7, 2))
+    for s in range(7):
+        ys = y0_ms + h_ms * (_DOPRI5_A[s, :s] @ Kms[:s]) if s > 0 else y0_ms
+        Kms[s] = _ms_rhs(s * h_ms, ys)
+    y1_ms = y0_ms + h_ms * (_DOPRI5_A[6, :6] @ Kms[:6])
+    Kms_bad = Kms.copy()
+    Kms_bad[1, 1] += 1e-8
+    r_ms = dict(step_id=0, method="DOPRI5", dim=2, t0=0.0, t1=h_ms, h=h_ms,
+                rtol=1e-6, atol=1e-16, y0=y0_ms.tolist(), y1=y1_ms.tolist(),
+                wrms_reported=0.0, stages=Kms_bad.ravel().tolist())
+    rep_ms = replay_step_ledger([r_ms], rhs=_ms_rhs, expected_accept_count=1, require_wrms_match=True)
+    assert not rep_ms["passed"]
+    assert any(v["reason"] == "rk_dense_stage_corrupted" for v in rep_ms["violations"])

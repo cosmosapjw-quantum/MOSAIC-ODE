@@ -523,10 +523,15 @@ mosaic_status PolyAutoSession::configure(
     // Pre-allocate sub-solver workspaces once so regime switching performs zero heap allocations.
     const double span_sched[2] = {t_, t_final_};
     const double *atol_ptr = (atol_vector != nullptr) ? atol_vec_.data() : nullptr;
+    AdaptiveStepConfig sub_cfg = config_.adaptive;
+    if (config_.adaptive.audit_cb != nullptr) {
+        sub_cfg.audit_cb = &PolyAutoSession::audit_relay;
+        sub_cfg.audit_ctx = this;
+    }
 
     mosaic_status st = explicit_sess_.configure(
         config_.initial_explicit, system_, ctx_, y_.data(), span_sched, 2,
-        config_.adaptive, atol_ptr, epochs_);
+        sub_cfg, atol_ptr, epochs_);
     if (st != MOSAIC_OK) return st;
 
     if (can_stiff_) {
@@ -534,11 +539,11 @@ mosaic_status PolyAutoSession::configure(
             has_banded_j ? Rodas5pBackend::Banded : Rodas5pBackend::Dense;
         st = rodas_ws_.configure_schedule(
             rbe, system_, ctx_, deriv_policy_, y_.data(), span_sched, 2,
-            config_.adaptive, atol_ptr, epochs_);
+            sub_cfg, atol_ptr, epochs_);
         if (st != MOSAIC_OK) return st;
 
         BdfConfig bcfg = config_.bdf;
-        bcfg.adaptive = config_.adaptive;
+        bcfg.adaptive = sub_cfg;
         bcfg.use_banded_lu = has_banded_j;
         st = bdf_ws_.configure_schedule(
             system_, ctx_, deriv_policy_, y_.data(), span_sched, 2,
@@ -674,6 +679,14 @@ double PolyAutoSession::compute_implicit_stiffness_proxy(
     return (t1 - t0) * (df / dy);
 }
 
+void PolyAutoSession::audit_relay(void *ctx, const StepAuditRecord &rec) noexcept {
+    auto *self = static_cast<PolyAutoSession *>(ctx);
+    if (self == nullptr || self->config_.adaptive.audit_cb == nullptr) return;
+    StepAuditRecord shifted = rec;
+    shifted.step_index = self->archived_counters_.accepted_steps + rec.step_index;
+    self->config_.adaptive.audit_cb(self->config_.adaptive.audit_ctx, shifted);
+}
+
 mosaic_status PolyAutoSession::switch_to_method(
     AutoActiveMethod target, double initial_h) noexcept {
     if (target == active_method_) return MOSAIC_OK;
@@ -707,6 +720,10 @@ mosaic_status PolyAutoSession::switch_to_method(
         return MOSAIC_RESOURCE_EXHAUSTED;
     }
     AdaptiveStepConfig scfg = config_.adaptive;
+    if (config_.adaptive.audit_cb != nullptr) {
+        scfg.audit_cb = &PolyAutoSession::audit_relay;
+        scfg.audit_ctx = this;
+    }
     scfg.max_attempts = rem_attempts;
     scfg.unclipped_dense_schedule = true;
     scfg.initial_step = std::clamp(initial_h, scfg.min_step, std::min(scfg.max_step, span));

@@ -648,7 +648,11 @@ def replay_step_ledger(
                     violations.append({"step_id": sid, "reason": "rk_wrms_exceeds_one", "wrms_replayed": wrms_ref})
                     step_bad = True
                 _check_wrms_match(wrms_ref, "rk")
-                k_tol = 1e-8 * np.maximum(np.abs(K), 1e-15)
+                kscale = float(max(1.0, np.max(np.abs(K)), np.max(np.abs(y0)), np.max(np.abs(y_ref))))
+                k_tol_global = 1e-8 * np.abs(K) + 64.0 * float(np.finfo(np.float64).eps) * kscale
+                scale_j = atol_vec + rtol * np.maximum(np.abs(y0), np.abs(y_ref))
+                k_tol_cap = 1e-8 * np.abs(K) + (1e-2 * scale_j / h)
+                k_tol = np.minimum(k_tol_global, k_tol_cap)
                 if require_stages and "stages" not in rec:
                     violations.append({"step_id": sid, "reason": "rk_stages_missing"})
                     step_bad = True
