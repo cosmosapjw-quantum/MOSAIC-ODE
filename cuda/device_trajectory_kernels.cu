@@ -3063,6 +3063,29 @@ mosaic_status resume_rodas5p_on_cpu_real_lte(
     }
 }
 
+inline bool checked_align_up_256(std::size_t v, std::size_t &out) noexcept {
+    constexpr std::size_t kAlign = 256u;
+    if (v > std::numeric_limits<std::size_t>::max() - (kAlign - 1u)) return false;
+    out = (v + (kAlign - 1u)) & ~(kAlign - 1u);
+    return true;
+}
+
+struct ArenaSlabPlanner {
+    std::size_t total{0u};
+
+    std::size_t reserve(std::size_t bytes) {
+        std::size_t aligned_off = 0u;
+        std::size_t aligned_len = 0u;
+        if (!checked_align_up_256(total, aligned_off) ||
+            !checked_align_up_256(bytes, aligned_len) ||
+            aligned_off > std::numeric_limits<std::size_t>::max() - aligned_len) {
+            throw std::invalid_argument("TrajectoryDeviceWorkspace arena size overflow");
+        }
+        total = aligned_off + aligned_len;
+        return aligned_off;
+    }
+};
+
 struct TrajectoryDeviceWorkspaceState {
     std::size_t max_dim_rodas{};
     std::size_t max_dim_erk2d{};
@@ -3081,6 +3104,14 @@ struct TrajectoryDeviceWorkspaceState {
 
     // Device tableau (uploaded once in create).
     DeviceRodasTableau *d_rodas_tab{};
+
+    // Single-slab 256B-aligned backing allocations (S06 Ablation 2: 1 cudaMalloc + 1 cudaMallocHost).
+    unsigned char *h_pinned_slab{};
+    std::size_t h_pinned_bytes{};
+    unsigned char *d_arena_slab{};
+    std::size_t d_arena_bytes{};
+    unsigned char *d_audit_slab{};
+    std::size_t d_audit_bytes{};
 
     // Packed H2D / D2H buffers (strictly 1 H2D, 1 D2H per trajectory).
     double *h_in_pack{};
@@ -3165,49 +3196,52 @@ struct TrajectoryDeviceWorkspaceState {
 
     void release_all() noexcept {
         if (stream != nullptr) (void)cudaStreamSynchronize(stream);
-        auto dfree = [](auto *&ptr) {
-            if (ptr != nullptr) {
-                (void)cudaFree(ptr);
-                ptr = nullptr;
-            }
-        };
-        auto hfree = [](auto *&ptr) {
-            if (ptr != nullptr) {
-                (void)cudaFreeHost(ptr);
-                ptr = nullptr;
-            }
-        };
-        dfree(d_rodas_tab);
-        hfree(h_in_pack);
-        hfree(h_out_pack);
-        dfree(d_in_pack);
-        dfree(d_out_pack);
-        dfree(d_y_buf[0]);
-        dfree(d_y_buf[1]);
-        dfree(d_stage_state);
-        dfree(d_stage_rhs);
-        dfree(d_f0);
-        dfree(d_u_stages);
+        d_rodas_tab = nullptr;
+        h_in_pack = nullptr;
+        h_out_pack = nullptr;
+        d_in_pack = nullptr;
+        d_out_pack = nullptr;
+        d_y_buf[0] = nullptr;
+        d_y_buf[1] = nullptr;
+        d_stage_state = nullptr;
+        d_stage_rhs = nullptr;
+        d_f0 = nullptr;
+        d_u_stages = nullptr;
         for (int i = 0; i < 2; ++i) {
-            dfree(d_L[i]);
-            dfree(d_D[i]);
-            dfree(d_U[i]);
-            dfree(d_Dinv[i]);
-            dfree(d_pcr_rhs[i]);
+            d_L[i] = nullptr;
+            d_D[i] = nullptr;
+            d_U[i] = nullptr;
+            d_Dinv[i] = nullptr;
+            d_pcr_rhs[i] = nullptr;
         }
-        dfree(d_alpha_lvl);
-        dfree(d_beta_lvl);
-        dfree(d_rodas_ctrl);
-        dfree(d_erk_ctrl);
-        dfree(d_red_part);
-        dfree(d_wrms_hi);
-        dfree(d_wrms_lo);
-        dfree(d_or_part);
-        dfree(d_scalars);
-        dfree(d_flags_buf);
-        dfree(d_audit_meta);
-        dfree(d_audit_y0);
-        dfree(d_audit_y1);
+        d_alpha_lvl = nullptr;
+        d_beta_lvl = nullptr;
+        d_rodas_ctrl = nullptr;
+        d_erk_ctrl = nullptr;
+        d_red_part = nullptr;
+        d_wrms_hi = nullptr;
+        d_wrms_lo = nullptr;
+        d_or_part = nullptr;
+        d_scalars = nullptr;
+        d_flags_buf = nullptr;
+        d_audit_meta = nullptr;
+        d_audit_y0 = nullptr;
+        d_audit_y1 = nullptr;
+        if (d_audit_slab != nullptr) {
+            (void)cudaFree(d_audit_slab);
+            d_audit_slab = nullptr;
+            d_audit_bytes = 0u;
+        }
+        if (d_arena_slab != nullptr) {
+            (void)cudaFree(d_arena_slab);
+            d_arena_slab = nullptr;
+            d_arena_bytes = 0u;
+        }
+        if (h_pinned_slab != nullptr) {
+            (void)cudaFreeHost(h_pinned_slab);
+            h_pinned_slab = nullptr;
+            h_pinned_bytes = 0u;
+        }
         audit_cap = 0u;
         audit_dim_alloc = 0u;
         if (stream != nullptr) {
@@ -3336,43 +3370,81 @@ public:
         st_->in_pack_bytes = in_doubles * sizeof(double);
         st_->out_pack_bytes = kTrajOutHeaderBytes + out_vec_bytes;
 
-        check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_in_pack), st_->in_pack_bytes),
-                        "cudaMallocHost h_in_pack");
-        check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_out_pack), st_->out_pack_bytes),
-                        "cudaMallocHost h_out_pack");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_in_pack), st_->in_pack_bytes),
-                        "cudaMalloc d_in_pack");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_out_pack), st_->out_pack_bytes),
-                        "cudaMalloc d_out_pack");
+        // Single pinned-host slab (2 cudaMallocHost -> 1).
+        ArenaSlabPlanner h_plan;
+        const std::size_t off_h_in = h_plan.reserve(st_->in_pack_bytes);
+        const std::size_t off_h_out = h_plan.reserve(st_->out_pack_bytes);
+        check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_pinned_slab), h_plan.total),
+                        "cudaMallocHost h_pinned_slab");
+        st_->h_pinned_bytes = h_plan.total;
+        st_->h_in_pack = reinterpret_cast<double *>(st_->h_pinned_slab + off_h_in);
+        st_->h_out_pack = st_->h_pinned_slab + off_h_out;
 
+        // Single 256B-aligned device slab (~29 cudaMalloc -> 1).
+        ArenaSlabPlanner d_plan;
+        const std::size_t off_d_in = d_plan.reserve(st_->in_pack_bytes);
+        const std::size_t off_d_out = d_plan.reserve(st_->out_pack_bytes);
         const std::size_t vec_bytes = st_->max_dim_all * sizeof(double);
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_y_buf[0]), vec_bytes), "d_y_buf[0]");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_y_buf[1]), vec_bytes), "d_y_buf[1]");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_stage_state), vec_bytes), "d_stage_state");
+        const std::size_t off_y0 = d_plan.reserve(vec_bytes);
+        const std::size_t off_y1 = d_plan.reserve(vec_bytes);
+        const std::size_t off_stage_state = d_plan.reserve(vec_bytes);
         const std::size_t stage_cap = std::max(8u * max_dim_rodas5p, 7u * max_dim_erk2d);
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_u_stages), stage_cap * sizeof(double)),
-                        "d_u_stages");
+        const std::size_t off_u_stages = d_plan.reserve(stage_cap * sizeof(double));
 
+        std::size_t off_rodas_tab = 0u, off_stage_rhs = 0u, off_f0 = 0u;
+        std::size_t off_L[2]{}, off_D[2]{}, off_U[2]{}, off_Dinv[2]{}, off_pcr_rhs[2]{};
+        std::size_t off_alpha_lvl = 0u, off_beta_lvl = 0u;
         if (max_dim_rodas5p > 0u) {
             const std::size_t rbytes = max_dim_rodas5p * sizeof(double);
             const std::size_t blk_bytes = st_->max_blocks_rodas * sizeof(Mat2);
             const std::size_t alloc_lvl = static_cast<std::size_t>(std::max(1, st_->max_levels_rodas));
             const std::size_t lvl_bytes = alloc_lvl * st_->max_blocks_rodas * sizeof(Mat2);
-            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_rodas_tab), sizeof(DeviceRodasTableau)),
-                            "d_rodas_tab");
-            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_stage_rhs), rbytes), "d_stage_rhs");
-            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_f0), rbytes), "d_f0");
+            off_rodas_tab = d_plan.reserve(sizeof(DeviceRodasTableau));
+            off_stage_rhs = d_plan.reserve(rbytes);
+            off_f0 = d_plan.reserve(rbytes);
             for (int i = 0; i < 2; ++i) {
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_L[i]), blk_bytes), "d_L");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_D[i]), blk_bytes), "d_D");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_U[i]), blk_bytes), "d_U");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_Dinv[i]), blk_bytes), "d_Dinv");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_pcr_rhs[i]),
-                                           2u * st_->max_blocks_rodas * sizeof(double)),
-                                "d_pcr_rhs");
+                off_L[i] = d_plan.reserve(blk_bytes);
+                off_D[i] = d_plan.reserve(blk_bytes);
+                off_U[i] = d_plan.reserve(blk_bytes);
+                off_Dinv[i] = d_plan.reserve(blk_bytes);
+                off_pcr_rhs[i] = d_plan.reserve(2u * st_->max_blocks_rodas * sizeof(double));
             }
-            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_alpha_lvl), lvl_bytes), "d_alpha_lvl");
-            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_beta_lvl), lvl_bytes), "d_beta_lvl");
+            off_alpha_lvl = d_plan.reserve(lvl_bytes);
+            off_beta_lvl = d_plan.reserve(lvl_bytes);
+        }
+        const std::size_t off_rodas_ctrl = d_plan.reserve(2u * sizeof(DeviceRodasCtrl));
+        const std::size_t off_erk_ctrl = d_plan.reserve(2u * sizeof(DeviceErkCtrl));
+        const std::size_t off_red_part = d_plan.reserve(4u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double));
+        const std::size_t off_wrms_hi = d_plan.reserve(static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double));
+        const std::size_t off_wrms_lo = d_plan.reserve(static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double));
+        const std::size_t off_or_part = d_plan.reserve(2u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(int));
+        const std::size_t off_scalars = d_plan.reserve(4u * sizeof(double));
+        const std::size_t off_flags_buf = d_plan.reserve(4u * sizeof(int));
+
+        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_arena_slab), d_plan.total),
+                        "cudaMalloc d_arena_slab");
+        st_->d_arena_bytes = d_plan.total;
+        unsigned char *base = st_->d_arena_slab;
+        st_->d_in_pack = reinterpret_cast<double *>(base + off_d_in);
+        st_->d_out_pack = base + off_d_out;
+        st_->d_y_buf[0] = reinterpret_cast<double *>(base + off_y0);
+        st_->d_y_buf[1] = reinterpret_cast<double *>(base + off_y1);
+        st_->d_stage_state = reinterpret_cast<double *>(base + off_stage_state);
+        st_->d_u_stages = reinterpret_cast<double *>(base + off_u_stages);
+
+        if (max_dim_rodas5p > 0u) {
+            st_->d_rodas_tab = reinterpret_cast<DeviceRodasTableau *>(base + off_rodas_tab);
+            st_->d_stage_rhs = reinterpret_cast<double *>(base + off_stage_rhs);
+            st_->d_f0 = reinterpret_cast<double *>(base + off_f0);
+            for (int i = 0; i < 2; ++i) {
+                st_->d_L[i] = reinterpret_cast<Mat2 *>(base + off_L[i]);
+                st_->d_D[i] = reinterpret_cast<Mat2 *>(base + off_D[i]);
+                st_->d_U[i] = reinterpret_cast<Mat2 *>(base + off_U[i]);
+                st_->d_Dinv[i] = reinterpret_cast<Mat2 *>(base + off_Dinv[i]);
+                st_->d_pcr_rhs[i] = reinterpret_cast<double *>(base + off_pcr_rhs[i]);
+            }
+            st_->d_alpha_lvl = reinterpret_cast<Mat2 *>(base + off_alpha_lvl);
+            st_->d_beta_lvl = reinterpret_cast<Mat2 *>(base + off_beta_lvl);
 
             const auto &tab = frozen_rodas5p_tableau();
             if (validate_strictly_lower_triangular_tableau(tab.A.data(), tab.C.data(), 8u) != MOSAIC_OK) {
@@ -3392,26 +3464,14 @@ public:
             }
         }
 
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_rodas_ctrl), 2u * sizeof(DeviceRodasCtrl)),
-                        "d_rodas_ctrl");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_erk_ctrl), 2u * sizeof(DeviceErkCtrl)),
-                        "d_erk_ctrl");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_red_part),
-                                   4u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
-                        "d_red_part");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_wrms_hi),
-                                   static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
-                        "d_wrms_hi");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_wrms_lo),
-                                   static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
-                        "d_wrms_lo");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_or_part),
-                                   2u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(int)),
-                        "d_or_part");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_scalars), 4u * sizeof(double)),
-                        "d_scalars");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_flags_buf), 4u * sizeof(int)),
-                        "d_flags_buf");
+        st_->d_rodas_ctrl = reinterpret_cast<DeviceRodasCtrl *>(base + off_rodas_ctrl);
+        st_->d_erk_ctrl = reinterpret_cast<DeviceErkCtrl *>(base + off_erk_ctrl);
+        st_->d_red_part = reinterpret_cast<double *>(base + off_red_part);
+        st_->d_wrms_hi = reinterpret_cast<double *>(base + off_wrms_hi);
+        st_->d_wrms_lo = reinterpret_cast<double *>(base + off_wrms_lo);
+        st_->d_or_part = reinterpret_cast<int *>(base + off_or_part);
+        st_->d_scalars = reinterpret_cast<double *>(base + off_scalars);
+        st_->d_flags_buf = reinterpret_cast<int *>(base + off_flags_buf);
 
         check_cuda_traj(cudaStreamSynchronize(st_->stream), "cudaStreamSynchronize init");
         st_->initial_ptrs = st_->current_ptrs();
@@ -3426,30 +3486,44 @@ public:
 
     mosaic_status ensure_audit_buffers(std::size_t dim) noexcept {
         const std::uint64_t want_cap = (dim <= 4096u) ? 2048u : 512u;
-        if (st_->d_audit_meta != nullptr && st_->audit_dim_alloc >= dim && st_->audit_cap >= want_cap) {
+        if (st_->d_audit_slab != nullptr && st_->audit_dim_alloc >= dim && st_->audit_cap >= want_cap) {
             return MOSAIC_OK;
         }
-        auto dfree = [](auto *&ptr) {
-            if (ptr != nullptr) {
-                (void)cudaFree(ptr);
-                ptr = nullptr;
-            }
-        };
-        dfree(st_->d_audit_meta);
-        dfree(st_->d_audit_y0);
-        dfree(st_->d_audit_y1);
+        st_->d_audit_meta = nullptr;
+        st_->d_audit_y0 = nullptr;
+        st_->d_audit_y1 = nullptr;
+        if (st_->d_audit_slab != nullptr) {
+            (void)cudaFree(st_->d_audit_slab);
+            st_->d_audit_slab = nullptr;
+            st_->d_audit_bytes = 0u;
+        }
         st_->audit_cap = 0u;
         st_->audit_dim_alloc = 0u;
-        const std::size_t vec_bytes = static_cast<std::size_t>(want_cap) * dim * sizeof(double);
-        if (cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_meta),
-                       static_cast<std::size_t>(want_cap) * sizeof(mosaic_traj_step_meta)) != cudaSuccess ||
-            cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_y0), vec_bytes) != cudaSuccess ||
-            cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_y1), vec_bytes) != cudaSuccess) {
-            dfree(st_->d_audit_meta);
-            dfree(st_->d_audit_y0);
-            dfree(st_->d_audit_y1);
+        std::size_t meta_bytes = 0u, vec_count = 0u, vec_bytes = 0u;
+        if (!checked_mul_sz(static_cast<std::size_t>(want_cap), sizeof(mosaic_traj_step_meta), meta_bytes) ||
+            !checked_mul_sz(static_cast<std::size_t>(want_cap), dim, vec_count) ||
+            !checked_mul_sz(vec_count, sizeof(double), vec_bytes)) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        std::size_t off_meta = 0u, off_y0 = 0u, off_y1 = 0u, total = 0u;
+        try {
+            ArenaSlabPlanner a_plan;
+            off_meta = a_plan.reserve(meta_bytes);
+            off_y0 = a_plan.reserve(vec_bytes);
+            off_y1 = a_plan.reserve(vec_bytes);
+            total = a_plan.total;
+        } catch (...) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        if (cudaMalloc(reinterpret_cast<void **>(&st_->d_audit_slab), total) != cudaSuccess) {
+            st_->d_audit_slab = nullptr;
+            st_->d_audit_bytes = 0u;
             return MOSAIC_RESOURCE_EXHAUSTED;
         }
+        st_->d_audit_bytes = total;
+        st_->d_audit_meta = reinterpret_cast<mosaic_traj_step_meta *>(st_->d_audit_slab + off_meta);
+        st_->d_audit_y0 = reinterpret_cast<double *>(st_->d_audit_slab + off_y0);
+        st_->d_audit_y1 = reinterpret_cast<double *>(st_->d_audit_slab + off_y1);
         st_->audit_cap = want_cap;
         st_->audit_dim_alloc = dim;
         return MOSAIC_OK;
