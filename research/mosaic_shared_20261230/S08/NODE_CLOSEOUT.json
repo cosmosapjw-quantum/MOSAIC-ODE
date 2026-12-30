@@ -1,0 +1,55 @@
+{
+  "id": "S08",
+  "outcome": "achieved",
+  "source_commit": "208511ca69157b55abd0be737a106ff7d30a8d85",
+  "source_tree": "074ce07c29660f7c39b8534f323f225da66c1053",
+  "output_sha256": "ec22ac53c8f2f25c3785dac3a89f52e30d68de24ca732d3e8713db36fd0a4512",
+  "commands": [
+    "gcc -O2 -Wall -Wextra -Werror benchmarks/cvode_shared_driver.c -o /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08/cvode_shared_driver -lsundials_cvode -lsundials_nvecserial -lsundials_sunmatrixband -lsundials_sunlinsolband -lsundials_sunlinsolspgmr -lm",
+    "(cd -P \"$HOME/ctxc\" && \"$HOME/.local/bin/ctxc\" resource run --cores 1 --ram-mib 1536 --wait-s 60 mosaic-shared-s08 -- env -C \"$REPO\" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. \"$REPO/.venv/bin/python\" -B -m benchmarks.run_shared_external --out research/mosaic_shared_20261230/S08/EXTERNAL.json --raw-dir /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08 --cvode-bin /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08/cvode_shared_driver)",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_shared_external.py (3 passed in 1.68s)"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "research/mosaic_shared_20261230/S04/NUMERICS.json": "b4a2965e4377a97b116b41974f4fa3d19c43355e775007becb7d716fa3abe199",
+    "build-verify/mosaic_cohort_cowork_v10p": "5deee7154e7ca0053b01c2a6d8b9cf72891c21248d7e8a1e822444ce624198c6",
+    "benchmarks/cvode_shared_driver.c": "75fe0e9f1c76c774dff0a070cf0d1c1cc389b1b8068dd1371b388e1594d7c31e",
+    "benchmarks/run_shared_external.py": "c83bc78cdcef8b266466c915e7d9695c7a3333e83d2cff8ce9d1fce784a8d3d2",
+    "tests/test_shared_external.py": "894effef43fda7f319197833e6cdfb8b4932aac4afdc2f37d0ff389d1026e032",
+    "research/mosaic_shared_20261230/S08/THEORY_R1_R10_KO.md": "f4139908ea4051ba6ed7e9299abcac14e000bac6384e1b7bfcf1896e7ba021dc",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08/cvode_shared_driver": "dc166dbead591f264cf0c8773004d91611cf1832a84db3ccf158573cd75478f9",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08/external_raw_72.json": "917222a6909bddd93a6c3d31f1e5c0d76323b94aa5ec5a9166f1a0030b9d4e9c"
+  },
+  "environment": {
+    "host": "shared",
+    "scope": "cpu_only_external_comparison_decoupled_from_S06",
+    "load1_observed_matched_cells": "24.00-28.76 on 24-core shared host",
+    "raw_log_hdd": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08/external_raw_72.json",
+    "pre_c9_raw_backup_hdd": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s08/external_raw_72_pre_c9.json",
+    "counts": {
+      "matched": 3,
+      "unmatched": 31,
+      "unavailable": 36,
+      "failed": 2
+    },
+    "matched_summary": {
+      "scipy_radau:brusselator:512:1e-04": "ratio=7.8144 CI=[7.0865,8.5173] AB=7.6820 BA=7.9685 (provided_band_jac vs finite_diff_with_sparsity sparse_SuperLU)",
+      "scipy_radau:brusselator:2048:1e-04": "ratio=6.2047 CI=[5.8388,6.5731] AB=6.3981 BA=5.9908 (provided_band_jac vs finite_diff_with_sparsity sparse_SuperLU)",
+      "sundials_cvode:gray_scott:2048:1e-04": "ratio=3.8064 CI=[3.6032,4.0437] AB=3.8803 BA=3.7236 (function_only vs function_only_spgmr CV_BDF+SPGMR)"
+    },
+    "broad_superiority_claim_prohibited": true,
+    "gpu_superiority_claim_allowed": false,
+    "feeds_s07_routing": false
+  },
+  "independent_review": {
+    "reviewer_subagent": "a51b0ec3-7593-4238-b0c1-7e7a04e656d4",
+    "initial_severity": "CRITICAL: 0 | HIGH: 0 | MEDIUM: 4 | LOW: 6",
+    "verdict": "PASS_WITH_NOTES",
+    "resolution": "Fixed all M1-M4 and L5-L10: explicit timeout_after_120s formatting, derivative-permission/linsol metadata per matched cell, per-pair live strict_matched verification plus pair_records and ab/ba geom ratios, strict strtol/strtod CLI validation with --version and CVodeFree-first / fwrite-before-JSON hygiene in cvode_shared_driver.c, range(7) (up to 6 decade reductions), qualification.py bootstrap formula, expanded test_shared_external.py (3/3 passed), and clarified stencil-scaled RHS parity & timing micro-boundaries in THEORY_R1_R10_KO.md. Full 72-cell rerun completed cleanly."
+  },
+  "failures": [
+    "Pre-C9 run timed out on 3 scipy_dop853:brusselator:2048 cells (raw preserved at external_raw_72_pre_c9.json) and truncated TimeoutExpired reason strings; fixed in C9 pass.",
+    "Post-C9 rerun recorded 2 explicit timeout_after_120s failures on scipy_dop853:brusselator:2048:{1e-04,1e-06} due to explicit stiffness stability limit; 1e-08 completed 3 attempts as unmatched.",
+    "36/72 cells unavailable (hairer_radau5, diffsol, vigilode unbuilt/uninstalled; multi-GB Cargo builds deferred under NVMe 200GB reserve)."
+  ]
+}
