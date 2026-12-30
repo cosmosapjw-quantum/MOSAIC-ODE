@@ -3,7 +3,7 @@
   "dag_status": "OPEN",
   "decision": "HOLD",
   "ready_nodes": [
-    "S05"
+    "S06"
   ],
   "nodes": {
     "S01": {
@@ -23,8 +23,8 @@
       "outcome": "achieved"
     },
     "S05": {
-      "execution_state": "pending",
-      "outcome": null
+      "execution_state": "completed",
+      "outcome": "achieved"
     },
     "S06": {
       "execution_state": "pending",

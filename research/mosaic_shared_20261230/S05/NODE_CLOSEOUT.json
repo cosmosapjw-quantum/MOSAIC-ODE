@@ -1,0 +1,51 @@
+{
+  "id": "S05",
+  "outcome": "achieved",
+  "source_commit": "e4f9987c66bfd0552657f53dfe02a2333c600280",
+  "source_tree": "0b8c687955c446a0bfd97c1dc24269e404469bbf",
+  "output_sha256": "66c50c0ef8f83ca0a3e28aba0e7bf45c8dd8c314f32dec4fe97bfed2c098d037",
+  "commands": [
+    "MOSAIC_REQUIRE_CUDA=1 pytest tests/test_v10p_factorial.py tests/test_v10q_step_oracle.py -m cuda (2 passed)",
+    "python -B scratch/run_s05_unit2.py (12/12 GPU grid arms, 813 steps, 0 FA)",
+    "bash scratch/run_s05_unit3_resume.sh + synccheck vector_epoch_nograph (s05_vector_nograph_probe.py) + synccheck libtorch_bridge_nograph (18/18 passed, 0 errors / 0 hazards)",
+    "cmake -S . -B /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s05/build-pkg-gpu -DCMAKE_BUILD_TYPE=Release -DWEAVEODE_ENABLE_CUDA=ON -DWEAVEODE_ENABLE_NVRTC=ON -DWEAVEODE_ENABLE_LIBTORCH=ON -DMOSAIC_PACKAGE_GPU=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DTORCH_CUDA_ARCH_LIST=8.6 && cmake --build ... --target mosaic_cuda_fast mosaic_nvrtc_fast mosaic_gpu --parallel 2",
+    "python -B scratch/check_s05_companions.py .../build-pkg-gpu .../companions_pkg_gpu.json (3/3 OK)",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_v10q_device_evidence.py (5 passed in 0.60s)"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "research/mosaic_shared_20261230/S05/THEORY_R1_R10_KO.md": "2dc1e5a7536f6bae5b325d0d1df65966dd8ca8c7560720f00a3c4995acf63eb8",
+    "build-cuda-verify/libmosaic_cuda_fast.so": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+    "build-cuda-verify/libmosaic_nvrtc_fast.so": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+    "build-cuda-verify/mosaic_cohort_cowork_v10p": "5deee7154e7ca0053b01c2a6d8b9cf72891c21248d7e8a1e822444ce624198c6",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s05/companions_pkg_gpu.json": "3f1bc940139d192d61bfde2a86eeb3afa9f64316c60a8a3a45d40c7c5a50aa87",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s05/unit2_gpu_grids.json": "72bcb76bfabced4df938a035e25deaebe54a43d4e2fedd9dd9f14c0ef3d221bb",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s05/handoff/unit4_handoff.json": "c5a4c58c51de2cdfd12caaae742a4dc2ee4e809ba9619f2ad81cd218e91723ec"
+  },
+  "environment": {
+    "host": "shared",
+    "scope": "device_only_verification_overlap_speedup_withheld",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti (sm_86, CUDA 13.5)",
+    "total_audited_steps": 5263,
+    "total_false_acceptances": 0,
+    "compute_sanitizer": "18/18 passed (0 errors, 0 hazards; --sanitizer flag disclosed on device_trajectory_kernels racecheck/synccheck)",
+    "natural_handoff_achieved": false,
+    "overlap_speedup_claim_withheld": true,
+    "standalone_wheel_origin_deferred_to": "S10",
+    "hdd_root": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s05"
+  },
+  "independent_review": {
+    "reviewer_subagent": "b92f7cc5-ca63-4f52-ae86-a21427cff576",
+    "initial_severity": "CRITICAL: 0 | HIGH: 1 | MEDIUM: 2 | LOW: 4",
+    "verdict": "BLOCK (metadata/doc provenance only; zero numerical, CUDA kernel, sanitizer, or double-count failures)",
+    "resolution": "Resolved all HIGH-1, MEDIUM-1/2, LOW-1..4 in DEVICE.json and THEORY_R1_R10_KO.md: split binary provenance explicitly (2c31b387 pre-8da91fd vs 5deee715 post-8da91fd with sm_75+sm_86 vs sm_86 arch note and identical CUDA libs), fixed THEORY hash typo (4d92cd2b -> 2c31b387/5deee715), disclosed LD_LIBRARY_PATH injection in relocated_dlopen (standalone wheel $ORIGIN/ deferred to S10), reconciled 71/310 vs preserved 000-B.jsonl (86/295, sha256=922e0cc8...) and marked natural_delay0 abstention rows as inline_summary_capture, fixed LOW-1 graph_epoch_nograph -> vector_epoch_nograph, added LOW-2 ERK2D host-simulated fault disclosure, corrected LOW-3 ctest/marker notes, and added LOW-4 legacy log/route notes."
+  },
+  "failures": [
+    "task-4470 exited 75 on initcheck_closed_loop_jfnk due to transient unmanaged GPU occupancy & RAM contention (ctxc DEFER, not a sanitizer error); resumed cleanly skipping 8 passed runs.",
+    "task-4571 (without --sanitizer) stalled >15 min inside racecheck device_trajectory_kernels full 16384/65536 benchmark sweep; cancelled own child PID 1165915 and reran racecheck/synccheck with --sanitizer (0 hazards, 0 errors).",
+    "task-4657 synccheck_graph_epoch_nograph threw std::runtime_error: g.available() with MOSAIC_DISABLE_CUDA_GRAPH=1 (ERROR SUMMARY: 0 errors, kill-switch behavior); replaced with direct-body s05_vector_nograph_probe.py (0 errors).",
+    "task-4658 HDD build-pkg-gpu failed with compute_50 auto-injected by PyTorch; fixed via -DTORCH_CUDA_ARCH_LIST=8.6 -DCMAKE_CUDA_ARCHITECTURES=86 (task-4662 succeeded in 60s).",
+    "Natural delay=0 overlap-cowork produced 0/4 handoffs on both cal-1:1e-08 and cal-3:1e-08 (overlap speedup claim withheld).",
+    "Earlier Unit 4 fault_cal1_1e08 double-counted discarded GPU steps (729 vs 381); fixed in commit 8da91fd (cohort_cowork_v10p.cpp:1906-1927), re-verified 381/381 exact, 0 FA."
+  ]
+}
