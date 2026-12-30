@@ -1,0 +1,43 @@
+{
+  "id": "S04",
+  "outcome": "achieved",
+  "source_commit": "8da91fdeb6f136b951126e7714850d2df596ba86",
+  "source_tree": "6ef3ee3ce6618f4684fffc38676b0a998ae3267b",
+  "output_sha256": "b4a2965e4377a97b116b41974f4fa3d19c43355e775007becb7d716fa3abe199",
+  "commands": [
+    "cmake --build build-verify --parallel 2 --target all mosaic_cohort_cowork_v10p",
+    "cmake --build build-cuda-verify --parallel 2 --target all mosaic_cohort_cowork_v10p",
+    ".venv/bin/python setup.py build_ext --inplace",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m benchmarks.run_shared_numerics --out research/mosaic_shared_20261230/S04/NUMERICS.json --raw-dir /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s04",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_shared_oracle.py tests/test_v10q_step_oracle.py tests/test_shared_numerics.py tests/test_v10q_api_contract.py tests/test_v10q_battery.py -m 'not cuda' (89 passed, 1 deselected)"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "benchmarks/run_shared_numerics.py": "3e74c31f4f94512bb77f0edee29e5bd51e8e19f6288c5365f0eb7b4e9cc79ddf",
+    "benchmarks/step_oracle.py": "5f9b6ec49392254db63b2b6976eb14deda42da4d70e551ff38406c04108b3a3f",
+    "include/mosaic_ode/poly_session.hpp": "245073d419c91262eb1aa3ab26ddb3bf583ef7dae20ee886538e1405f12ad81e",
+    "cpp/integrators/poly_session.cpp": "2afd3ef81af25b4361eaf5f45f85831c4c5bce97ea03cd6157b3ab997d28d26f",
+    "benchmarks/cohort_cowork_v10p.cpp": "6cdae51e39479e425689abb9778362a814964a3b44f0b9441c7e56fdeefc91b7",
+    "research/mosaic_shared_20261230/S04/THEORY_R1_R10_KO.md": "b4f4cef0a24d2c04ea68a08b281eb5e5601e95519a55be086d7fa2a6da33b94f",
+    "build-verify/mosaic_cohort_cowork_v10p": "5deee7154e7ca0053b01c2a6d8b9cf72891c21248d7e8a1e822444ce624198c6",
+    "build-verify/mosaic_native_factorial_driver": "7aff2cde0468fb0330b1591513dd88806a9fd0b9789c1f6722225c682bb0868a",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "f14a8a4d1e9ea9e4512df8fcd0b20f349ff85c6ede905d89d3013ae27eb275d0"
+  },
+  "environment": {
+    "host": "shared",
+    "scope": "cpu_only (GPU PDE & NVRTC device runs deferred to S05; LAWSON false_acceptances=null)",
+    "raw_ledger_root": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s04/ledgers",
+    "note_cohort_commit": "Includes S05 Unit 4 fix in benchmarks/cohort_cowork_v10p.cpp:1906 (!gpu_ok overlap fallback accepted_steps double-count); --arm A CPU numerics unaffected and re-verified across all 12 confirmation cells."
+  },
+  "independent_review": {
+    "reviewer_subagent": "2aea18b5-9bf7-43ec-974f-e42187101d64",
+    "initial_severity": "CRITICAL: 0 | HIGH: 0 | MEDIUM: 3 | LOW: 7",
+    "verdict": "PASS_WITH_NOTES",
+    "resolution": "Fixed M1 (WRMS-scaled cap on k_tol + PoC regression test), M2 (--raw-dir frozen-Q guard + test), M3 (explicit CASE_ID_SUPPORTED check + docstring), L1 (THEORY hash update), L3 (explicit gpu='off' & status/false_acceptances checks), L5 (strict cell-error & order assertions in test_shared_numerics.py), and L7 (removed unused imports). Re-verified: run_shared_numerics all_passed=true (20,704 steps, 0 FA), pytest 89/89 passed."
+  },
+  "failures": [
+    "Initial S04 run exposed duplicate_step_id=0 after AUTO switching in 09_van_der_pol_auto_switch (1,795 FA); fixed via zero-ABI-change PolyAutoSession::audit_relay.",
+    "Second S04 run exposed 1 FP64 cancellation diff (9.77e-15) on Van der Pol mu=1000 step 21 K[:,1]; resolved via step_oracle k_tol with WRMS-scaled cap per C9 M1.",
+    "C9 M1 caught global kscale bypass on multi-scale uncoupled trace component; capped by 1e-2*scale_j/h and covered by regression test."
+  ]
+}
