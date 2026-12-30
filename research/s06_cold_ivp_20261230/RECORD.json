@@ -1,0 +1,72 @@
+{
+  "scope": "S06 parallel calibration research",
+  "date_kst": "2026-12-30",
+  "base": "56c7211db6dcdbc6ab5108feb6dbf6e4ad83eceb",
+  "code_with_measurements": "2b2f9f12c3ba76c54f8210e595b5cb5fa23abf8a",
+  "code_tree": "572dd29a87522a90b51042ff6b4e29cc50065ab7",
+  "binary_sha256": "8b1bdbf99c0cccee858cb943fe882d19bcfbde452aa277beb46a285326dc8ec3",
+  "environment": {
+    "host": "shared sandbox Linux AMD EPYC 9V45",
+    "gcc": "14.2.0",
+    "cmake": "4.5.2",
+    "cmake_type": "Release",
+    "cxxflags": "-O2 -g0",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "blas_threads": 1,
+    "nvcc": false,
+    "cuda_device": false
+  },
+  "past_Q": {
+    "trials": 216,
+    "cost_eligible_host_cells": 0,
+    "host_cells": 24,
+    "natural_handoffs": 0,
+    "overlap_runs": 72,
+    "scope": "refuted_within_scope"
+  },
+  "new_cpu": {
+    "calibration_matched": 12,
+    "calibration_replays": 2914,
+    "primary_pairs": 48,
+    "primary_control_pairs": 48,
+    "reverse_pairs": 48,
+    "reverse_control_pairs": 48,
+    "timing_step_replays": 13376,
+    "distinct_explicit_paths": 12,
+    "false_acceptances_detected": 0
+  },
+  "block_cr": {
+    "accepted_steps_reconstructed": 762,
+    "stage_solves": 6096,
+    "adaptive_rollout": false,
+    "cuda_measured": false
+  },
+  "proof_bundle": {
+    "file_name": "MOSAIC_S06_StepLedgers_20261230.zip",
+    "bytes": 55543332,
+    "sha256": "0ae5cc642a69664a0a8a6c2da5780cf304fcea4e066ed11f0af0e8a0a3bd422d",
+    "logical_entries": 818,
+    "unique_objects": 56,
+    "exclude_from_timing": [
+      "pilot_json",
+      "pilot_pre_wrms"
+    ]
+  },
+  "regression": {
+    "pytest_pass": 370,
+    "pytest_skip_cuda": 7,
+    "ctest_pass": 10,
+    "preproduct_script_exit": 1,
+    "reason": "git research extension absent after Python checks",
+    "ci_run": 52680031767
+  },
+  "new_gpu_trials": 0,
+  "device_qualification": "not_run",
+  "formal_S06_changed": false,
+  "confirmation_accessed_for_development": false,
+  "policy_use": false,
+  "release_eligible": false,
+  "release": "HOLD"
+}
