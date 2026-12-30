@@ -1,0 +1,11 @@
+{
+  "pairs": 48,
+  "actual_handoffs": 0,
+  "cpu_finished": 48,
+  "solver_wins": 0,
+  "process_wins": 0,
+  "cpu_over_overlap": 0.021790367899604698,
+  "proofs": 12,
+  "audited": 1457,
+  "release_eligible": false
+}

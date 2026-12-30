@@ -90,3 +90,12 @@ def test_control_mismatch(label, field, value):
     (r if field == "preload" else r["meta"])[field] = value
     with pytest.raises(ValueError):
         results.controls(rows, design, snaps, refs)
+
+
+def test_no_implicit_credit_for_overlap():
+    from benchmarks.s06_overlap import analyze
+    x = analyze(HERE/"overlap", DATA/"audit.jsonl")
+    equal(x, json.loads((HERE/"OVERLAP.json").read_text()))
+    assert x["pairs"] == x["cpu_finished"] == 48
+    assert x["actual_handoffs"] == x["solver_wins"] == x["process_wins"] == 0
+    assert x["proofs"] == 12 and x["audited"] == 1457
