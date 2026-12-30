@@ -1,0 +1,1896 @@
+{
+  "plan_id": "MOSAIC-SHARED-20261230",
+  "node_id": "S06",
+  "cost_margin": 0.8,
+  "uses_post_hoc_accepted_steps": false,
+  "confirmation_cells_touched": false,
+  "binary_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/build-cuda/mosaic_cohort_cowork_v10p",
+  "binary_sha256": "206bc2da060599264e76dbdee7cf652a79f7403d8804b2d0459feef72243a113",
+  "cuda_lib_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/build-cuda/libmosaic_cuda_fast.so",
+  "cuda_lib_sha256": "2b90d93876a08b8fd95bb696fbba0929ef73ba6896d5514b2dc256dceb9107e3",
+  "disjoint_refs": {
+    "cal_ref_dir": "build-verify/references-v10r-cal",
+    "confirm_ref_dir": "build-verify/references",
+    "cal_ref_sha256": {
+      "cal-0-BDF.npy": "5561bbe6a414c9d7a66b2d76d28bf41b79a525875bb17669c5ee43448046d1d9",
+      "cal-0-Radau.npy": "1e88a9a051317e732766d4b4a295769b72dcf62ba8b447084b1f3cb0e34c32ff",
+      "cal-1-BDF.npy": "5873e6f1a3faf3384bfdf3a273a42e10359bacf38f35eb922f75e15ee89ab8f6",
+      "cal-1-Radau.npy": "fbed7f048fc6733a1a6f154b9def218f7a18aae8254c2c0a8b03f68be78b6226",
+      "cal-2-BDF.npy": "b058655dd038b026cd0db98d74be1007ac1c94600a4b4e8a40992dc7f1f38c00",
+      "cal-2-Radau.npy": "9a8c8ada3cce64dab064a970a1e06e83716694ee0bb78a39f8d7299433d4af61",
+      "cal-3-BDF.npy": "08565b8b3089672680ea04dc87c2f07a4f14405c259125fa5a1032936f5b394d",
+      "cal-3-Radau.npy": "0fae8053777220fdc2616e88f0e7a8e96bae0a24aa177351d4a5150deada9ec2"
+    },
+    "confirm_ref_sha256_disjoint_checked": true,
+    "sha_overlap_count": 0,
+    "v10p_warm_timings_read": false,
+    "bdf2_jfnk_cost_substituted": false
+  },
+  "q_checksums_before_after": {
+    "checked": 105,
+    "ok": true
+  },
+  "frozen_q_n06_replay_summary": {
+    "dedicated_host": {
+      "source": "COST.json",
+      "sha256": "b38f89329a7aae6dbac61f0071e6edbc0fb078f967e7d268568e7a9354a21fda",
+      "runs": 108,
+      "cold_wall_candidates": 0,
+      "zero_init_serial_candidates": 0,
+      "minimum_init_to_budget": 2.613578901247928,
+      "loco_95": {
+        "observations_covered": 100,
+        "observations": 108,
+        "cell_medians_covered": 33,
+        "cell_medians": 36
+      }
+    },
+    "shared_host": {
+      "source": "COST_DIAGNOSTIC_CONTENDED.json",
+      "sha256": "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae",
+      "runs": 108,
+      "cold_wall_candidates": 0,
+      "zero_init_serial_candidates": 0,
+      "minimum_init_to_budget": 2.3792803927742696,
+      "loco_95": {
+        "observations_covered": 90,
+        "observations": 108,
+        "cell_medians_covered": 30,
+        "cell_medians": 36
+      }
+    }
+  },
+  "ablations": {
+    "ablation_1_causal_prefix_gate": {
+      "implementation": "benchmarks/cohort_cowork_v10p.cpp (--cold-mode causal-gate, k=4 CPU prefix, zero dlopen/CUDA on abstain, zero post-hoc accepted_steps)",
+      "results": {
+        "cal-1": {
+          "gate_decision": "CausalGateCpuAbstain",
+          "cpu_prefix_steps": 4,
+          "cpu_prefix_ns": 1025582,
+          "total_ns": 79808181.0,
+          "arm_a_total_ns": 102288307.0,
+          "traj_sha_match": true,
+          "companion_load_ns": 0,
+          "workspace_create_ns": 0
+        },
+        "cal-3": {
+          "gate_decision": "CausalGateCpuAbstain",
+          "cpu_prefix_steps": 4,
+          "cpu_prefix_ns": 413909,
+          "total_ns": 5517423.0,
+          "arm_a_total_ns": 5382208.0,
+          "traj_sha_match": true,
+          "companion_load_ns": 0,
+          "workspace_create_ns": 0
+        }
+      }
+    },
+    "ablation_2_single_slab_256b_arena": {
+      "implementation": "cuda/device_trajectory_kernels.cu (TrajectoryDeviceWorkspace: ~29 cudaMalloc -> 1 d_arena_slab, 2 cudaMallocHost -> 1 h_pinned_slab, 3 audit cudaMalloc -> 1 d_audit_slab; overflow-checked 256B alignment; current_ptrs() & arena_fp preserved)",
+      "before_build_cuda_verify": {
+        "cal-1": {
+          "cpu-abstain": {
+            "load_ns": [
+              0,
+              0,
+              0
+            ],
+            "ws_create_ns": [
+              0,
+              0,
+              0
+            ],
+            "teardown_ns": [
+              0,
+              0,
+              0
+            ],
+            "total_ns": [
+              72607546.0,
+              71965768.0,
+              72152740.0
+            ]
+          },
+          "serial-gpu": {
+            "load_ns": [
+              414040,
+              411555,
+              388321
+            ],
+            "ws_create_ns": [
+              230927710,
+              136929399,
+              142896077
+            ],
+            "teardown_ns": [
+              606432,
+              605300,
+              594890
+            ],
+            "total_ns": [
+              458196077.0,
+              364233474.0,
+              370201235.0
+            ]
+          }
+        },
+        "cal-3": {
+          "cpu-abstain": {
+            "load_ns": [
+              0,
+              0,
+              0
+            ],
+            "ws_create_ns": [
+              0,
+              0,
+              0
+            ],
+            "teardown_ns": [
+              0,
+              0,
+              0
+            ],
+            "total_ns": [
+              4820589.0,
+              4765013.0,
+              4796803.0
+            ]
+          },
+          "serial-gpu": {
+            "load_ns": [
+              383171,
+              401176,
+              404632
+            ],
+            "ws_create_ns": [
+              138910430,
+              150816393,
+              149913823
+            ],
+            "teardown_ns": [
+              461158,
+              466288,
+              458944
+            ],
+            "total_ns": [
+              144151161.0,
+              156254334.0,
+              155209486.0
+            ]
+          }
+        }
+      },
+      "after_hdd_build_cuda": {
+        "cal-1": {
+          "cpu-abstain": {
+            "load_ns": [
+              0,
+              0,
+              0
+            ],
+            "ws_create_ns": [
+              0,
+              0,
+              0
+            ],
+            "teardown_ns": [
+              0,
+              0,
+              0
+            ],
+            "total_ns": [
+              111793233.0,
+              110420808.0,
+              111082756.0
+            ]
+          },
+          "serial-gpu": {
+            "load_ns": [
+              711691,
+              445449,
+              460998
+            ],
+            "ws_create_ns": [
+              340732403,
+              182810585,
+              179909571
+            ],
+            "teardown_ns": [
+              913039,
+              820095,
+              1054857
+            ],
+            "total_ns": [
+              569041417.0,
+              410256403.0,
+              408421086.0
+            ]
+          }
+        },
+        "cal-3": {
+          "cpu-abstain": {
+            "load_ns": [
+              0,
+              0,
+              0
+            ],
+            "ws_create_ns": [
+              0,
+              0,
+              0
+            ],
+            "teardown_ns": [
+              0,
+              0,
+              0
+            ],
+            "total_ns": [
+              6474957.0,
+              5666935.0,
+              11700261.0
+            ]
+          },
+          "serial-gpu": {
+            "load_ns": [
+              518366,
+              730777,
+              642651
+            ],
+            "ws_create_ns": [
+              177319032,
+              197442279,
+              176693141
+            ],
+            "teardown_ns": [
+              628253,
+              777875,
+              619366
+            ],
+            "total_ns": [
+              185097955.0,
+              203806428.0,
+              182799064.0
+            ]
+          }
+        }
+      },
+      "shared_host_load_caveat": "ablation_before and ablation_after ran sequentially on a shared workstation; higher after-run CPU times (cal-1 72->111 ms, cal-3 4.8->5.7-11.7 ms) reflect host load variation, not arena regression. In both runs, cold primary-context init dominates workspace_create (~137-341 ms vs ~1 ms allocator overhead).",
+      "verification": {
+        "device_trajectory_kernels_log_sha256": "189c52f0781a0f70b233d93e6767fdd64762d83c87a235d65739e04d673cd926",
+        "full_dim_pde_kernels_log_sha256": "bfb368a45b4a830941606be568ba42c08bb15423e2c3f893021faf8ca913e7a3",
+        "memcheck_sanitizer": "0 errors",
+        "memcheck_log_sha256": "eaa0cbcf9ab1c77a44e123179a7e38dce6ffbdfc3cb4eccb1eb1c2825037386a",
+        "initcheck_sanitizer": "0 errors",
+        "initcheck_log_sha256": "79ae37e03bb6257f512e512b773aa2c751dbc535a6163427b551b08f4b3d4ab3",
+        "racecheck_sanitizer": "0 hazards displayed (0 errors, 0 warnings)",
+        "racecheck_log_sha256": "763b43930b315c4d0ea4179b76487ea7a34d5a8124ad5a077be683a9b1f43da9",
+        "warm_allen_cahn_65536_note": "Allen-Cahn-2D s=256 dim=65536 DOPRI5 warm 24.21x (174.054 ms CPU vs 7.190 ms GPU, max_diff=5.218e-15, pointer_stable=1)"
+      }
+    },
+    "ablation_3_kernel_transfer_decomposition": {
+      "additional_kernel_fusion_applied": false,
+      "reason": "Even after single-slab arena consolidation, cold CUDA primary-context initialization (~137-341 ms) exceeds the entire 0.8*C_lo budget on cal-0..3 (0.65-88 ms) by >2x-200x, and single-IVP 1D PCR Brusselator cal-1 body G_hi alone exceeds C_lo (>3x). Warm PCR crossover begins around n>=2048-4096 (n=4096 diagnostic: 648.58 us GPU vs 1125.56 us CPU)."
+    }
+  },
+  "cal_block": {
+    "block_name": "cal",
+    "reps_per_mode": 3,
+    "host_start": {
+      "host": "shared",
+      "load1": 22.22412109375,
+      "utc_ns": 1798608944901000545,
+      "gpu": [
+        [
+          0,
+          7770
+        ]
+      ]
+    },
+    "host_end": {
+      "host": "shared",
+      "load1": 20.70703125,
+      "utc_ns": 1798609053254986555,
+      "gpu": [
+        [
+          4,
+          7770
+        ]
+      ]
+    },
+    "all_accuracy_matched": true,
+    "total_audited_steps": 4371,
+    "total_false_acceptances": 0,
+    "admissible_serial_cells": [],
+    "admissible_overlap_cells": [],
+    "admissible_any_cells": [],
+    "causal_loco_95": {
+      "uses_post_hoc_accepted_steps": false,
+      "covariate": "log10(dim * t_span) - log10(tau)",
+      "cells": {
+        "cal-2:1e-04": {
+          "x_causal": 8.709269960975831,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -0.4070601978870201,
+            10.986790745705555
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-2:1e-06": {
+          "x_causal": 10.709269960975831,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -1.1907543763980337,
+            10.633522905465345
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-2:1e-08": {
+          "x_causal": 12.709269960975831,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            2.090370396548198,
+            12.551686879194573
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": null,
+          "overlap_abstained_reason": "non_handoff_or_fallback_in_overlap_training",
+          "pi_serial_wall_ms": [
+            193.14675051652802,
+            401.9842935779107
+          ],
+          "pi_serial_comp_ms": [
+            192.6007278503909,
+            401.0580814851234
+          ]
+        },
+        "cal-3:1e-04": {
+          "x_causal": 8.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -3.347264206428991,
+            9.61358479454104
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-3:1e-06": {
+          "x_causal": 10.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -1.5901642518697905,
+            10.507356013327657
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-3:1e-08": {
+          "x_causal": 12.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -0.5652102196763602,
+            6.275390707075801
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-0:1e-04": {
+          "x_causal": 7.40823996531185,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -72.42947138725152,
+            85.33318426127956
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-0:1e-06": {
+          "x_causal": 9.40823996531185,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -23.11331331140582,
+            106.26477171792015
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-0:1e-08": {
+          "x_causal": 11.40823996531185,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            36.2090541452327,
+            136.0747157382621
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": null,
+          "overlap_abstained_reason": "non_handoff_or_fallback_in_overlap_training",
+          "pi_serial_wall_ms": [
+            205.21193106142857,
+            630.9847289775206
+          ],
+          "pi_serial_comp_ms": [
+            204.48490763816162,
+            630.2332962013868
+          ]
+        },
+        "cal-1:1e-04": {
+          "x_causal": 8.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -62.809334128916646,
+            74.75141615666058
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-1:1e-06": {
+          "x_causal": 10.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -26.345474485317098,
+            115.18631568748471
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-1:1e-08": {
+          "x_causal": 12.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -4.501713250332664,
+            75.55235399061843
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        }
+      },
+      "serial_pi_pass_count": 0,
+      "overlap_pi_pass_count": 0,
+      "observations_covered": 14,
+      "observations_total": 18,
+      "abstentions": [
+        "cal-2:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-2:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-3:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-3:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-3:1e-08: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-0:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-0:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-1:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-1:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-1:1e-08: non_positive_or_degenerate_cpu_pi_lo"
+      ]
+    },
+    "cells": {
+      "cal-0:1e-04": {
+        "route": "RODAS5P_BANDED",
+        "dim": 256,
+        "tau": 0.0001,
+        "rtol": 0.0001,
+        "atol": 1e-06,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 7.979145,
+          "cpu_hi_ms": 8.257308,
+          "budget_ms": 6.383316,
+          "budget_floor_ns": 6383316,
+          "companion_load_hi_ms": 4.565237,
+          "workspace_create_hi_ms": 483.40892599999995,
+          "init_hi_ms": 484.136798,
+          "gpu_hi_ms": 27.212729,
+          "teardown_hi_ms": 1.2889,
+          "serial_unassigned_hi_ms": 0.195599,
+          "serial_component_sum_hi_ms": 512.638427,
+          "serial_wall_hi_ms": 503.28597399999995,
+          "overlap_wall_hi_ms": 308.81996499999997,
+          "serial_deficit_ms": 506.255111,
+          "overlap_deficit_ms": 302.436649,
+          "init_to_budget": 75.84409075157802,
+          "gpu_to_cpu": 3.410481824807044,
+          "zero_init_headroom_us": -22156.025,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8",
+          "serial-gpu": "f269584c2b351a142c98879f77b3600451c3e9b105046afb239fd04f724c9929",
+          "overlap-cowork": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-0:1e-06": {
+        "route": "RODAS5P_BANDED",
+        "dim": 256,
+        "tau": 1e-06,
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 8.738076,
+          "cpu_hi_ms": 15.215919,
+          "budget_ms": 6.9904608,
+          "budget_floor_ns": 6990460,
+          "companion_load_hi_ms": 2.1227419999999997,
+          "workspace_create_hi_ms": 300.306354,
+          "init_hi_ms": 302.42909599999996,
+          "gpu_hi_ms": 21.585307999999998,
+          "teardown_hi_ms": 1.405169,
+          "serial_unassigned_hi_ms": 0.6445759999999999,
+          "serial_component_sum_hi_ms": 325.41957299999996,
+          "serial_wall_hi_ms": 325.859875,
+          "overlap_wall_hi_ms": 300.582487,
+          "serial_deficit_ms": 318.8694142,
+          "overlap_deficit_ms": 293.59202619999996,
+          "init_to_budget": 43.263113069742126,
+          "gpu_to_cpu": 2.470258670215274,
+          "zero_init_headroom_us": -16440.3182,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725",
+          "serial-gpu": "220b2610813222443c0fb7bdb1b4c913d4fbeea1305e5485defce61c3bcf5f0b",
+          "overlap-cowork": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-0:1e-08": {
+        "route": "RODAS5P_BANDED",
+        "dim": 256,
+        "tau": 1e-08,
+        "rtol": 1e-09,
+        "atol": 1.0000000000000001e-11,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 21.623651,
+          "cpu_hi_ms": 29.335711999999997,
+          "budget_ms": 17.2989208,
+          "budget_floor_ns": 17298920,
+          "companion_load_hi_ms": 0.997802,
+          "workspace_create_hi_ms": 312.999871,
+          "init_hi_ms": 313.99767299999996,
+          "gpu_hi_ms": 59.109390999999995,
+          "teardown_hi_ms": 1.416942,
+          "serial_unassigned_hi_ms": 0.33924,
+          "serial_component_sum_hi_ms": 374.524006,
+          "serial_wall_hi_ms": 374.16299499999997,
+          "overlap_wall_hi_ms": 304.531255,
+          "serial_deficit_ms": 357.22508519999997,
+          "overlap_deficit_ms": 287.23233419999997,
+          "init_to_budget": 18.15128681322132,
+          "gpu_to_cpu": 2.7335527659043333,
+          "zero_init_headroom_us": -43473.6352,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "d22837a16993c56808d7437c2d779249c85c0d56542415e61c579705c431cb61",
+          "serial-gpu": "6f35731cc5d6be213e39e8116d24115a2731a0bdd8dc5ee32f23ae576bc91b2b",
+          "overlap-cowork": "d22837a16993c56808d7437c2d779249c85c0d56542415e61c579705c431cb61"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-1:1e-04": {
+        "route": "RODAS5P_BANDED",
+        "dim": 1024,
+        "tau": 0.0001,
+        "rtol": 0.0001,
+        "atol": 1e-06,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 26.784964,
+          "cpu_hi_ms": 46.989931,
+          "budget_ms": 21.4279712,
+          "budget_floor_ns": 21427971,
+          "companion_load_hi_ms": 1.120553,
+          "workspace_create_hi_ms": 356.394416,
+          "init_hi_ms": 357.30870999999996,
+          "gpu_hi_ms": 65.014676,
+          "teardown_hi_ms": 1.669698,
+          "serial_unassigned_hi_ms": 0.994856,
+          "serial_component_sum_hi_ms": 423.99308399999995,
+          "serial_wall_hi_ms": 423.817202,
+          "overlap_wall_hi_ms": 337.049402,
+          "serial_deficit_ms": 402.5651128,
+          "overlap_deficit_ms": 315.6214308,
+          "init_to_budget": 16.674873540991133,
+          "gpu_to_cpu": 2.427282560469374,
+          "zero_init_headroom_us": -46074.4548,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "a32d5fbd68fd204b0133c146c4edd0b172eae8c94d7fa0960ffaaa9dd97a1420",
+          "serial-gpu": "69fdb44a60acfda856eb10cf4b2fa98e5e7bfcc56fb789083768fd0112782266",
+          "overlap-cowork": "a32d5fbd68fd204b0133c146c4edd0b172eae8c94d7fa0960ffaaa9dd97a1420"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-1:1e-06": {
+        "route": "RODAS5P_BANDED",
+        "dim": 1024,
+        "tau": 1e-06,
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 43.913129999999995,
+          "cpu_hi_ms": 56.031648999999994,
+          "budget_ms": 35.130504,
+          "budget_floor_ns": 35130504,
+          "companion_load_hi_ms": 0.8164199999999999,
+          "workspace_create_hi_ms": 282.39873,
+          "init_hi_ms": 283.17132699999996,
+          "gpu_hi_ms": 82.608049,
+          "teardown_hi_ms": 1.3142479999999999,
+          "serial_unassigned_hi_ms": 0.741738,
+          "serial_component_sum_hi_ms": 367.093624,
+          "serial_wall_hi_ms": 367.48389099999997,
+          "overlap_wall_hi_ms": 279.469578,
+          "serial_deficit_ms": 332.353387,
+          "overlap_deficit_ms": 244.33907399999998,
+          "init_to_budget": 8.060554070046932,
+          "gpu_to_cpu": 1.881169686606261,
+          "zero_init_headroom_us": -49393.078,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "b550c82698c7d6d946e0a8579c12f4f604b22791529a12b03d21941176b1d671",
+          "serial-gpu": "9007c47fba304cdd212733e0f270b1679e34a7b8122d23788cd889af52c2796c",
+          "overlap-cowork": "b550c82698c7d6d946e0a8579c12f4f604b22791529a12b03d21941176b1d671"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-1:1e-08": {
+        "route": "RODAS5P_BANDED",
+        "dim": 1024,
+        "tau": 1e-08,
+        "rtol": 1e-09,
+        "atol": 1.0000000000000001e-11,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 112.809867,
+          "cpu_hi_ms": 118.00118499999999,
+          "budget_ms": 90.2478936,
+          "budget_floor_ns": 90247893,
+          "companion_load_hi_ms": 1.113019,
+          "workspace_create_hi_ms": 342.161028,
+          "init_hi_ms": 343.274047,
+          "gpu_hi_ms": 226.957807,
+          "teardown_hi_ms": 1.331451,
+          "serial_unassigned_hi_ms": 1.0314349999999999,
+          "serial_component_sum_hi_ms": 571.563305,
+          "serial_wall_hi_ms": 572.59474,
+          "overlap_wall_hi_ms": 290.51567,
+          "serial_deficit_ms": 482.34684639999995,
+          "overlap_deficit_ms": 200.26777639999997,
+          "init_to_budget": 3.8036793248767857,
+          "gpu_to_cpu": 2.011861311741463,
+          "zero_init_headroom_us": -139072.7994,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "dc138139b39f6456f15e17c9e89adf180a07892c8f7e9d0ad267e43501d4f94f",
+          "serial-gpu": "0997ec46a0a07306f24ec127ca47f5d32361027b7555a49423087b6564c1d525",
+          "overlap-cowork": "0e50deb1edec0eee7dbea2fd5b554a0647f2f4f314cecb335ea820af2f8975be"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": false
+        }
+      },
+      "cal-2:1e-04": {
+        "route": "DOPRI5_DENSE",
+        "dim": 512,
+        "tau": 0.0001,
+        "rtol": 0.0001,
+        "atol": 1e-06,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 1.6413849999999999,
+          "cpu_hi_ms": 4.261255,
+          "budget_ms": 1.313108,
+          "budget_floor_ns": 1313108,
+          "companion_load_hi_ms": 2.692387,
+          "workspace_create_hi_ms": 304.798764,
+          "init_hi_ms": 307.491151,
+          "gpu_hi_ms": 2.158801,
+          "teardown_hi_ms": 0.890529,
+          "serial_unassigned_hi_ms": 0.46776999999999996,
+          "serial_component_sum_hi_ms": 310.540481,
+          "serial_wall_hi_ms": 310.673721,
+          "overlap_wall_hi_ms": 298.961168,
+          "serial_deficit_ms": 309.360613,
+          "overlap_deficit_ms": 297.64806,
+          "init_to_budget": 234.1704954961816,
+          "gpu_to_cpu": 1.3152313442610966,
+          "zero_init_headroom_us": -2109.676,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "857c26109e36c327d4dd193f42a5d97b1beb66b19f2ff5501db519632faf86c6",
+          "serial-gpu": "7ce83e7732f0c51ba987698701d476b362a4f69e920f20de538d1598f0d0d73d",
+          "overlap-cowork": "857c26109e36c327d4dd193f42a5d97b1beb66b19f2ff5501db519632faf86c6"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-2:1e-06": {
+        "route": "TSIT5_DENSE",
+        "dim": 512,
+        "tau": 1e-06,
+        "rtol": 1e-07,
+        "atol": 9.999999999999999e-10,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 2.789069,
+          "cpu_hi_ms": 5.608636,
+          "budget_ms": 2.2312552,
+          "budget_floor_ns": 2231255,
+          "companion_load_hi_ms": 1.112047,
+          "workspace_create_hi_ms": 297.998925,
+          "init_hi_ms": 298.75479,
+          "gpu_hi_ms": 3.55287,
+          "teardown_hi_ms": 0.932859,
+          "serial_unassigned_hi_ms": 0.458553,
+          "serial_component_sum_hi_ms": 303.240519,
+          "serial_wall_hi_ms": 303.64023199999997,
+          "overlap_wall_hi_ms": 262.453142,
+          "serial_deficit_ms": 301.4089768,
+          "overlap_deficit_ms": 260.2218868,
+          "init_to_budget": 133.8953921541561,
+          "gpu_to_cpu": 1.2738551824999669,
+          "zero_init_headroom_us": -2654.1868,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "34d09f71f67c3aa3c1e664c81b79f4181baa6c48febb7288b49e742a93a11804",
+          "serial-gpu": "7c237da299b93a436f80ecb2a419b4f365a43f2443ad83120c01c78da25b382e",
+          "overlap-cowork": "34d09f71f67c3aa3c1e664c81b79f4181baa6c48febb7288b49e742a93a11804"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-2:1e-08": {
+        "route": "DOPRI5_DENSE",
+        "dim": 512,
+        "tau": 1e-08,
+        "rtol": 1e-08,
+        "atol": 1e-10,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 2.053883,
+          "cpu_hi_ms": 2.260262,
+          "budget_ms": 1.6431064,
+          "budget_floor_ns": 1643106,
+          "companion_load_hi_ms": 0.939101,
+          "workspace_create_hi_ms": 302.493893,
+          "init_hi_ms": 303.294723,
+          "gpu_hi_ms": 5.161954,
+          "teardown_hi_ms": 1.293169,
+          "serial_unassigned_hi_ms": 0.48689699999999997,
+          "serial_component_sum_hi_ms": 309.749846,
+          "serial_wall_hi_ms": 310.010126,
+          "overlap_wall_hi_ms": 272.42643,
+          "serial_deficit_ms": 308.3670196,
+          "overlap_deficit_ms": 270.7833236,
+          "init_to_budget": 184.58617348213116,
+          "gpu_to_cpu": 2.5132658481520127,
+          "zero_init_headroom_us": -5072.2966,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "989291f2ff95cf23c7c1c771c5f201fe72eb801f0268a3d4bfa9e5f3bea54173",
+          "serial-gpu": "25357606e0f3999648f1bd657c5ee2201dde8a74838a253d10068546180f7253",
+          "overlap-cowork": "989291f2ff95cf23c7c1c771c5f201fe72eb801f0268a3d4bfa9e5f3bea54173"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-3:1e-04": {
+        "route": "TSIT5_DENSE",
+        "dim": 1024,
+        "tau": 0.0001,
+        "rtol": 1e-05,
+        "atol": 1.0000000000000001e-07,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 4.819478,
+          "cpu_hi_ms": 6.180224,
+          "budget_ms": 3.8555824,
+          "budget_floor_ns": 3855582,
+          "companion_load_hi_ms": 1.137605,
+          "workspace_create_hi_ms": 310.162807,
+          "init_hi_ms": 311.00735,
+          "gpu_hi_ms": 2.803987,
+          "teardown_hi_ms": 1.104102,
+          "serial_unassigned_hi_ms": 0.88081,
+          "serial_component_sum_hi_ms": 314.915439,
+          "serial_wall_hi_ms": 315.288791,
+          "overlap_wall_hi_ms": 256.29724,
+          "serial_deficit_ms": 311.4332086,
+          "overlap_deficit_ms": 252.44165759999998,
+          "init_to_budget": 80.66416892036855,
+          "gpu_to_cpu": 0.5818030500398591,
+          "zero_init_headroom_us": -688.3556,
+          "ideal_overlap_cpu_threshold_ms": 596.0776500723091,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "7534e7802a8a1a79778a112953c7694074cf68e1491cf8bbbe615309b8f62edf",
+          "serial-gpu": "47e3fd1c250487e6b58487ddae14b28fbe0094607638eb31832fd646a6105a37",
+          "overlap-cowork": "7534e7802a8a1a79778a112953c7694074cf68e1491cf8bbbe615309b8f62edf"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-3:1e-06": {
+        "route": "DOPRI5_DENSE",
+        "dim": 1024,
+        "tau": 1e-06,
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 3.5396449999999997,
+          "cpu_hi_ms": 5.350518999999999,
+          "budget_ms": 2.831716,
+          "budget_floor_ns": 2831716,
+          "companion_load_hi_ms": 1.1626919999999998,
+          "workspace_create_hi_ms": 336.167171,
+          "init_hi_ms": 337.329863,
+          "gpu_hi_ms": 2.984899,
+          "teardown_hi_ms": 1.573917,
+          "serial_unassigned_hi_ms": 0.97514,
+          "serial_component_sum_hi_ms": 341.88867899999997,
+          "serial_wall_hi_ms": 341.976175,
+          "overlap_wall_hi_ms": 267.03862499999997,
+          "serial_deficit_ms": 339.144459,
+          "overlap_deficit_ms": 264.206909,
+          "init_to_budget": 119.12559840040456,
+          "gpu_to_cpu": 0.8432763737606455,
+          "zero_init_headroom_us": -2698.612,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "27b81a97fd9d5d7b009224d8dcfa64bf74fd83ea0ce7c67a00722ba3b3404de6",
+          "serial-gpu": "173d466a2fae90414b779de44cd58c0fbc9499770c7aef926a6d4d832021dcc7",
+          "overlap-cowork": "27b81a97fd9d5d7b009224d8dcfa64bf74fd83ea0ce7c67a00722ba3b3404de6"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-3:1e-08": {
+        "route": "DOPRI5_DENSE",
+        "dim": 1024,
+        "tau": 1e-08,
+        "rtol": 1e-08,
+        "atol": 1e-10,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 6.424904,
+          "cpu_hi_ms": 10.029822,
+          "budget_ms": 5.1399232,
+          "budget_floor_ns": 5139923,
+          "companion_load_hi_ms": 3.6651909999999996,
+          "workspace_create_hi_ms": 336.957646,
+          "init_hi_ms": 338.276633,
+          "gpu_hi_ms": 4.810942,
+          "teardown_hi_ms": 1.180606,
+          "serial_unassigned_hi_ms": 0.9534969999999999,
+          "serial_component_sum_hi_ms": 344.26818099999997,
+          "serial_wall_hi_ms": 345.221678,
+          "overlap_wall_hi_ms": 297.534851,
+          "serial_deficit_ms": 340.0817548,
+          "overlap_deficit_ms": 292.3949278,
+          "init_to_budget": 65.81355787572858,
+          "gpu_to_cpu": 0.7487959353166989,
+          "zero_init_headroom_us": -1805.1218,
+          "ideal_overlap_cpu_threshold_ms": 1659.5648357716063,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+          "serial-gpu": "e30ecf963ad06ccf56bdb4bc2bb5a2b241249e6d52bb82406d54d04b45e62e55",
+          "overlap-cowork": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      }
+    }
+  },
+  "holdout_block": {
+    "block_name": "holdout",
+    "reps_per_mode": 3,
+    "host_start": {
+      "host": "shared",
+      "load1": 20.70703125,
+      "utc_ns": 1798609053306090928,
+      "gpu": [
+        [
+          0,
+          7770
+        ]
+      ]
+    },
+    "host_end": {
+      "host": "shared",
+      "load1": 21.09521484375,
+      "utc_ns": 1798609161789842199,
+      "gpu": [
+        [
+          0,
+          7770
+        ]
+      ]
+    },
+    "all_accuracy_matched": true,
+    "total_audited_steps": 4371,
+    "total_false_acceptances": 0,
+    "admissible_serial_cells": [],
+    "admissible_overlap_cells": [],
+    "admissible_any_cells": [],
+    "causal_loco_95": {
+      "uses_post_hoc_accepted_steps": false,
+      "covariate": "log10(dim * t_span) - log10(tau)",
+      "cells": {
+        "cal-2:1e-04": {
+          "x_causal": 8.709269960975831,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -0.6666087419931506,
+            10.338794675346257
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-2:1e-06": {
+          "x_causal": 10.709269960975831,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -0.48478677578888085,
+            10.380541161986567
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-2:1e-08": {
+          "x_causal": 12.709269960975831,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            2.6396771428091164,
+            13.315294459391966
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": null,
+          "overlap_abstained_reason": "non_handoff_or_fallback_in_overlap_training",
+          "pi_serial_wall_ms": [
+            164.22950718571406,
+            367.605024972274
+          ],
+          "pi_serial_comp_ms": [
+            163.53150297148272,
+            366.9808222065353
+          ]
+        },
+        "cal-3:1e-04": {
+          "x_causal": 8.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -4.049825771619027,
+            8.012231607037515
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-3:1e-06": {
+          "x_causal": 10.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -1.3839815779806788,
+            10.287967706922675
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-3:1e-08": {
+          "x_causal": 12.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -0.08759927595059658,
+            7.33019242068515
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-0:1e-04": {
+          "x_causal": 7.40823996531185,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -65.62492607635285,
+            87.89223601259475
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-0:1e-06": {
+          "x_causal": 9.40823996531185,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -20.638045325889912,
+            105.18078494298408
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-0:1e-08": {
+          "x_causal": 11.40823996531185,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            31.865552976270138,
+            135.81222027577053
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": null,
+          "overlap_abstained_reason": "non_handoff_or_fallback_in_overlap_training",
+          "pi_serial_wall_ms": [
+            303.16740577015787,
+            623.9058880498637
+          ],
+          "pi_serial_comp_ms": [
+            302.57207472416997,
+            622.7653977768346
+          ]
+        },
+        "cal-1:1e-04": {
+          "x_causal": 8.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -58.75277778996531,
+            69.2698073442856
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-1:1e-06": {
+          "x_causal": 10.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -23.363024130515882,
+            114.98272232176082
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        },
+        "cal-1:1e-08": {
+          "x_causal": 12.010299956639813,
+          "covariate": "log10(dim * t_span) - log10(tau)",
+          "uses_post_hoc_accepted_steps": false,
+          "pi_cpu_ms": [
+            -3.1535832002095674,
+            73.92357679131086
+          ],
+          "serial_pi_pass_08": false,
+          "overlap_pi_pass_08": false,
+          "serial_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo",
+          "overlap_abstained_reason": "non_positive_or_degenerate_cpu_pi_lo"
+        }
+      },
+      "serial_pi_pass_count": 0,
+      "overlap_pi_pass_count": 0,
+      "observations_covered": 15,
+      "observations_total": 18,
+      "abstentions": [
+        "cal-2:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-2:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-3:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-3:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-3:1e-08: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-0:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-0:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-1:1e-04: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-1:1e-06: non_positive_or_degenerate_cpu_pi_lo",
+        "cal-1:1e-08: non_positive_or_degenerate_cpu_pi_lo"
+      ]
+    },
+    "cells": {
+      "cal-0:1e-04": {
+        "route": "RODAS5P_BANDED",
+        "dim": 256,
+        "tau": 0.0001,
+        "rtol": 0.0001,
+        "atol": 1e-06,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 7.449356,
+          "cpu_hi_ms": 7.758699999999999,
+          "budget_ms": 5.9594848,
+          "budget_floor_ns": 5959484,
+          "companion_load_hi_ms": 0.8509049999999999,
+          "workspace_create_hi_ms": 323.22826,
+          "init_hi_ms": 324.045771,
+          "gpu_hi_ms": 16.898054,
+          "teardown_hi_ms": 1.3061829999999999,
+          "serial_unassigned_hi_ms": 0.236836,
+          "serial_component_sum_hi_ms": 342.250008,
+          "serial_wall_hi_ms": 342.413046,
+          "overlap_wall_hi_ms": 302.201905,
+          "serial_deficit_ms": 336.45356119999997,
+          "overlap_deficit_ms": 296.24242019999997,
+          "init_to_budget": 54.374796123315896,
+          "gpu_to_cpu": 2.268391254223855,
+          "zero_init_headroom_us": -12407.7902,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8",
+          "serial-gpu": "f269584c2b351a142c98879f77b3600451c3e9b105046afb239fd04f724c9929",
+          "overlap-cowork": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-0:1e-06": {
+        "route": "RODAS5P_BANDED",
+        "dim": 256,
+        "tau": 1e-06,
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 10.868323,
+          "cpu_hi_ms": 13.933613,
+          "budget_ms": 8.6946584,
+          "budget_floor_ns": 8694658,
+          "companion_load_hi_ms": 1.170957,
+          "workspace_create_hi_ms": 300.646552,
+          "init_hi_ms": 301.57368099999997,
+          "gpu_hi_ms": 22.224176,
+          "teardown_hi_ms": 2.458847,
+          "serial_unassigned_hi_ms": 0.33028399999999997,
+          "serial_component_sum_hi_ms": 326.256704,
+          "serial_wall_hi_ms": 324.776793,
+          "overlap_wall_hi_ms": 297.905356,
+          "serial_deficit_ms": 317.56204560000003,
+          "overlap_deficit_ms": 289.2106976,
+          "init_to_budget": 34.68493724836849,
+          "gpu_to_cpu": 2.044857886538705,
+          "zero_init_headroom_us": -15786.1636,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725",
+          "serial-gpu": "220b2610813222443c0fb7bdb1b4c913d4fbeea1305e5485defce61c3bcf5f0b",
+          "overlap-cowork": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-0:1e-08": {
+        "route": "RODAS5P_BANDED",
+        "dim": 256,
+        "tau": 1e-08,
+        "rtol": 1e-09,
+        "atol": 1.0000000000000001e-11,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 27.27454,
+          "cpu_hi_ms": 29.1312,
+          "budget_ms": 21.819632,
+          "budget_floor_ns": 21819632,
+          "companion_load_hi_ms": 2.054464,
+          "workspace_create_hi_ms": 362.749579,
+          "init_hi_ms": 364.804043,
+          "gpu_hi_ms": 58.645193,
+          "teardown_hi_ms": 2.290278,
+          "serial_unassigned_hi_ms": 0.630258,
+          "serial_component_sum_hi_ms": 425.739514,
+          "serial_wall_hi_ms": 426.300862,
+          "overlap_wall_hi_ms": 349.842613,
+          "serial_deficit_ms": 404.48123,
+          "overlap_deficit_ms": 328.02298099999996,
+          "init_to_budget": 16.71907404304527,
+          "gpu_to_cpu": 2.1501808279809667,
+          "zero_init_headroom_us": -39677.187,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "d22837a16993c56808d7437c2d779249c85c0d56542415e61c579705c431cb61",
+          "serial-gpu": "6f35731cc5d6be213e39e8116d24115a2731a0bdd8dc5ee32f23ae576bc91b2b",
+          "overlap-cowork": "d22837a16993c56808d7437c2d779249c85c0d56542415e61c579705c431cb61"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-1:1e-04": {
+        "route": "RODAS5P_BANDED",
+        "dim": 1024,
+        "tau": 0.0001,
+        "rtol": 0.0001,
+        "atol": 1e-06,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 34.944122,
+          "cpu_hi_ms": 48.674972999999994,
+          "budget_ms": 27.9552976,
+          "budget_floor_ns": 27955297,
+          "companion_load_hi_ms": 1.3948699999999998,
+          "workspace_create_hi_ms": 327.389306,
+          "init_hi_ms": 328.19566699999996,
+          "gpu_hi_ms": 64.789469,
+          "teardown_hi_ms": 1.422753,
+          "serial_unassigned_hi_ms": 1.210412,
+          "serial_component_sum_hi_ms": 394.40788899999995,
+          "serial_wall_hi_ms": 394.272403,
+          "overlap_wall_hi_ms": 300.592228,
+          "serial_deficit_ms": 366.45259139999996,
+          "overlap_deficit_ms": 272.6369304,
+          "init_to_budget": 11.740016926165723,
+          "gpu_to_cpu": 1.8540877633153867,
+          "zero_init_headroom_us": -39241.5204,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "a32d5fbd68fd204b0133c146c4edd0b172eae8c94d7fa0960ffaaa9dd97a1420",
+          "serial-gpu": "69fdb44a60acfda856eb10cf4b2fa98e5e7bfcc56fb789083768fd0112782266",
+          "overlap-cowork": "a32d5fbd68fd204b0133c146c4edd0b172eae8c94d7fa0960ffaaa9dd97a1420"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-1:1e-06": {
+        "route": "RODAS5P_BANDED",
+        "dim": 1024,
+        "tau": 1e-06,
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 40.866679999999995,
+          "cpu_hi_ms": 46.851304,
+          "budget_ms": 32.693344,
+          "budget_floor_ns": 32693344,
+          "companion_load_hi_ms": 0.958989,
+          "workspace_create_hi_ms": 360.791404,
+          "init_hi_ms": 361.562338,
+          "gpu_hi_ms": 82.90601199999999,
+          "teardown_hi_ms": 1.525817,
+          "serial_unassigned_hi_ms": 0.8070109999999999,
+          "serial_component_sum_hi_ms": 445.994167,
+          "serial_wall_hi_ms": 446.67534,
+          "overlap_wall_hi_ms": 329.841134,
+          "serial_deficit_ms": 413.981996,
+          "overlap_deficit_ms": 297.14779,
+          "init_to_budget": 11.059203304501368,
+          "gpu_to_cpu": 2.028694574651036,
+          "zero_init_headroom_us": -52419.658,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "b550c82698c7d6d946e0a8579c12f4f604b22791529a12b03d21941176b1d671",
+          "serial-gpu": "9007c47fba304cdd212733e0f270b1679e34a7b8122d23788cd889af52c2796c",
+          "overlap-cowork": "bc53c452be3325b9cbe1b14b158742d24bfe7c1d29987ead3144202aa829ab7f"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": false
+        }
+      },
+      "cal-1:1e-08": {
+        "route": "RODAS5P_BANDED",
+        "dim": 1024,
+        "tau": 1e-08,
+        "rtol": 1e-09,
+        "atol": 1.0000000000000001e-11,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 112.008539,
+          "cpu_hi_ms": 115.334391,
+          "budget_ms": 89.6068312,
+          "budget_floor_ns": 89606831,
+          "companion_load_hi_ms": 1.263152,
+          "workspace_create_hi_ms": 350.563582,
+          "init_hi_ms": 351.458189,
+          "gpu_hi_ms": 226.960239,
+          "teardown_hi_ms": 1.9368619999999999,
+          "serial_unassigned_hi_ms": 1.266057,
+          "serial_component_sum_hi_ms": 580.35529,
+          "serial_wall_hi_ms": 580.8593609999999,
+          "overlap_wall_hi_ms": 429.00426699999997,
+          "serial_deficit_ms": 491.2525298,
+          "overlap_deficit_ms": 339.3974358,
+          "init_to_budget": 3.9222253961369855,
+          "gpu_to_cpu": 2.0262762198871282,
+          "zero_init_headroom_us": -140556.3268,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "dc138139b39f6456f15e17c9e89adf180a07892c8f7e9d0ad267e43501d4f94f",
+          "serial-gpu": "0997ec46a0a07306f24ec127ca47f5d32361027b7555a49423087b6564c1d525",
+          "overlap-cowork": "7117d45e1914d9bdc29892acd832cc46b46256aa12e41bb89457d1edc303dcdb"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": false
+        }
+      },
+      "cal-2:1e-04": {
+        "route": "DOPRI5_DENSE",
+        "dim": 512,
+        "tau": 0.0001,
+        "rtol": 0.0001,
+        "atol": 1e-06,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 1.655482,
+          "cpu_hi_ms": 1.9242979999999998,
+          "budget_ms": 1.3243856,
+          "budget_floor_ns": 1324385,
+          "companion_load_hi_ms": 1.0715599999999998,
+          "workspace_create_hi_ms": 301.700898,
+          "init_hi_ms": 302.772458,
+          "gpu_hi_ms": 2.209686,
+          "teardown_hi_ms": 0.8902089999999999,
+          "serial_unassigned_hi_ms": 0.46463499999999996,
+          "serial_component_sum_hi_ms": 305.872353,
+          "serial_wall_hi_ms": 306.169283,
+          "overlap_wall_hi_ms": 230.53999299999998,
+          "serial_deficit_ms": 304.8448974,
+          "overlap_deficit_ms": 229.21560739999998,
+          "init_to_budget": 228.6135231310277,
+          "gpu_to_cpu": 1.3347689675876875,
+          "zero_init_headroom_us": -2240.1444,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "857c26109e36c327d4dd193f42a5d97b1beb66b19f2ff5501db519632faf86c6",
+          "serial-gpu": "7ce83e7732f0c51ba987698701d476b362a4f69e920f20de538d1598f0d0d73d",
+          "overlap-cowork": "857c26109e36c327d4dd193f42a5d97b1beb66b19f2ff5501db519632faf86c6"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-2:1e-06": {
+        "route": "TSIT5_DENSE",
+        "dim": 512,
+        "tau": 1e-06,
+        "rtol": 1e-07,
+        "atol": 9.999999999999999e-10,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 2.5200419999999997,
+          "cpu_hi_ms": 6.775957,
+          "budget_ms": 2.0160336,
+          "budget_floor_ns": 2016033,
+          "companion_load_hi_ms": 0.90708,
+          "workspace_create_hi_ms": 302.652925,
+          "init_hi_ms": 303.214674,
+          "gpu_hi_ms": 3.5431209999999997,
+          "teardown_hi_ms": 1.131724,
+          "serial_unassigned_hi_ms": 0.451032,
+          "serial_component_sum_hi_ms": 307.889519,
+          "serial_wall_hi_ms": 308.163797,
+          "overlap_wall_hi_ms": 263.23227199999997,
+          "serial_deficit_ms": 306.1477634,
+          "overlap_deficit_ms": 261.2162384,
+          "init_to_budget": 150.40159747337543,
+          "gpu_to_cpu": 1.405976963875999,
+          "zero_init_headroom_us": -2933.0894,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "34d09f71f67c3aa3c1e664c81b79f4181baa6c48febb7288b49e742a93a11804",
+          "serial-gpu": "7c237da299b93a436f80ecb2a419b4f365a43f2443ad83120c01c78da25b382e",
+          "overlap-cowork": "34d09f71f67c3aa3c1e664c81b79f4181baa6c48febb7288b49e742a93a11804"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-2:1e-08": {
+        "route": "DOPRI5_DENSE",
+        "dim": 512,
+        "tau": 1e-08,
+        "rtol": 1e-08,
+        "atol": 1e-10,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 3.350708,
+          "cpu_hi_ms": 3.5440229999999997,
+          "budget_ms": 2.6805664,
+          "budget_floor_ns": 2680566,
+          "companion_load_hi_ms": 1.07159,
+          "workspace_create_hi_ms": 251.613454,
+          "init_hi_ms": 252.11012,
+          "gpu_hi_ms": 4.277015,
+          "teardown_hi_ms": 1.1814879999999999,
+          "serial_unassigned_hi_ms": 0.467742,
+          "serial_component_sum_hi_ms": 257.568623,
+          "serial_wall_hi_ms": 257.554916,
+          "overlap_wall_hi_ms": 243.617035,
+          "serial_deficit_ms": 254.88805659999997,
+          "overlap_deficit_ms": 240.93646859999998,
+          "init_to_budget": 94.05106323797837,
+          "gpu_to_cpu": 1.2764511261500555,
+          "zero_init_headroom_us": -2919.3436,
+          "ideal_overlap_cpu_threshold_ms": null,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "989291f2ff95cf23c7c1c771c5f201fe72eb801f0268a3d4bfa9e5f3bea54173",
+          "serial-gpu": "25357606e0f3999648f1bd657c5ee2201dde8a74838a253d10068546180f7253",
+          "overlap-cowork": "989291f2ff95cf23c7c1c771c5f201fe72eb801f0268a3d4bfa9e5f3bea54173"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-3:1e-04": {
+        "route": "TSIT5_DENSE",
+        "dim": 1024,
+        "tau": 0.0001,
+        "rtol": 1e-05,
+        "atol": 1.0000000000000001e-07,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 4.72474,
+          "cpu_hi_ms": 5.618875,
+          "budget_ms": 3.779792,
+          "budget_floor_ns": 3779792,
+          "companion_load_hi_ms": 1.133027,
+          "workspace_create_hi_ms": 318.830063,
+          "init_hi_ms": 319.63082299999996,
+          "gpu_hi_ms": 2.996831,
+          "teardown_hi_ms": 1.088492,
+          "serial_unassigned_hi_ms": 0.900017,
+          "serial_component_sum_hi_ms": 323.716146,
+          "serial_wall_hi_ms": 324.388335,
+          "overlap_wall_hi_ms": 268.025083,
+          "serial_deficit_ms": 320.608543,
+          "overlap_deficit_ms": 264.245291,
+          "init_to_budget": 84.5630719891465,
+          "gpu_to_cpu": 0.6342848495366941,
+          "zero_init_headroom_us": -977.72,
+          "ideal_overlap_cpu_threshold_ms": 705.3901480905267,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "7534e7802a8a1a79778a112953c7694074cf68e1491cf8bbbe615309b8f62edf",
+          "serial-gpu": "47e3fd1c250487e6b58487ddae14b28fbe0094607638eb31832fd646a6105a37",
+          "overlap-cowork": "7534e7802a8a1a79778a112953c7694074cf68e1491cf8bbbe615309b8f62edf"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-3:1e-06": {
+        "route": "DOPRI5_DENSE",
+        "dim": 1024,
+        "tau": 1e-06,
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 3.2041619999999997,
+          "cpu_hi_ms": 5.2658,
+          "budget_ms": 2.5633296,
+          "budget_floor_ns": 2563329,
+          "companion_load_hi_ms": 1.520166,
+          "workspace_create_hi_ms": 302.98693099999997,
+          "init_hi_ms": 304.050317,
+          "gpu_hi_ms": 2.537083,
+          "teardown_hi_ms": 0.7887879999999999,
+          "serial_unassigned_hi_ms": 1.038969,
+          "serial_component_sum_hi_ms": 307.376188,
+          "serial_wall_hi_ms": 308.09421199999997,
+          "overlap_wall_hi_ms": 251.05020499999998,
+          "serial_deficit_ms": 305.53088239999994,
+          "overlap_deficit_ms": 248.4868754,
+          "init_to_budget": 118.61538094827914,
+          "gpu_to_cpu": 0.7918085914507443,
+          "zero_init_headroom_us": -1801.5104,
+          "ideal_overlap_cpu_threshold_ms": 7727.689735586438,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "27b81a97fd9d5d7b009224d8dcfa64bf74fd83ea0ce7c67a00722ba3b3404de6",
+          "serial-gpu": "173d466a2fae90414b779de44cd58c0fbc9499770c7aef926a6d4d832021dcc7",
+          "overlap-cowork": "27b81a97fd9d5d7b009224d8dcfa64bf74fd83ea0ce7c67a00722ba3b3404de6"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      },
+      "cal-3:1e-08": {
+        "route": "DOPRI5_DENSE",
+        "dim": 1024,
+        "tau": 1e-08,
+        "rtol": 1e-08,
+        "atol": 1e-10,
+        "matched_cross_checks": 18,
+        "total_cross_checks": 18,
+        "margin": {
+          "cpu_lo_ms": 8.710656,
+          "cpu_hi_ms": 9.239232,
+          "budget_ms": 6.9685248,
+          "budget_floor_ns": 6968524,
+          "companion_load_hi_ms": 1.152313,
+          "workspace_create_hi_ms": 310.082523,
+          "init_hi_ms": 311.053504,
+          "gpu_hi_ms": 4.4758,
+          "teardown_hi_ms": 1.011286,
+          "serial_unassigned_hi_ms": 0.871463,
+          "serial_component_sum_hi_ms": 316.54059,
+          "serial_wall_hi_ms": 317.241263,
+          "overlap_wall_hi_ms": 248.197307,
+          "serial_deficit_ms": 310.2727382,
+          "overlap_deficit_ms": 241.22878219999998,
+          "init_to_budget": 44.63692286780697,
+          "gpu_to_cpu": 0.5138304164462469,
+          "zero_init_headroom_us": 780.7658,
+          "ideal_overlap_cpu_threshold_ms": 528.4445349664849,
+          "serial_all_gpu": true,
+          "serial_pass_08": false,
+          "overlap_natural_handoffs": 0,
+          "overlap_total_runs": 3,
+          "overlap_all_natural_handoff": false,
+          "overlap_pass_08": false,
+          "component_only_false_positive": false
+        },
+        "audit_sha256": {
+          "cpu-abstain": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8",
+          "serial-gpu": "e30ecf963ad06ccf56bdb4bc2bb5a2b241249e6d52bb82406d54d04b45e62e55",
+          "overlap-cowork": "81523b4b1c0e3fa2cd295d431dcd9ad7196116fbf7292ed48cdff2b5a7c589c8"
+        },
+        "plain_audit_same_path": {
+          "cpu-abstain": true,
+          "serial-gpu": true,
+          "overlap-cowork": true
+        }
+      }
+    }
+  },
+  "admissible_serial_both": [],
+  "admissible_overlap_both": [],
+  "admissible_any_both": [],
+  "raw_full_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/campaign/s06_blocks_full.json",
+  "raw_full_sha256": "c878334cff9ad10e6b14cb2dc8cb31aa8353fbf46ec3c99ec29a48347687adb2",
+  "out_of_grid_exploration": {
+    "exploratory_out_of_grid_only": true,
+    "counts_toward_calibration_or_confirmation": false,
+    "returncode": 0,
+    "stdout": "{\"diagnostic_only\":true,\"model\":\"brusselator_1d_and_erk2d_halo\",\"h\":0.001,\"rtol\":1e-08,\"atol\":1e-10,\"steps\":10,\"repeats\":3,\"warmups\":3,\"companion_load_ns\":963627,\"workspace_create_ns\":236435879,\"workspace_create_sync_ns\":237381902,\"rows\":[{\"n\":512,\"cpu_1step_median_us\":150.344,\"gpu_1step_median_us\":363.295,\"gpu_1step_sync_median_us\":229.864,\"speedup_1step\":0.413834,\"cpu_multistep_median_us\":1472.807,\"gpu_multistep_median_us\":3650.163,\"speedup_multistep\":0.403491,\"single_max_abs_diff\":8.881784e-16,\"multi_max_abs_diff\":3.996803e-15,\"gpu_bwd\":2.843957e-16,\"cpu_bwd\":1.421978e-16,\"gpu_wrms\":8.163517714098e-03,\"pcr_fallback_1step\":0,\"pcr_fallbacks_multistep\":0,\"cuda_kernel_launches_1step\":28,\"cuda_h2d_bytes_1step\":4096,\"cuda_d2h_bytes_1step\":4136,\"cuda_sync_ns_multistep\":2492331,\"pointer_stable\":true},{\"n\":1024,\"cpu_1step_median_us\":272.524,\"gpu_1step_median_us\":518.047,\"gpu_1step_sync_median_us\":106.581,\"speedup_1step\":0.526060,\"cpu_multistep_median_us\":2672.499,\"gpu_multistep_median_us\":5219.713,\"speedup_multistep\":0.512001,\"single_max_abs_diff\":2.220446e-15,\"multi_max_abs_diff\":3.996803e-15,\"gpu_bwd\":3.662940e-16,\"cpu_bwd\":1.144669e-16,\"gpu_wrms\":1.404946413228e-02,\"pcr_fallback_1step\":0,\"pcr_fallbacks_multistep\":0,\"cuda_kernel_launches_1step\":108,\"cuda_h2d_bytes_1step\":8192,\"cuda_d2h_bytes_1step\":8232,\"cuda_sync_ns_multistep\":997309,\"pointer_stable\":true},{\"n\":2048,\"cpu_1step_median_us\":541.601,\"gpu_1step_median_us\":589.952,\"gpu_1step_sync_median_us\":43.121,\"speedup_1step\":0.918042,\"cpu_multistep_median_us\":5375.517,\"gpu_multistep_median_us\":5990.968,\"speedup_multistep\":0.897270,\"single_max_abs_diff\":8.881784e-16,\"multi_max_abs_diff\":2.664535e-15,\"gpu_bwd\":7.617855e-16,\"cpu_bwd\":1.344327e-16,\"gpu_wrms\":1.508820408250e-02,\"pcr_fallback_1step\":0,\"pcr_fallbacks_multistep\":0,\"cuda_kernel_launches_1step\":117,\"cuda_h2d_bytes_1step\":16384,\"cuda_d2h_bytes_1step\":16424,\"cuda_sync_ns_multistep\":591186,\"pointer_stable\":true},{\"n\":4096,\"cpu_1step_median_us\":1206.164,\"gpu_1step_median_us\":670.946,\"gpu_1step_sync_median_us\":44.214,\"speedup_1step\":1.797707,\"cpu_multistep_median_us\":11817.925,\"gpu_multistep_median_us\":6586.200,\"speedup_multistep\":1.794347,\"single_max_abs_diff\":1.332268e-15,\"multi_max_abs_diff\":3.552714e-15,\"gpu_bwd\":1.466063e-15,\"cpu_bwd\":1.193072e-16,\"gpu_wrms\":1.530334610670e-02,\"pcr_fallback_1step\":0,\"pcr_fallbacks_multistep\":0,\"cuda_kernel_launches_1step\":126,\"cuda_h2d_bytes_1step\":32768,\"cuda_d2h_bytes_1step\":32808,\"cuda_sync_ns_multistep\":1762384,\"pointer_stable\":true},{\"n\":8192,\"cpu_1step_median_us\":2442.846,\"gpu_1step_median_us\":754.503,\"gpu_1step_sync_median_us\":95.721,\"speedup_1step\":3.237689,\"cpu_multistep_median_us\":25638.226,\"gpu_multistep_median_us\":7240.714,\"speedup_multistep\":3.540842,\"single_max_abs_diff\":5.107026e-15,\"multi_max_abs_diff\":2.531308e-14,\"gpu_bwd\":3.869756e-15,\"cpu_bwd\":1.208331e-16,\"gpu_wrms\":1.535437013320e-02,\"pcr_fallback_1step\":0,\"pcr_fallbacks_multistep\":0,\"cuda_kernel_launches_1step\":135,\"cuda_h2d_bytes_1step\":65536,\"cuda_d2h_bytes_1step\":65576,\"cuda_sync_ns_multistep\":1256542,\"pointer_stable\":true},{\"n\":16384,\"cpu_1step_median_us\":4953.371,\"gpu_1step_median_us\":966.212,\"gpu_1step_sync_median_us\":240.282,\"speedup_1step\":5.126588,\"cpu_multistep_median_us\":51153.451,\"gpu_multistep_median_us\":9583.963,\"speedup_multistep\":5.337401,\"single_max_abs_diff\":3.996803e-15,\"multi_max_abs_diff\":3.241851e-14,\"gpu_bwd\":1.639538e-14,\"cpu_bwd\":1.335712e-16,\"gpu_wrms\":1.536655486688e-02,\"pcr_fallback_1step\":0,\"pcr_fallbacks_multistep\":0,\"cuda_kernel_launches_1step\":144,\"cuda_h2d_bytes_1step\":131072,\"cuda_d2h_bytes_1step\":131112,\"cuda_sync_ns_multistep\":1701016,\"pointer_stable\":true}],\"traj_bruss_create_ns\":18269290,\"brusselator_1d_trajectory\":[{\"n\":512,\"cpu_traj_median_ms\":33.089,\"gpu_traj_median_ms\":64.534,\"speedup_traj\":0.512730,\"max_abs_diff\":4.485301e-14,\"bwd_max\":2.453370e-15,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":0,\"grid_blocks\":1,\"fallback_triggered\":0,\"accepted_steps\":213,\"rejected_steps\":1,\"pointer_stable\":true},{\"n\":1024,\"cpu_traj_median_ms\":60.159,\"gpu_traj_median_ms\":130.516,\"speedup_traj\":0.460935,\"max_abs_diff\":8.171241e-14,\"bwd_max\":6.989908e-15,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":0,\"grid_blocks\":1,\"fallback_triggered\":0,\"accepted_steps\":214,\"rejected_steps\":2,\"pointer_stable\":true},{\"n\":2048,\"cpu_traj_median_ms\":131.773,\"gpu_traj_median_ms\":261.163,\"speedup_traj\":0.504561,\"max_abs_diff\":2.344791e-13,\"bwd_max\":1.900473e-14,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":0,\"grid_blocks\":1,\"fallback_triggered\":0,\"accepted_steps\":214,\"rejected_steps\":2,\"pointer_stable\":true},{\"n\":4096,\"cpu_traj_median_ms\":265.214,\"gpu_traj_median_ms\":112.837,\"speedup_traj\":2.350425,\"max_abs_diff\":1.141309e-13,\"bwd_max\":6.955111e-14,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":8,\"fallback_triggered\":0,\"accepted_steps\":214,\"rejected_steps\":2,\"pointer_stable\":true},{\"n\":8192,\"cpu_traj_median_ms\":493.650,\"gpu_traj_median_ms\":123.495,\"speedup_traj\":3.997332,\"max_abs_diff\":1.962874e-13,\"bwd_max\":1.803309e-13,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":16,\"fallback_triggered\":0,\"accepted_steps\":214,\"rejected_steps\":2,\"pointer_stable\":true},{\"n\":16384,\"cpu_traj_median_ms\":1154.128,\"gpu_traj_median_ms\":157.807,\"speedup_traj\":7.313529,\"max_abs_diff\":6.896705e-13,\"bwd_max\":4.202483e-13,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":32,\"fallback_triggered\":0,\"accepted_steps\":214,\"rejected_steps\":2,\"pointer_stable\":true}],\"traj_erk_create_ns\":15753828,\"erk2d_halo_trajectory\":[{\"model\":\"gray_scott_2d\",\"method\":\"DOPRI5\",\"side\":16,\"n\":512,\"cpu_traj_median_ms\":2.816,\"gpu_traj_median_ms\":3.788,\"speedup_traj\":0.743216,\"max_abs_diff\":1.221245e-15,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":0,\"grid_blocks\":1,\"fallback_triggered\":0,\"accepted_steps\":49,\"rejected_steps\":0,\"pointer_stable\":true},{\"model\":\"gray_scott_2d\",\"method\":\"TSIT5\",\"side\":16,\"n\":512,\"cpu_traj_median_ms\":2.766,\"gpu_traj_median_ms\":3.584,\"speedup_traj\":0.771616,\"max_abs_diff\":2.331468e-15,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":0,\"grid_blocks\":1,\"fallback_triggered\":0,\"accepted_steps\":45,\"rejected_steps\":0,\"pointer_stable\":true},{\"model\":\"allen_cahn_2d\",\"method\":\"DOPRI5\",\"side\":32,\"n\":1024,\"cpu_traj_median_ms\":7.653,\"gpu_traj_median_ms\":4.481,\"speedup_traj\":1.708069,\"max_abs_diff\":1.110223e-16,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":4,\"fallback_triggered\":0,\"accepted_steps\":64,\"rejected_steps\":0,\"pointer_stable\":true},{\"model\":\"allen_cahn_2d\",\"method\":\"TSIT5\",\"side\":32,\"n\":1024,\"cpu_traj_median_ms\":6.810,\"gpu_traj_median_ms\":4.116,\"speedup_traj\":1.654323,\"max_abs_diff\":1.998401e-15,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":4,\"fallback_triggered\":0,\"accepted_steps\":55,\"rejected_steps\":0,\"pointer_stable\":true},{\"model\":\"gray_scott_2d\",\"method\":\"DOPRI5\",\"side\":32,\"n\":2048,\"cpu_traj_median_ms\":12.517,\"gpu_traj_median_ms\":5.479,\"speedup_traj\":2.284540,\"max_abs_diff\":8.881784e-16,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":4,\"fallback_triggered\":0,\"accepted_steps\":53,\"rejected_steps\":0,\"pointer_stable\":true},{\"model\":\"gray_scott_2d\",\"method\":\"TSIT5\",\"side\":32,\"n\":2048,\"cpu_traj_median_ms\":11.845,\"gpu_traj_median_ms\":5.056,\"speedup_traj\":2.342736,\"max_abs_diff\":1.665335e-15,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":4,\"fallback_triggered\":0,\"accepted_steps\":48,\"rejected_steps\":0,\"pointer_stable\":true},{\"model\":\"allen_cahn_2d\",\"method\":\"DOPRI5\",\"side\":64,\"n\":4096,\"cpu_traj_median_ms\":41.520,\"gpu_traj_median_ms\":6.921,\"speedup_traj\":5.999546,\"max_abs_diff\":6.661338e-16,\"h2d_count\":1,\"d2h_count\":1,\"launch_count\":1,\"cooperative_launch\":1,\"grid_blocks\":16,\"fallback_triggered\":0,\"accepted_steps\":88,\"rejected_steps\":0,",
+    "stderr": ""
+  },
+  "outcome": "refuted_within_scope",
+  "blocks_s07_s09": true,
+  "cold_confirmation_processes_to_launch": 0
+}

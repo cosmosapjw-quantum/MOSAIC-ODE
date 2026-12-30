@@ -3,7 +3,7 @@
   "dag_status": "OPEN",
   "decision": "HOLD",
   "ready_nodes": [
-    "S06"
+    "S10"
   ],
   "nodes": {
     "S01": {
@@ -27,20 +27,22 @@
       "outcome": "achieved"
     },
     "S06": {
-      "execution_state": "pending",
-      "outcome": null
+      "execution_state": "completed",
+      "outcome": "refuted_within_scope"
     },
     "S07": {
-      "execution_state": "pending",
-      "outcome": null
+      "execution_state": "blocked",
+      "outcome": null,
+      "reason": "Blocked by S06 refuted_within_scope: 0/12 calibration cells satisfied the frozen 0.8 cold cost margin in cal+holdout blocks (min init_to_budget=3.80x cal / 3.92x holdout; 0/72 natural delay=0 overlap handoffs)."
     },
     "S08": {
       "execution_state": "completed",
       "outcome": "achieved"
     },
     "S09": {
-      "execution_state": "pending",
-      "outcome": null
+      "execution_state": "blocked",
+      "outcome": null,
+      "reason": "Blocked by S06 refuted_within_scope (0/12 admissible cold paths) and blocked S07; 0/360 cold confirmation processes launched per DAG.json stop rule."
     },
     "S10": {
       "execution_state": "pending",

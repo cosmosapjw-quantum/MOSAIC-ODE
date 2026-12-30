@@ -1,0 +1,57 @@
+{
+  "id": "S06",
+  "outcome": "refuted_within_scope",
+  "source_commit": "0124c06f57f01bccb4b0cfd0eb9801508c3b9a7e",
+  "source_tree": "e80dacce372a8727d779298f637f3855ec37f2e2",
+  "output_sha256": "81d6f8de371fb586db1ee87cee35cb63ed520c88132aaed7ab16220600ed97ff",
+  "commands": [
+    "cmake -S . -B /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/build-cuda -DCMAKE_BUILD_TYPE=Release -DWEAVEODE_ENABLE_CUDA=ON -DWEAVEODE_ENABLE_NVRTC=ON -DWEAVEODE_ENABLE_LIBTORCH=OFF -DCMAKE_CUDA_ARCHITECTURES=86 && cmake --build ... --target mosaic_cuda_fast mosaic_cohort_cowork_v10p weaveode_device_trajectory_kernels weaveode_full_dim_pde_kernels --parallel 2",
+    "compute-sanitizer --tool {memcheck,initcheck,racecheck} --error-exitcode 1 .../s06/build-cuda/weaveode_device_trajectory_kernels --sanitizer (all 3 clean: 0 errors / 0 hazards)",
+    "python -B -m benchmarks.run_shared_cost --out research/mosaic_shared_20261230/S06/COST.json --raw-dir /media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/campaign --binary .../s06/build-cuda/mosaic_cohort_cowork_v10p --cuda-lib .../s06/build-cuda/libmosaic_cuda_fast.so --reps 3 --use-ctxc --explore-long-horizon --ablations-json .../s06/ablations_summary.json",
+    "python -B -m pytest -p no:cacheprovider -q tests/test_shared_cost_runner.py (5 passed in 2.87s)"
+  ],
+  "inputs": {
+    "SSOT_SHARED.json": "6370814a42491028e8556b278cd57afc4ff28039ca9943c1638c4dc6a8c06b39",
+    "cuda/device_trajectory_kernels.cu": "db71590868cc20db12ef4c48af14c1df623ab7e12cabec1ceb0c0428dd9a037f",
+    "benchmarks/cohort_cowork_v10p.cpp": "e24b97f8b96912857fa09bd4e73dd3cf9826e60fb0e6c3d40cbad925b3cc62e6",
+    "benchmarks/run_shared_cost.py": "d3cc09b072bfec1a3f9b1da78b8fd37bf42cad808c395421a2213c3160aad220",
+    "tests/test_shared_cost_runner.py": "57f0f8aec7d0e1eb3f64fdfc3ffeea84f3f928f295ce1f9360d7668bd556130e",
+    "research/mosaic_shared_20261230/S06/THEORY_R1_R10_KO.md": "ff39bfe8ca9eabb4c69046d44f341a805af2a88700c47f7de8d6d0396eec495b",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/campaign/s06_blocks_full.json": "c878334cff9ad10e6b14cb2dc8cb31aa8353fbf46ec3c99ec29a48347687adb2",
+    "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s06/ablations_summary.json": "a9ed2e197332d531daee31bd9bfc37dda4cd2d8693850074334634baef0b1ac9"
+  },
+  "environment": {
+    "host": "shared",
+    "campaign_binary_sha256_pre_c9_m1": "206bc2da060599264e76dbdee7cf652a79f7403d8804b2d0459feef72243a113",
+    "campaign_cuda_lib_sha256": "2b90d93876a08b8fd95bb696fbba0929ef73ba6896d5514b2dc256dceb9107e3",
+    "c9_m1_cohort_patch_note": "Post-C9 rebuild updated only causal-gate GPU-escalate/fallback path in cohort_cowork_v10p.cpp (unreachable in cpu-abstain, serial-gpu, and overlap-cowork campaign modes). Abstain smoke verified bit-exact traj_sha256=8f43f181....",
+    "total_audited_steps": 8742,
+    "total_false_acceptances": 0,
+    "q_checksums_checked": "105/105 OK",
+    "admissible_cells_both_blocks": 0,
+    "natural_delay0_overlap_handoffs": "0/72",
+    "min_init_to_budget_cal": 3.8037,
+    "min_init_to_budget_holdout": 3.9222,
+    "causal_loco_95_breakdown": "10/12 cells abstained (pi_cpu_lo <= 0); 2/12 evaluated (cal-0:1e-08, cal-2:1e-08): cal 14/18 (cpu 2/6, serial 12/12), holdout 15/18 (cpu 3/6, serial 12/12), serial_pi_pass=0/12, overlap_pi_pass=0/12",
+    "plain_audit_same_path_false_cells": [
+      "cal/cal-1:1e-08",
+      "holdout/cal-1:1e-06",
+      "holdout/cal-1:1e-08"
+    ],
+    "blocks_s07_s09": true,
+    "cold_confirmation_processes_to_launch": 0,
+    "out_of_grid_warm_highlights_non_qualifying": "Brusselator-1D RODAS5P-PCR n=4096 2.35x, n=8192 4.00x, n=16384 7.31x (1154.1 ms vs 157.8 ms, bwd=4.20e-13); Allen-Cahn-2D s=64 n=4096 DOPRI5 6.00x (41.5 ms vs 6.9 ms); Allen-Cahn-2D s=256 n=65536 DOPRI5 24.21x",
+    "unexecuted_note": "synccheck was not rerun on the S06 single-slab host-allocator binary (memcheck, initcheck, racecheck --sanitizer all passed cleanly; kernel sync primitives unchanged); causal-gate GPU-escalate/fallback branches were not exercised in S06 (all cal runs abstained)."
+  },
+  "independent_review": {
+    "reviewer_subagent": "82b4e499-9c93-468f-b168-24622ec3cea4",
+    "initial_severity": "CRITICAL: 0 | HIGH: 0 | MEDIUM: 3 | LOW: 6",
+    "verdict": "PASS_WITH_NOTES",
+    "resolution": "Fixed M1 (causal-gate GPU-escalate/fallback audit capture, wasted counter accumulation, fallbacks increment, workspace_create_ns/companion_loaded, adv checks; rebuilt on HDD & smoke-verified), M2 (causal_loco_95 evaluated/abstained cell counts & per-mode coverage + overlap abstentions), M3 (untruncated out_of_grid_exploration HDD write + sha256 in run_shared_cost.py), and LOW-4/5 wording/caveats in THEORY_R1_R10_KO.md. Kept COST.json (81d6f8de...) intact matching s06_blocks_full.json (c878334c...)."
+  },
+  "failures": [
+    "Initial run_shared_cost.py invocation failed Q checksum lookup (relative to Nxx/ not ROOT/); fixed 1 line in _verify_q_checksums (105/105 OK).",
+    "COST.json inline out_of_grid_exploration.stdout truncated at 8000 chars (fixed in run_shared_cost.py M3 for future runs).",
+    "0/12 calibration cells passed frozen 0.8 cold margin in either cal or holdout block (CUDA primary-context init 251.6-483.4 ms vs budget 1.31-90.25 ms); 0/72 natural overlap handoffs. S07 and S09 blocked with 0/360 cold confirmation processes launched."
+  ]
+}
