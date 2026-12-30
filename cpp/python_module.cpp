@@ -2111,6 +2111,14 @@ PyObject *py_solve_poly_session(PyObject *, PyObject *args, PyObject *kwargs) {
         t_eval_ptr, t_eval_len, dense_output != 0, ev_specs, pcfg,
         atol_vec_ptr, &cb_ctx.had_py_error);
     audit_writer.close();
+    if (audit_writer.has_io_error()) {
+        Py_XDECREF(ev_seq);
+        Py_XDECREF(t_eval_arr_obj);
+        Py_XDECREF(atol_arr_obj);
+        Py_DECREF(y0_arr_obj);
+        PyErr_SetString(PyExc_OSError, "failed to write audit_ledger file");
+        return nullptr;
+    }
 
     Py_XDECREF(ev_seq);
     Py_XDECREF(t_eval_arr_obj);

@@ -148,8 +148,12 @@ def audit(args, c, label, plain, y, t, path):
                 and r["rtol"]==c["rtol"] and r["atol"]==c["atol"] for r in recs),
             "ledger route or tolerance mismatch")
     f, jac = _oracle_callables(c["cal_case"],True)
-    a = oracle.replay_step_ledger(recs,rhs=f,rodas_W_banded=jac,
-                                  expected_accept_count=plain["accepted"],wrms_slack=0.)
+    a = oracle.replay_step_ledger(
+        recs, rhs=f, rodas_W_banded=jac,
+        expected_accept_count=plain["accepted"], wrms_slack=0.,
+        expected_rtol=c["rtol"], expected_atol=c["atol"],
+        require_wrms_match=True,
+    )
     require(a["passed"] is True and a["step_id_set_exact_match"] is True
             and a["step_id_order_exact_match"] is True and a["violations_count"]==0
             and type(a["false_acceptances"]) is int and a["false_acceptances"]==0

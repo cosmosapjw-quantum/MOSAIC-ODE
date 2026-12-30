@@ -830,6 +830,11 @@ mosaic_status BdfNordsieckWorkspace::step_adaptive_once(
             if (invoker.eval_rhs(t_, Z_.data(), f_iter_.data()) == MOSAIC_OK &&
                 all_finite(f_iter_.data(), dim_)) {
                 for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
+            } else {
+                init_deriv_ready_ = false;
+                jac_valid_ = false;
+                lu_valid_ = false;
+                return MOSAIC_NUMERICAL_FAILURE;
             }
         }
         jac_valid_ = false;
@@ -1012,6 +1017,11 @@ mosaic_status BdfNordsieckWorkspace::step_adaptive_once(
             if (invoker.eval_rhs(t_, Z_.data(), f_iter_.data()) == MOSAIC_OK &&
                 all_finite(f_iter_.data(), dim_)) {
                 for (std::size_t i = 0; i < dim_; ++i) Z_[dim_ + i] = h_cur_ * f_iter_[i];
+            } else {
+                init_deriv_ready_ = false;
+                jac_valid_ = false;
+                lu_valid_ = false;
+                return MOSAIC_NUMERICAL_FAILURE;
             }
         }
     }

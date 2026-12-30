@@ -453,6 +453,7 @@ def _execute_timed_arm_and_audit(
         rep = so.replay_step_ledger(
             recs, rhs=rhs_fn, rodas_W_banded=jac_fn, expected_accept_count=accepted,
             bwd_tol=1e-11, wrms_slack=0.0,
+            expected_rtol=rtol, expected_atol=atol, require_wrms_match=True,
         )
 
     return {

@@ -2684,7 +2684,12 @@ MosaicSolveResult solve_ivp_mosaic(
                 }
             }
 
-            if (next_idx == config.n_outputs && result.status == MOSAIC_OK) {
+            audit_writer.close();
+            if (audit_writer.has_io_error()) {
+                result.success = false;
+                result.status = MOSAIC_NUMERICAL_FAILURE;
+                result.error_message = "audit_ledger write failed";
+            } else if (next_idx == config.n_outputs && result.status == MOSAIC_OK) {
                 result.success = true;
             }
         } else if (is_bruss) {

@@ -126,8 +126,53 @@ def _wrms(vec: np.ndarray, ya: np.ndarray, yb: np.ndarray, rtol: float, atol: np
     return float(np.sqrt(np.mean(ratio * ratio)))
 
 
+def _reject_json_constant(token: str) -> Any:
+    raise ValueError(f"non-standard JSON constant disallowed in step ledger: {token!r}")
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"duplicate JSON key in step ledger: {k!r}")
+        out[k] = v
+    return out
+
+
+def _strict_float(value: Any) -> float | None:
+    if isinstance(value, (bool, np.bool_)):
+        return None
+    if not isinstance(value, (int, float, np.integer, np.floating)):
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return out if math.isfinite(out) else None
+
+
+def _strict_int(value: Any) -> int | None:
+    if isinstance(value, (bool, np.bool_)):
+        return None
+    if not isinstance(value, (int, np.integer)):
+        return None
+    return int(value)
+
+
+def _strict_bool(value: Any) -> bool | None:
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    return None
+
+
+def _strict_hex64(value: Any) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
 def _finite_vector(value: Any, size: int) -> np.ndarray | None:
     """The wire format is a flat sequence, even for Nordsieck columns."""
+    if not isinstance(value, (list, tuple, np.ndarray)):
+        return None
     try:
         a = np.asarray(value)
         if a.shape != (size,) or a.dtype.kind not in "fiu":
@@ -267,7 +312,14 @@ def load_step_ledger(path: str | Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip():
-            rows.append(json.loads(line))
+            obj = json.loads(
+                line,
+                parse_constant=_reject_json_constant,
+                object_pairs_hook=_no_duplicate_keys,
+            )
+            if not isinstance(obj, dict):
+                raise ValueError("step ledger line must be a JSON object")
+            rows.append(obj)
     return rows
 
 
@@ -290,6 +342,16 @@ def replay_step_ledger(
     require_stages: bool = False,
     check_stage_consistency: bool = True,
     branch_det_sign_expected: int | None = None,
+    expected_rtol: float | None = None,
+    expected_atol: float | None = None,
+    expected_atol_vec: np.ndarray | None = None,
+    require_nonnegativity: bool | None = None,
+    expected_derivative_policy: str | None = None,
+    require_wrms_match: bool = False,
+    wrms_match_tol: float = 1e-4,
+    strict_bdf_transitions: bool = True,
+    stages_sha256_bytes_map: dict[int, bytes] | None = None,
+    require_stages_sha256_verified: bool = False,
 ) -> dict[str, Any]:
     """Independently verify every accepted step record in FP64 against original equations."""
     violations: list[dict[str, Any]] = []
@@ -298,20 +360,46 @@ def replay_step_ledger(
     max_wrms = 0.0
     max_bwd = 0.0
     max_state_diff = 0.0
+    fd_fallback_used = False
     prev_t1: float | None = None
     prev_y1: np.ndarray | None = None
     prev_y0: np.ndarray | None = None
     prev_h: float | None = None
+    prev_method: str | None = None
     prev_bdf_z_post: np.ndarray | None = None
     prev_bdf_q: int = 0
     order_exact_match = True
 
+    exp_count_strict = _strict_int(expected_accept_count)
+    if exp_count_strict is None or exp_count_strict < 0:
+        return {
+            "audit_kind": "independent_fp64_replay",
+            "expected_accept_count": None,
+            "audited_accept_count": 0,
+            "record_count": len(records) if isinstance(records, list) else 0,
+            "step_id_set_exact_match": False,
+            "step_id_order_exact_match": False,
+            "false_acceptances": 1,
+            "violations_count": 1,
+            "violations": [{"reason": "invalid_expected_accept_count", "value": repr(expected_accept_count)}],
+            "traj_sha256": traj_sha256,
+            "max_replayed_wrms": 0.0,
+            "max_replayed_bwd_err": 0.0,
+            "max_state_diff": 0.0,
+            "fd_fallback_used": False,
+            "passed": False,
+        }
+    expected_accept_count = exp_count_strict
     expected_ids = set(range(expected_accept_count))
 
     for idx, rec in enumerate(records):
-        sid = rec.get("step_id")
-        if not isinstance(sid, int) or isinstance(sid, bool) or sid < 0:
-            violations.append({"index": idx, "reason": "invalid_step_id", "step_id": sid})
+        if not isinstance(rec, dict):
+            violations.append({"index": idx, "reason": "record_not_dict"})
+            false_acceptances += 1
+            continue
+        sid = _strict_int(rec.get("step_id"))
+        if sid is None or sid < 0:
+            violations.append({"index": idx, "reason": "invalid_step_id", "step_id": repr(rec.get("step_id"))})
             false_acceptances += 1
             continue
         if sid in seen_ids:
@@ -326,57 +414,93 @@ def replay_step_ledger(
             violations.append({"index": idx, "step_id": sid, "reason": "step_id_out_of_order", "expected": idx})
             step_bad = True
 
-        try:
-            method = str(rec["method"])
-            dim = rec["dim"]
-            if type(dim) is not int or dim <= 0:
-                raise ValueError("invalid dimension")
-            t0 = float(rec["t0"])
-            t1 = float(rec["t1"])
-            h = float(rec["h"])
-            rtol = float(rec["rtol"])
-            atol_s = float(rec["atol"])
-            y0 = np.asarray(rec["y0"], dtype=np.float64)
-            y1 = np.asarray(rec["y1"], dtype=np.float64)
-            atol_vec = (
-                np.asarray(rec["atol_vec"], dtype=np.float64)
-                if "atol_vec" in rec and rec["atol_vec"] is not None
-                else np.full(dim, atol_s, dtype=np.float64)
-            )
-            enforce_nn = bool(rec.get("enforce_nonnegativity", False))
-            nn_tol = float(rec.get("nonneg_tol", 0.0))
-        except Exception as exc:
-            violations.append({"step_id": sid, "reason": f"malformed_record: {exc}"})
+        method_raw = rec.get("method")
+        dim = _strict_int(rec.get("dim"))
+        t0 = _strict_float(rec.get("t0"))
+        t1 = _strict_float(rec.get("t1"))
+        h = _strict_float(rec.get("h"))
+        rtol = _strict_float(rec.get("rtol"))
+        atol_s = _strict_float(rec.get("atol"))
+        nn_raw = rec.get("enforce_nonnegativity", False)
+        enforce_nn = _strict_bool(nn_raw)
+        nn_tol_raw = rec.get("nonneg_tol", 0.0)
+        nn_tol = _strict_float(nn_tol_raw)
+        if (
+            not isinstance(method_raw, str)
+            or not method_raw
+            or dim is None
+            or dim <= 0
+            or t0 is None
+            or t1 is None
+            or h is None
+            or rtol is None
+            or atol_s is None
+            or enforce_nn is None
+            or nn_tol is None
+        ):
+            violations.append({"step_id": sid, "reason": "malformed_record_types"})
             false_acceptances += 1
             continue
+        method = method_raw
+        y0 = _finite_vector(rec.get("y0"), dim)
+        y1 = _finite_vector(rec.get("y1"), dim)
+        if "atol_vec" in rec and rec["atol_vec"] is not None:
+            atol_vec = _finite_vector(rec["atol_vec"], dim)
+        else:
+            atol_vec = np.full(dim, atol_s, dtype=np.float64)
 
-        if not (
-            math.isfinite(t0)
-            and math.isfinite(t1)
-            and math.isfinite(h)
-            and h > 0.0
-            and t1 > t0
-            and math.isfinite(rtol) and rtol >= 0.0
-            and math.isfinite(atol_s) and atol_s >= 0.0
-            and np.all(atol_vec >= 0.0)
-            and y0.shape == (dim,)
-            and y1.shape == (dim,)
-            and atol_vec.shape == (dim,)
-            and np.all(np.isfinite(y0))
-            and np.all(np.isfinite(y1))
-            and np.all(np.isfinite(atol_vec))
+        if (
+            y0 is None
+            or y1 is None
+            or atol_vec is None
+            or h <= 0.0
+            or t1 <= t0
+            or rtol < 0.0
+            or atol_s < 0.0
+            or np.any(atol_vec < 0.0)
         ):
             violations.append({"step_id": sid, "reason": "nonfinite_or_invalid_time_state"})
             false_acceptances += 1
             continue
 
-        t_eps = 16.0 * np.finfo(np.float64).eps * max(1.0, abs(t0), abs(t1))
+        if expected_rtol is not None:
+            if abs(rtol - expected_rtol) > 1e-15 * abs(expected_rtol):
+                violations.append({"step_id": sid, "reason": "rtol_mismatch_expected", "got": rtol, "expected": expected_rtol})
+                step_bad = True
+        if expected_atol is not None:
+            if abs(atol_s - expected_atol) > 1e-15 * abs(expected_atol):
+                violations.append({"step_id": sid, "reason": "atol_mismatch_expected", "got": atol_s, "expected": expected_atol})
+                step_bad = True
+        if expected_atol_vec is not None:
+            exp_av = _finite_vector(expected_atol_vec, dim)
+            if exp_av is None or not np.allclose(atol_vec, exp_av, rtol=1e-15, atol=0.0):
+                violations.append({"step_id": sid, "reason": "atol_vec_mismatch_expected"})
+                step_bad = True
+        elif expected_atol is not None:
+            if not np.allclose(atol_vec, expected_atol, rtol=1e-15, atol=0.0):
+                violations.append({"step_id": sid, "reason": "atol_vec_forged_against_scalar_atol"})
+                step_bad = True
+
+        if expected_derivative_policy is not None:
+            if rec.get("derivative_policy") != expected_derivative_policy:
+                violations.append(
+                    {
+                        "step_id": sid,
+                        "reason": "derivative_policy_mismatch",
+                        "got": rec.get("derivative_policy"),
+                        "expected": expected_derivative_policy,
+                    }
+                )
+                step_bad = True
+
+        ulp_t = max(math.ulp(t0), math.ulp(t1), float(np.finfo(np.float64).eps))
+        t_eps = 0.5 * ulp_t + 0.5 * math.ulp(h)
         if abs((t1 - t0) - h) > t_eps:
             violations.append({"step_id": sid, "reason": "time_step_h_mismatch", "t0": t0, "t1": t1, "h": h})
             step_bad = True
 
         if prev_t1 is not None:
-            gap_eps = 16.0 * np.finfo(np.float64).eps * max(1.0, abs(prev_t1), abs(t0))
+            gap_eps = 4.0 * max(math.ulp(prev_t1), math.ulp(t0), float(np.finfo(np.float64).eps))
             if t0 < prev_t1 - gap_eps:
                 violations.append({"step_id": sid, "reason": "non_monotonic_time", "prev_t1": prev_t1, "t0": t0})
                 step_bad = True
@@ -389,12 +513,16 @@ def replay_step_ledger(
                 false_acceptances += 1
                 continue
             y_jump = float(np.max(np.abs(y0 - prev_y1)))
-            if y_jump > 1e-12 * max(1.0, float(np.max(np.abs(prev_y1)))):
+            prev_scale = float(np.max(np.abs(prev_y1)))
+            if y_jump > 1e-12 * prev_scale + 1e-15:
                 violations.append({"step_id": sid, "reason": "state_discontinuity", "jump": y_jump})
                 step_bad = True
 
+        if require_nonnegativity is True and not enforce_nn:
+            violations.append({"step_id": sid, "reason": "nonnegativity_required_but_disabled"})
+            step_bad = True
         if enforce_nn:
-            if not math.isfinite(nn_tol) or nn_tol < 0.0 or nn_tol > max_nonneg_tol:
+            if nn_tol < 0.0 or nn_tol > max_nonneg_tol:
                 violations.append({"step_id": sid, "reason": "nonneg_tol_inflated", "nonneg_tol": nn_tol})
                 step_bad = True
             elif float(np.min(y1)) < -nn_tol:
@@ -402,27 +530,84 @@ def replay_step_ledger(
                 step_bad = True
 
         if branch_det_sign_expected is not None:
-            if "branch_det_sign" not in rec or rec["branch_det_sign"] is None:
-                violations.append({"step_id": sid, "reason": "homotopy_branch_sign_missing"})
+            bds = _strict_int(rec.get("branch_det_sign"))
+            if bds is None:
+                violations.append({"step_id": sid, "reason": "homotopy_branch_sign_missing_or_invalid"})
                 step_bad = True
-            elif int(rec["branch_det_sign"]) != branch_det_sign_expected:
+            elif bds != branch_det_sign_expected:
                 violations.append(
                     {
                         "step_id": sid,
                         "reason": "homotopy_branch_discontinuity",
                         "expected": branch_det_sign_expected,
-                        "got": rec["branch_det_sign"],
+                        "got": bds,
                     }
                 )
                 step_bad = True
 
-        if "wrms_reported" not in rec or rec["wrms_reported"] is None:
-            violations.append({"step_id": sid, "reason": "wrms_reported_missing"})
+        wrms_rep = _strict_float(rec.get("wrms_reported"))
+        if wrms_rep is None:
+            violations.append({"step_id": sid, "reason": "wrms_reported_missing_or_invalid"})
             step_bad = True
-        else:
-            wrms_rep = float(rec["wrms_reported"])
-            if not math.isfinite(wrms_rep) or wrms_rep < 0.0 or wrms_rep > 1.0 + wrms_slack:
-                violations.append({"step_id": sid, "reason": "reported_wrms_exceeds_gate", "wrms_reported": wrms_rep})
+        elif wrms_rep < 0.0 or wrms_rep > 1.0 + wrms_slack:
+            violations.append({"step_id": sid, "reason": "reported_wrms_exceeds_gate", "wrms_reported": wrms_rep})
+            step_bad = True
+
+        def _check_wrms_match(replayed_wrms: float, label: str) -> None:
+            nonlocal step_bad
+            if require_wrms_match and wrms_rep is not None and math.isfinite(replayed_wrms):
+                tol_w = wrms_match_tol * max(1.0, replayed_wrms) + wrms_match_tol
+                if abs(wrms_rep - replayed_wrms) > tol_w:
+                    violations.append(
+                        {
+                            "step_id": sid,
+                            "reason": f"{label}_wrms_reported_mismatch",
+                            "wrms_reported": wrms_rep,
+                            "wrms_replayed": replayed_wrms,
+                        }
+                    )
+                    step_bad = True
+
+        def _check_stages_sha256(expected_arr: np.ndarray | None, tol_abs: np.ndarray | None, label: str, *, expected_nbytes: int | None = None, bdf_check: bool = False) -> None:
+            nonlocal step_bad
+            if "stages_sha256" not in rec:
+                return
+            sh = rec["stages_sha256"]
+            if not _strict_hex64(sh):
+                violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_invalid"})
+                step_bad = True
+                return
+            if stages_sha256_bytes_map is not None:
+                if sid not in stages_sha256_bytes_map:
+                    violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_missing_sidecar"})
+                    step_bad = True
+                    return
+                raw_b = stages_sha256_bytes_map[sid]
+                if hashlib.sha256(raw_b).hexdigest() != sh:
+                    violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_mismatch"})
+                    step_bad = True
+                    return
+                req_bytes = expected_nbytes if expected_nbytes is not None else (expected_arr.size * 8 if expected_arr is not None else 0)
+                if req_bytes <= 0 or len(raw_b) != req_bytes:
+                    violations.append({"step_id": sid, "reason": f"{label}_stages_bytes_size_mismatch"})
+                    step_bad = True
+                    return
+                st_arr = np.frombuffer(raw_b, dtype=np.float64)
+                if not np.all(np.isfinite(st_arr)):
+                    violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_nonfinite"})
+                    step_bad = True
+                    return
+                if expected_arr is not None and tol_abs is not None:
+                    if np.any(np.abs(st_arr.reshape(expected_arr.shape) - expected_arr) > tol_abs):
+                        violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_content_corrupted"})
+                        step_bad = True
+                elif bdf_check and y0 is not None:
+                    Z_sc = st_arr.reshape(-1, dim)
+                    if not _bdf_left_matches(Z_sc, y0) or not np.array_equal(Z_sc[0], y1):
+                        violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_content_corrupted"})
+                        step_bad = True
+            elif require_stages_sha256_verified:
+                violations.append({"step_id": sid, "reason": f"{label}_stages_sha256_unverified"})
                 step_bad = True
 
         cur_bdf_z_post: np.ndarray | None = None
@@ -439,8 +624,8 @@ def replay_step_ledger(
                 if not np.all(np.isfinite(ys)):
                     stage_bad = True
                     break
-                ks = np.asarray(rhs(t0 + C[s] * h, ys), dtype=np.float64)
-                if ks.shape != (dim,) or not np.all(np.isfinite(ks)):
+                ks = _finite_vector(rhs(t0 + C[s] * h, ys), dim)
+                if ks is None:
                     stage_bad = True
                     break
                 K[s] = ks
@@ -454,64 +639,84 @@ def replay_step_ledger(
                 max_wrms = max(max_wrms, wrms_ref)
                 diff = float(np.max(np.abs(y1 - y_ref)))
                 max_state_diff = max(max_state_diff, diff)
-                if diff > state_atol + state_rtol * float(np.max(np.abs(y_ref))):
+                step_scale = float(max(np.max(np.abs(y0)), np.max(np.abs(y_ref))))
+                eff_atol = min(state_atol, max(1e-15, 1e-9 * step_scale))
+                if diff > eff_atol + state_rtol * float(np.max(np.abs(y_ref))):
                     violations.append({"step_id": sid, "reason": "rk_state_mismatch", "max_diff": diff})
                     step_bad = True
                 if not math.isfinite(wrms_ref) or wrms_ref > 1.0 + wrms_slack:
                     violations.append({"step_id": sid, "reason": "rk_wrms_exceeds_one", "wrms_replayed": wrms_ref})
                     step_bad = True
+                _check_wrms_match(wrms_ref, "rk")
+                k_tol = 1e-8 * np.maximum(np.abs(K), 1e-15)
                 if require_stages and "stages" not in rec:
                     violations.append({"step_id": sid, "reason": "rk_stages_missing"})
                     step_bad = True
                 elif check_stage_consistency and "stages" in rec:
-                    st_arr = np.asarray(rec["stages"], dtype=np.float64)
-                    if st_arr.shape != (7 * dim,) or not np.all(np.isfinite(st_arr)):
+                    st_arr = _finite_vector(rec["stages"], 7 * dim)
+                    if st_arr is None:
                         violations.append({"step_id": sid, "reason": "rk_stages_malformed_or_nonfinite"})
                         step_bad = True
                     else:
-                        sdiff = float(np.max(np.abs(st_arr.reshape(7, dim) - K)))
-                        kscale = max(1.0, float(np.max(np.abs(K))))
-                        if sdiff > 1e-8 * kscale:
-                            violations.append({"step_id": sid, "reason": "rk_dense_stage_corrupted", "stage_diff": sdiff})
+                        sdiff_mat = np.abs(st_arr.reshape(7, dim) - K)
+                        if np.any(sdiff_mat > k_tol):
+                            violations.append({"step_id": sid, "reason": "rk_dense_stage_corrupted", "stage_diff": float(np.max(sdiff_mat))})
                             step_bad = True
+                if check_stage_consistency and "stages_sha256" in rec:
+                    _check_stages_sha256(K, k_tol, "rk")
 
         elif method == "RODAS5P":
             inv_hg = 1.0 / (h * _RODAS_GAMMA)
-            if "backward_error_reported" not in rec or rec["backward_error_reported"] is None:
-                violations.append({"step_id": sid, "reason": "rodas_bwd_reported_missing"})
+            bwd_rep = _strict_float(rec.get("backward_error_reported"))
+            if bwd_rep is None:
+                violations.append({"step_id": sid, "reason": "rodas_bwd_reported_missing_or_invalid"})
                 step_bad = True
-            else:
-                bwd_rep = float(rec["backward_error_reported"])
-                if not math.isfinite(bwd_rep) or bwd_rep > bwd_tol:
-                    violations.append({"step_id": sid, "reason": "rodas_bwd_reported_exceeds_tol", "bwd_reported": bwd_rep})
-                    step_bad = True
-            f0_ref = np.asarray(rhs(t0, y0), dtype=np.float64)
-            ft_ref = np.asarray(time_deriv(t0, y0), dtype=np.float64) if time_deriv is not None else np.zeros(dim)
-            if not np.all(np.isfinite(f0_ref)) or not np.all(np.isfinite(ft_ref)):
+            elif bwd_rep < 0.0 or bwd_rep > bwd_tol:
+                violations.append({"step_id": sid, "reason": "rodas_bwd_reported_exceeds_tol", "bwd_reported": bwd_rep})
+                step_bad = True
+            f0_ref = _finite_vector(rhs(t0, y0), dim)
+            ft_ref = _finite_vector(time_deriv(t0, y0), dim) if time_deriv is not None else np.zeros(dim)
+            if f0_ref is None or ft_ref is None:
                 violations.append({"step_id": sid, "reason": "rodas_base_rhs_nonfinite"})
                 step_bad = True
             else:
                 W_band = None
                 W_dense = None
-                if rodas_W_banded is not None:
-                    W_band = rodas_W_banded(y0, inv_hg)
-                elif jac_dense is not None:
-                    J = np.asarray(jac_dense(t0, y0), dtype=np.float64)
-                    W_dense = inv_hg * np.eye(dim) - J
-                else:
-                    eps_base = math.sqrt(np.finfo(np.float64).eps)
-                    J = np.zeros((dim, dim), dtype=np.float64)
-                    for col in range(dim):
-                        step_c = eps_base * max(1.0, abs(y0[col]))
-                        yp = y0.copy()
-                        ym = y0.copy()
-                        yp[col] += step_c
-                        ym[col] -= step_c
-                        J[:, col] = (rhs(t0, yp) - rhs(t0, ym)) / (2.0 * step_c)
-                    W_dense = inv_hg * np.eye(dim) - J
+                jac_setup_bad = False
+                try:
+                    if rodas_W_banded is not None:
+                        lb, ub, ab = rodas_W_banded(y0, inv_hg)
+                        ab_arr = np.asarray(ab, dtype=np.float64)
+                        if (
+                            type(lb) is not int or type(ub) is not int or lb < 0 or ub < 0
+                            or ab_arr.shape != (lb + ub + 1, dim) or not np.all(np.isfinite(ab_arr))
+                        ):
+                            raise ValueError("invalid banded Jacobian shape or nonfinite entries")
+                        W_band = (lb, ub, ab_arr)
+                    elif jac_dense is not None:
+                        J = np.asarray(jac_dense(t0, y0), dtype=np.float64)
+                        if J.shape != (dim, dim) or not np.all(np.isfinite(J)):
+                            raise ValueError(f"invalid dense Jacobian shape {J.shape}, expected ({dim}, {dim})")
+                        W_dense = inv_hg * np.eye(dim) - J
+                    else:
+                        fd_fallback_used = True
+                        eps_base = math.sqrt(np.finfo(np.float64).eps)
+                        J = np.zeros((dim, dim), dtype=np.float64)
+                        for col in range(dim):
+                            step_c = eps_base * max(1.0, abs(y0[col]))
+                            yp = y0.copy()
+                            ym = y0.copy()
+                            yp[col] += step_c
+                            ym[col] -= step_c
+                            J[:, col] = (rhs(t0, yp) - rhs(t0, ym)) / (2.0 * step_c)
+                        W_dense = inv_hg * np.eye(dim) - J
+                except (ValueError, TypeError, np.linalg.LinAlgError) as exc:
+                    violations.append({"step_id": sid, "reason": "rodas_invalid_jacobian", "error": str(exc)})
+                    jac_setup_bad = True
                 U = np.zeros((8, dim), dtype=np.float64)
-                stage_bad = False
-                for s in range(8):
+                stage_bad = jac_setup_bad
+                if not stage_bad:
+                  for s in range(8):
                     if s == 0:
                         srhs = f0_ref.copy()
                     else:
@@ -523,7 +728,12 @@ def replay_step_ledger(
                     if not np.all(np.isfinite(srhs)):
                         stage_bad = True
                         break
-                    us, bwd = _solve_linear_rodas(W_dense, W_band, srhs)
+                    try:
+                        us, bwd = _solve_linear_rodas(W_dense, W_band, srhs)
+                    except (np.linalg.LinAlgError, ValueError) as exc:
+                        violations.append({"step_id": sid, "stage": s, "reason": "rodas_singular_linear_system", "error": str(exc)})
+                        stage_bad = True
+                        break
                     max_bwd = max(max_bwd, bwd)
                     if not math.isfinite(bwd) or bwd > bwd_tol:
                         violations.append({"step_id": sid, "stage": s, "reason": "rodas_linear_bwd_err", "bwd": bwd})
@@ -538,33 +748,38 @@ def replay_step_ledger(
                     max_wrms = max(max_wrms, wrms_ref)
                     diff = float(np.max(np.abs(y1 - y_ref)))
                     max_state_diff = max(max_state_diff, diff)
-                    scale_y = max(1.0, float(np.max(np.abs(y_ref))))
-                    eff_atol = state_atol if (rodas_W_banded is not None or jac_dense is not None) else max(state_atol, 1e-6 * scale_y)
+                    scale_y = max(1e-15, float(max(np.max(np.abs(y0)), np.max(np.abs(y_ref)))))
+                    has_exact_jac = (rodas_W_banded is not None or jac_dense is not None)
+                    eff_atol = min(state_atol, max(1e-15, 1e-8 * scale_y)) if has_exact_jac else max(state_atol, 1e-6 * max(1.0, scale_y))
                     if diff > eff_atol + state_rtol * scale_y:
                         violations.append({"step_id": sid, "reason": "rodas_state_mismatch", "max_diff": diff})
                         step_bad = True
                     if not math.isfinite(wrms_ref) or wrms_ref > 1.0 + wrms_slack:
                         violations.append({"step_id": sid, "reason": "rodas_wrms_exceeds_one", "wrms_replayed": wrms_ref})
                         step_bad = True
+                    _check_wrms_match(wrms_ref, "rodas")
+                    uscale = max(1e-15, float(np.max(np.abs(U))))
+                    u_tol = 1e-6 * np.abs(U) + 1e-10 * uscale
                     if require_stages and "stages" not in rec:
                         violations.append({"step_id": sid, "reason": "rodas_stages_missing"})
                         step_bad = True
                     elif check_stage_consistency and "stages" in rec:
-                        st_arr = np.asarray(rec["stages"], dtype=np.float64)
-                        if st_arr.shape != (8 * dim,) or not np.all(np.isfinite(st_arr)):
+                        st_arr = _finite_vector(rec["stages"], 8 * dim)
+                        if st_arr is None:
                             violations.append({"step_id": sid, "reason": "rodas_stages_malformed_or_nonfinite"})
                             step_bad = True
                         else:
-                            sdiff = float(np.max(np.abs(st_arr.reshape(8, dim) - U)))
-                            uscale = max(1.0, float(np.max(np.abs(U))))
-                            if sdiff > 1e-6 * uscale:
-                                violations.append({"step_id": sid, "reason": "rodas_dense_stage_corrupted", "stage_diff": sdiff})
+                            sdiff_mat = np.abs(st_arr.reshape(8, dim) - U)
+                            if np.any(sdiff_mat > u_tol):
+                                violations.append({"step_id": sid, "reason": "rodas_dense_stage_corrupted", "stage_diff": float(np.max(sdiff_mat))})
                                 step_bad = True
+                    if check_stage_consistency and "stages_sha256" in rec:
+                        _check_stages_sha256(U, u_tol, "rodas")
 
         elif method == "BDF":
-            q = rec.get("order")
-            if type(q) is not int or q not in _BDF_ERR_CONST:
-                violations.append({"step_id": sid, "reason": "bdf_invalid_order", "order": q})
+            q = _strict_int(rec.get("order"))
+            if q is None or q not in _BDF_ERR_CONST:
+                violations.append({"step_id": sid, "reason": "bdf_invalid_order", "order": rec.get("order")})
                 step_bad = True
             elif "y_pred" not in rec or "z1_post" not in rec or "err_or_delta" not in rec:
                 violations.append({"step_id": sid, "reason": "bdf_missing_required_fields"})
@@ -572,25 +787,26 @@ def replay_step_ledger(
             else:
                 expected_tol = max(1e-12, max_bdf_newton_tol_factor / float(q + 1))
                 if "newton_tol" in rec and rec["newton_tol"] is not None:
-                    ntol_rep = float(rec["newton_tol"])
-                    if not math.isfinite(ntol_rep) or ntol_rep <= 0.0 or ntol_rep > expected_tol:
-                        violations.append({"step_id": sid, "reason": "bdf_newton_tol_forged", "newton_tol": ntol_rep, "expected_max": expected_tol})
+                    ntol_rep = _strict_float(rec["newton_tol"])
+                    if ntol_rep is None or ntol_rep <= 0.0 or ntol_rep > expected_tol:
+                        violations.append({"step_id": sid, "reason": "bdf_newton_tol_forged", "newton_tol": rec.get("newton_tol"), "expected_max": expected_tol})
                         step_bad = True
-                f1_ref = np.asarray(rhs(t1, y1), dtype=np.float64)
+                f1_ref = _finite_vector(rhs(t1, y1), dim)
                 y_pred = _finite_vector(rec["y_pred"], dim)
                 z1_post = _finite_vector(rec["z1_post"], dim)
                 delta = _finite_vector(rec["err_or_delta"], dim)
-                if (
-                    f1_ref.shape != (dim,)
-                    or not np.all(np.isfinite(f1_ref))
-                    or y_pred is None or z1_post is None or delta is None
-                ):
+                if f1_ref is None or y_pred is None or z1_post is None or delta is None:
                     violations.append({"step_id": sid, "reason": "bdf_nonfinite_or_bad_shape"})
                     step_bad = True
                 else:
-                    # The adaptive workspace starts from [y0, h*f0, 0, ...].
-                    # A self-consistent forged predictor and correction can
-                    # otherwise conceal the step error even at a valid y1.
+                    if strict_bdf_transitions and prev_bdf_q == 2 and q == 2 and prev_h is not None:
+                        if (h / prev_h) > (1.0 + math.sqrt(2.0) + 1e-6):
+                            violations.append({"step_id": sid, "reason": "bdf2_step_ratio_unstable", "ratio": h / prev_h})
+                            step_bad = True
+                    if strict_bdf_transitions and prev_bdf_q > 0 and q > 1 and q < prev_bdf_q - 1:
+                        violations.append({"step_id": sid, "reason": "bdf_multi_order_drop_violation", "prev_order": prev_bdf_q, "order": q})
+                        step_bad = True
+                    f0_ref: np.ndarray | None = None
                     if prev_bdf_z_post is None:
                         f0_ref = _finite_vector(rhs(t0, y0), dim)
                         if f0_ref is None or not _bdf_left_matches(
@@ -599,8 +815,8 @@ def replay_step_ledger(
                             violations.append({"step_id": sid, "reason": "bdf_initial_predictor_mismatch"})
                             step_bad = True
                     delta_ref = y1 - y_pred
-                    dscale = max(1.0, float(np.max(np.abs(y1))))
-                    if float(np.max(np.abs(delta_ref - delta))) > 1e-10 * dscale:
+                    dscale = max(1e-15, float(np.max(np.abs(y1))))
+                    if float(np.max(np.abs(delta_ref - delta))) > 1e-10 * dscale + 1e-15:
                         violations.append({"step_id": sid, "reason": "bdf_delta_mismatch"})
                         step_bad = True
                     lte_wrms = _BDF_ERR_CONST[q] * _wrms(delta_ref, y0, y1, rtol, atol_vec)
@@ -608,27 +824,32 @@ def replay_step_ledger(
                     if not math.isfinite(lte_wrms) or lte_wrms > 1.0 + wrms_slack:
                         violations.append({"step_id": sid, "reason": "bdf_lte_exceeds_one", "wrms_replayed": lte_wrms})
                         step_bad = True
+                    _check_wrms_match(lte_wrms, "bdf")
                     l1 = float(_GEAR_L[q][1])
                     gamma_bdf = h / l1
                     colloc_res = (z1_post - h * f1_ref) / l1
                     colloc_w = _wrms(colloc_res, y0, y1, rtol, atol_vec)
-                    # Allow small frozen-Jacobian convergence-rate slack (2x expected_tol) ONLY under verified Newton defect.
                     colloc_gate = 2.0 * expected_tol
                     if jac_dense is not None:
                         J1 = np.asarray(jac_dense(t1, y1), dtype=np.float64)
                         W1 = np.eye(dim) - gamma_bdf * J1
-                        defect = np.linalg.solve(W1, colloc_res)
-                        defect_w = _wrms(defect, y0, y1, rtol, atol_vec)
-                        if not math.isfinite(defect_w) or defect_w > colloc_gate:
-                            violations.append(
-                                {
-                                    "step_id": sid,
-                                    "reason": "bdf_collocation_residual",
-                                    "newton_defect_wrms": defect_w,
-                                    "raw_colloc_wrms": colloc_w,
-                                }
-                            )
+                        try:
+                            defect = np.linalg.solve(W1, colloc_res)
+                        except np.linalg.LinAlgError as exc:
+                            violations.append({"step_id": sid, "reason": "bdf_singular_collocation_matrix", "error": str(exc)})
                             step_bad = True
+                        else:
+                            defect_w = _wrms(defect, y0, y1, rtol, atol_vec)
+                            if not math.isfinite(defect_w) or defect_w > colloc_gate:
+                                violations.append(
+                                    {
+                                        "step_id": sid,
+                                        "reason": "bdf_collocation_residual",
+                                        "newton_defect_wrms": defect_w,
+                                        "raw_colloc_wrms": colloc_w,
+                                    }
+                                )
+                                step_bad = True
                     elif not math.isfinite(colloc_w) or colloc_w > colloc_gate:
                         violations.append({"step_id": sid, "reason": "bdf_collocation_residual", "res_wrms": colloc_w})
                         step_bad = True
@@ -637,8 +858,6 @@ def replay_step_ledger(
                     post = _finite_vector(rec.get("stages"), size)
                     pred = _finite_vector(rec.get("aux"), size)
                     if q == 1 and not require_stages and "stages" not in rec and "aux" not in rec:
-                        # Compact BDF1 carries enough information to retain the
-                        # entire history. Do not break the chain on promotion.
                         post = np.concatenate((y1, z1_post))
                         pred = np.concatenate((y_pred, y_pred - y0))
                     if post is not None and pred is not None:
@@ -650,19 +869,17 @@ def replay_step_ledger(
                         if not np.array_equal(Z_post[0], y1):
                             violations.append({"step_id": sid, "reason": "bdf_y1_stage_mismatch"})
                             step_bad = True
-                        if float(np.max(np.abs(Z_post[1] - z1_post))) > 1e-12 * max(1.0, float(np.max(np.abs(z1_post)))):
+                        z1_tol_v = 4.0 * float(np.finfo(np.float64).eps) * np.maximum(1e-15, np.abs(z1_post)) + 1e-15
+                        yp_tol_v = 4.0 * float(np.finfo(np.float64).eps) * np.maximum(1e-15, np.abs(y_pred)) + 1e-15
+                        if np.any(np.abs(Z_post[1] - z1_post) > z1_tol_v):
                             violations.append({"step_id": sid, "reason": "bdf_z1_post_stage_mismatch"})
                             step_bad = True
-                        if float(np.max(np.abs(Z_pred[0] - y_pred))) > 1e-12 * max(1.0, float(np.max(np.abs(y_pred)))):
+                        if np.any(np.abs(Z_pred[0] - y_pred) > yp_tol_v):
                             violations.append({"step_id": sid, "reason": "bdf_y_pred_aux_mismatch"})
                             step_bad = True
-                        # Independently evaluate the previous polynomial
-                        # translated by one new step, including promotion or
-                        # truncation. A left-endpoint anchor alone cannot
-                        # detect added curvature vanishing at x=-1.
                         if prev_bdf_z_post is None:
                             if (f0_ref is None or np.any(Z_pred[2:] != 0.)
-                                    or not np.allclose(Z_pred[1], h * f0_ref, rtol=1e-9, atol=1e-12)):
+                                    or not np.allclose(Z_pred[1], h * f0_ref, rtol=1e-9, atol=np.minimum(atol_vec, 1e-12))):
                                 violations.append({"step_id": sid, "reason": "bdf_unbound_initial_history"})
                                 step_bad = True
                         elif prev_h is not None:
@@ -670,92 +887,125 @@ def replay_step_ledger(
                             kmax = min(q, prev_bdf_q)
                             old[:kmax + 1] = prev_bdf_z_post[:kmax + 1]
                             if q == prev_bdf_q + 1:
-                                old[q] = _GEAR_L[prev_bdf_q][-1] / q * np.asarray(
-                                    records[idx - 1]["err_or_delta"], dtype=np.float64)
+                                prev_y1_v = _finite_vector(records[idx - 1].get("y1"), dim)
+                                prev_yp_v = _finite_vector(records[idx - 1].get("y_pred"), dim)
+                                if prev_y1_v is None or prev_yp_v is None:
+                                    violations.append({"step_id": sid, "reason": "bdf_prev_delta_unavailable"})
+                                    step_bad = True
+                                else:
+                                    prev_delta_ref = prev_y1_v - prev_yp_v
+                                    old[q] = _GEAR_L[prev_bdf_q][-1] / q * prev_delta_ref
                             ratio = h / prev_h
                             with np.errstate(over="ignore", invalid="ignore"):
                                 powers = np.power(ratio, np.arange(q + 1))
                                 transform = np.array([[math.comb(k, j) * powers[k]
                                                        for k in range(q + 1)] for j in range(q + 1)])
                                 expected = transform @ old
+                            z_atol = np.minimum(atol_vec, 1e-12)
                             valid_history = q <= prev_bdf_q + 1 and np.allclose(
-                                Z_pred, expected, rtol=1e-9, atol=1e-12)
+                                Z_pred, expected, rtol=1e-9, atol=z_atol)
                             if not valid_history and q == 1:
-                                # Repeated rejection may explicitly restart
-                                # BDF1 at the original RHS derivative.
                                 f0 = _finite_vector(rhs(t0, y0), dim)
                                 valid_history = f0 is not None and np.allclose(
                                     Z_pred, np.stack((y0 + h * f0, h * f0)),
-                                    rtol=1e-9, atol=1e-12)
+                                    rtol=1e-9, atol=z_atol)
                             if not valid_history:
                                 violations.append({"step_id": sid, "reason": "bdf_history_chain_mismatch"})
                                 step_bad = True
                         lvec = _GEAR_L[q]
                         Z_exp = Z_pred + np.outer(lvec, delta_ref)
                         zdiff = float(np.max(np.abs(Z_post - Z_exp)))
-                        zscale = max(1.0, float(np.max(np.abs(Z_post))))
-                        if zdiff > 1e-10 * zscale:
+                        zscale = max(1e-15, float(np.max(np.abs(Z_post))))
+                        if zdiff > 1e-10 * zscale + 1e-15:
                             violations.append({"step_id": sid, "reason": "bdf_nordsieck_update_mismatch", "z_diff": zdiff})
                             step_bad = True
                         cur_bdf_z_post = Z_post
                         cur_bdf_q = q
                         max_state_diff = max(max_state_diff, zdiff)
+                        if check_stage_consistency and "stages_sha256" in rec:
+                            _check_stages_sha256(
+                                Z_post,
+                                1e-10 * np.maximum(1e-15, np.abs(Z_post)) + 1e-15,
+                                "bdf",
+                                expected_nbytes=size * 8,
+                            )
                     elif "stages" in rec or "aux" in rec:
                         violations.append({"step_id": sid, "reason": "bdf_stages_malformed_or_nonfinite"})
                         step_bad = True
+                    elif "stages_sha256" in rec:
+                        _check_stages_sha256(None, None, "bdf", expected_nbytes=size * 8, bdf_check=True)
                     else:
                         violations.append({"step_id": sid, "reason": "bdf_stages_missing"})
                         step_bad = True
 
         elif method == "JFNK":
             ntol_raw = rec.get("newton_tol")
-            if ntol_raw is None:
-                violations.append({"step_id": sid, "reason": "jfnk_newton_tol_missing"})
+            newton_tol = _strict_float(ntol_raw)
+            if newton_tol is None:
+                violations.append({"step_id": sid, "reason": "jfnk_newton_tol_missing_or_invalid"})
                 step_bad = True
                 newton_tol = max_jfnk_newton_tol
+            elif newton_tol <= 0.0 or newton_tol > max_jfnk_newton_tol:
+                violations.append({"step_id": sid, "reason": "jfnk_newton_tol_forged", "newton_tol": newton_tol, "max_allowed": max_jfnk_newton_tol})
+                step_bad = True
+            use_bdf2_val = _strict_bool(rec.get("use_bdf2", False))
+            if use_bdf2_val is None:
+                violations.append({"step_id": sid, "reason": "jfnk_use_bdf2_invalid"})
+                step_bad = True
+                use_bdf2 = False
             else:
-                newton_tol = float(ntol_raw)
-                if not math.isfinite(newton_tol) or newton_tol <= 0.0 or newton_tol > max_jfnk_newton_tol:
-                    violations.append({"step_id": sid, "reason": "jfnk_newton_tol_forged", "newton_tol": newton_tol, "max_allowed": max_jfnk_newton_tol})
+                use_bdf2 = use_bdf2_val
+            if "order" in rec and rec["order"] is not None:
+                j_ord = _strict_int(rec["order"])
+                expected_ord = 2 if use_bdf2 else 1
+                if j_ord is None or j_ord != expected_ord:
+                    violations.append({"step_id": sid, "reason": "jfnk_invalid_order", "order": rec.get("order"), "expected": expected_ord})
                     step_bad = True
-            use_bdf2 = bool(rec.get("use_bdf2", False))
             if use_bdf2:
-                if prev_y0 is None or prev_h is None:
+                if prev_method != "JFNK" or prev_y0 is None or prev_h is None:
                     violations.append({"step_id": sid, "reason": "jfnk_bdf2_without_history"})
                     step_bad = True
-                    prev_t1, prev_y1, prev_y0, prev_h = t1, y1, y0, h
+                    prev_t1, prev_y1, prev_y0, prev_h, prev_method = t1, y1, y0, h, method
+                    prev_bdf_z_post = None
+                    prev_bdf_q = 0
                     false_acceptances += 1
                     continue
-                if "y_prev" not in rec or "h_prev" not in rec:
-                    violations.append({"step_id": sid, "reason": "jfnk_bdf2_missing_prev_fields"})
-                    step_bad = True
-                    prev_t1, prev_y1, prev_y0, prev_h = t1, y1, y0, h
-                    false_acceptances += 1
-                    continue
-                h_prev = float(rec["h_prev"])
-                y_prev = np.asarray(rec["y_prev"], dtype=np.float64)
-                if not (math.isfinite(h_prev) and h_prev > 0.0) or y_prev.shape != (dim,) or not np.all(np.isfinite(y_prev)):
+                h_prev = _strict_float(rec.get("h_prev"))
+                y_prev = _finite_vector(rec.get("y_prev"), dim)
+                if h_prev is None or h_prev <= 0.0 or y_prev is None:
                     violations.append({"step_id": sid, "reason": "jfnk_invalid_prev_history"})
                     step_bad = True
-                    prev_t1, prev_y1, prev_y0, prev_h = t1, y1, y0, h
+                    prev_t1, prev_y1, prev_y0, prev_h, prev_method = t1, y1, y0, h, method
+                    prev_bdf_z_post = None
+                    prev_bdf_q = 0
                     false_acceptances += 1
                     continue
-                if abs(h_prev - prev_h) > 16.0 * np.finfo(np.float64).eps * max(1.0, abs(prev_h)):
+                if abs(h_prev - prev_h) > 16.0 * float(np.finfo(np.float64).eps) * abs(prev_h):
                     violations.append({"step_id": sid, "reason": "jfnk_h_prev_mismatch", "h_prev": h_prev, "expected": prev_h})
                     step_bad = True
-                if float(np.max(np.abs(y_prev - prev_y0))) > 1e-12 * max(1.0, float(np.max(np.abs(prev_y0)))):
+                if float(np.max(np.abs(y_prev - prev_y0))) > 1e-12 * float(np.max(np.abs(prev_y0))) + 1e-15:
                     violations.append({"step_id": sid, "reason": "jfnk_y_prev_mismatch"})
                     step_bad = True
             else:
                 h_prev = h
                 y_prev = y0
 
-            f0_ref = np.asarray(rhs(t0, y0), dtype=np.float64)
-            f1_ref = np.asarray(rhs(t1, y1), dtype=np.float64)
-            if not np.all(np.isfinite(f0_ref)) or not np.all(np.isfinite(f1_ref)):
+            f0_ref = _finite_vector(rhs(t0, y0), dim)
+            f1_ref = _finite_vector(rhs(t1, y1), dim)
+            if f0_ref is None or f1_ref is None:
                 violations.append({"step_id": sid, "reason": "jfnk_rhs_nonfinite"})
                 step_bad = True
             else:
+                if "f0" in rec and rec["f0"] is not None:
+                    f0_rec = _finite_vector(rec["f0"], dim)
+                    if f0_rec is None or float(np.max(np.abs(f0_rec - f0_ref))) > 1e-10 * max(1e-15, float(np.max(np.abs(f0_ref)))) + 1e-15:
+                        violations.append({"step_id": sid, "reason": "jfnk_f0_mismatch_or_nonfinite"})
+                        step_bad = True
+                if "f1" in rec and rec["f1"] is not None:
+                    f1_rec = _finite_vector(rec["f1"], dim)
+                    if f1_rec is None or float(np.max(np.abs(f1_rec - f1_ref))) > 1e-10 * max(1e-15, float(np.max(np.abs(f1_ref)))) + 1e-15:
+                        violations.append({"step_id": sid, "reason": "jfnk_f1_mismatch_or_nonfinite"})
+                        step_bad = True
                 if use_bdf2:
                     omega = h / h_prev
                     c_bdf = (1.0 + omega) / (1.0 + 2.0 * omega)
@@ -777,6 +1027,7 @@ def replay_step_ledger(
                 if not math.isfinite(lte_w) or lte_w > 1.0 + wrms_slack:
                     violations.append({"step_id": sid, "reason": "jfnk_lte_exceeds_one", "lte_wrms": lte_w})
                     step_bad = True
+                _check_wrms_match(lte_w, "jfnk")
         else:
             violations.append({"step_id": sid, "reason": f"unsupported_oracle_method:{method}"})
             step_bad = True
@@ -785,6 +1036,7 @@ def replay_step_ledger(
         prev_y1 = y1
         prev_y0 = y0
         prev_h = h
+        prev_method = method
         # A change of solver starts a new multistep history.
         prev_bdf_z_post = cur_bdf_z_post
         prev_bdf_q = cur_bdf_q
@@ -818,5 +1070,6 @@ def replay_step_ledger(
         "max_replayed_wrms": float(max_wrms),
         "max_replayed_bwd_err": float(max_bwd),
         "max_state_diff": float(max_state_diff),
+        "fd_fallback_used": bool(fd_fallback_used),
         "passed": bool(id_match and false_acceptances == 0 and expected_accept_count > 0),
     }

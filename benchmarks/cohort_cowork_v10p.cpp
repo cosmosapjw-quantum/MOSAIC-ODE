@@ -2103,6 +2103,11 @@ int main(int argc, char **argv) {
     }
 
     audit_writer.close();
+    if (audit_writer.has_io_error()) {
+        tel.success = false;
+        tel.status = 3;
+        tel.error = "audit_ledger write failed";
+    }
     if (tel.success) {
         tel.traj_sha256 = detail_sha256::compute_traj_sha256(
             n, kOutputs, tel.counters.accepted_steps, traj.data());

@@ -4,6 +4,7 @@
 #include "mosaic_ode/poly_backbone.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -125,6 +126,7 @@ public:
 
     bool open(const char *path) noexcept {
         close();
+        io_error_ = false;
         if (path == nullptr || path[0] == '\0') return false;
         fp_ = std::fopen(path, "wb");
         count_ = 0u;
@@ -133,12 +135,14 @@ public:
 
     void close() noexcept {
         if (fp_ != nullptr) {
-            std::fclose(fp_);
+            if (std::fflush(fp_) != 0 || std::ferror(fp_) != 0) io_error_ = true;
+            if (std::fclose(fp_) != 0) io_error_ = true;
             fp_ = nullptr;
         }
     }
 
     [[nodiscard]] bool is_open() const noexcept { return fp_ != nullptr; }
+    [[nodiscard]] bool has_io_error() const noexcept { return io_error_; }
     [[nodiscard]] std::uint64_t count() const noexcept { return count_; }
 
     static void callback(void *user_ctx, const StepAuditRecord &rec) noexcept {
@@ -147,36 +151,44 @@ public:
     }
 
     void write(const StepAuditRecord &rec) noexcept {
-        if (fp_ == nullptr || rec.dim == 0u || rec.y0 == nullptr || rec.y1 == nullptr) return;
-        auto write_vec = [&](const char *key, const double *v, std::size_t len) noexcept {
-            std::fprintf(fp_, ",\"%s\":[", key);
-            for (std::size_t i = 0u; i < len; ++i) {
-                if (i > 0u) std::fputc(',', fp_);
-                std::fprintf(fp_, "%.17g", v[i]);
+        if (fp_ == nullptr) return;
+        if (rec.dim == 0u || rec.y0 == nullptr || rec.y1 == nullptr) {
+            io_error_ = true;
+            return;
+        }
+        auto write_double = [&](double x) noexcept {
+            if (!std::isfinite(x)) {
+                io_error_ = true;
+                std::fputs("null", fp_);
+                return;
             }
-            std::fputc(']', fp_);
+            if (std::fprintf(fp_, "%.17g", x) < 0) io_error_ = true;
+        };
+        auto write_vec = [&](const char *key, const double *v, std::size_t len) noexcept {
+            if (std::fprintf(fp_, ",\"%s\":[", key) < 0) io_error_ = true;
+            for (std::size_t i = 0u; i < len; ++i) {
+                if (i > 0u && std::fputc(',', fp_) == EOF) io_error_ = true;
+                write_double(v[i]);
+            }
+            if (std::fputc(']', fp_) == EOF) io_error_ = true;
         };
 
         std::fprintf(
             fp_,
-            "{\"step_id\":%llu,\"method\":\"%s\",\"dim\":%zu,\"order\":%d,"
-            "\"t0\":%.17g,\"t1\":%.17g,\"h\":%.17g,"
-            "\"rtol\":%.17g,\"atol\":%.17g,"
-            "\"wrms_reported\":%.17g,\"backward_error_reported\":%.17g,"
-            "\"enforce_nonnegativity\":%s,\"nonneg_tol\":%.17g",
-            static_cast<unsigned long long>(count_),
+            "{\"step_id\":%llu,\"method\":\"%s\",\"dim\":%zu,\"order\":%d,\"t0\":",
+            static_cast<unsigned long long>(rec.step_index),
             rec.method ? rec.method : "UNKNOWN",
             rec.dim,
-            rec.order,
-            rec.t0,
-            rec.t1,
-            rec.h,
-            rec.rtol,
-            rec.atol,
-            rec.wrms_reported,
-            rec.backward_error_reported,
-            rec.enforce_nonnegativity ? "true" : "false",
-            rec.nonneg_tol);
+            rec.order);
+        write_double(rec.t0);
+        std::fputs(",\"t1\":", fp_); write_double(rec.t1);
+        std::fputs(",\"h\":", fp_); write_double(rec.h);
+        std::fputs(",\"rtol\":", fp_); write_double(rec.rtol);
+        std::fputs(",\"atol\":", fp_); write_double(rec.atol);
+        std::fputs(",\"wrms_reported\":", fp_); write_double(rec.wrms_reported);
+        std::fputs(",\"backward_error_reported\":", fp_); write_double(rec.backward_error_reported);
+        std::fprintf(fp_, ",\"enforce_nonnegativity\":%s,\"nonneg_tol\":", rec.enforce_nonnegativity ? "true" : "false");
+        write_double(rec.nonneg_tol);
 
         if (rec.atol_vec != nullptr) {
             bool uniform = true;
@@ -204,7 +216,7 @@ public:
             } else if (is_bdf && rec.order >= 1) {
                 stage_mult = static_cast<std::size_t>(rec.order + 1);
             }
-            if (is_bdf) {
+            if (is_bdf && rec.order >= 1) {
                 // Always emit y_pred (Z_pred[0]) and z1_post (Z_post[1] = h*y'_1) for all dims
                 // so the independent oracle checks the original ODE collocation residual at dim > 64 too.
                 write_vec("z1_post", rec.stages + rec.dim, rec.dim);
@@ -220,13 +232,19 @@ public:
                         write_vec("aux", rec.aux, total);
                     }
                 } else {
+                    for (std::size_t si = 0u; si < total; ++si) {
+                        if (!std::isfinite(rec.stages[si])) {
+                            io_error_ = true;
+                            break;
+                        }
+                    }
                     const std::string sh =
                         detail_sha256::sha256_hex(rec.stages, total * sizeof(double));
                     std::fprintf(fp_, ",\"stages_sha256\":\"%s\"", sh.c_str());
                 }
             }
         }
-        std::fputs("}\n", fp_);
+        if (std::fputs("}\n", fp_) == EOF || std::ferror(fp_) != 0) io_error_ = true;
         ++count_;
     }
 
@@ -249,41 +267,50 @@ public:
         const double *f1,
         const double *lte,
         int homotopy_active) noexcept {
-        if (fp_ == nullptr || dim == 0u || y0 == nullptr || y1 == nullptr) return;
-        auto write_vec = [&](const char *key, const double *v) noexcept {
-            std::fprintf(fp_, ",\"%s\":[", key);
-            for (std::size_t i = 0u; i < dim; ++i) {
-                if (i > 0u) std::fputc(',', fp_);
-                std::fprintf(fp_, "%.17g", v[i]);
+        if (fp_ == nullptr) return;
+        if (dim == 0u || y0 == nullptr || y1 == nullptr) {
+            io_error_ = true;
+            return;
+        }
+        auto write_double = [&](double x) noexcept {
+            if (!std::isfinite(x)) {
+                io_error_ = true;
+                std::fputs("null", fp_);
+                return;
             }
-            std::fputc(']', fp_);
+            if (std::fprintf(fp_, "%.17g", x) < 0) io_error_ = true;
+        };
+        auto write_vec = [&](const char *key, const double *v) noexcept {
+            if (std::fprintf(fp_, ",\"%s\":[", key) < 0) io_error_ = true;
+            for (std::size_t i = 0u; i < dim; ++i) {
+                if (i > 0u && std::fputc(',', fp_) == EOF) io_error_ = true;
+                write_double(v[i]);
+            }
+            if (std::fputc(']', fp_) == EOF) io_error_ = true;
         };
         std::fprintf(
             fp_,
-            "{\"step_id\":%llu,\"method\":\"JFNK\",\"dim\":%zu,\"order\":%d,"
-            "\"t0\":%.17g,\"t1\":%.17g,\"h\":%.17g,\"h_prev\":%.17g,\"use_bdf2\":%s,"
-            "\"rtol\":%.17g,\"atol\":%.17g,\"wrms_reported\":%.17g,\"newton_tol\":%.17g,"
-            "\"enforce_nonnegativity\":false,\"nonneg_tol\":0,\"homotopy_active\":%d",
+            "{\"step_id\":%llu,\"method\":\"JFNK\",\"dim\":%zu,\"order\":%d,\"t0\":",
             static_cast<unsigned long long>(count_),
             dim,
-            order,
-            t0,
-            t1,
-            h,
-            h_prev,
-            use_bdf2 ? "true" : "false",
-            rtol,
-            atol,
-            wrms_reported,
-            newton_tol,
-            homotopy_active);
+            order);
+        write_double(t0);
+        std::fputs(",\"t1\":", fp_); write_double(t1);
+        std::fputs(",\"h\":", fp_); write_double(h);
+        std::fputs(",\"h_prev\":", fp_); write_double(h_prev);
+        std::fprintf(fp_, ",\"use_bdf2\":%s,\"rtol\":", use_bdf2 ? "true" : "false");
+        write_double(rtol);
+        std::fputs(",\"atol\":", fp_); write_double(atol);
+        std::fputs(",\"wrms_reported\":", fp_); write_double(wrms_reported);
+        std::fputs(",\"newton_tol\":", fp_); write_double(newton_tol);
+        std::fprintf(fp_, ",\"enforce_nonnegativity\":false,\"nonneg_tol\":0,\"homotopy_active\":%d", homotopy_active);
         write_vec("y0", y0);
         if (use_bdf2 && y_prev != nullptr) write_vec("y_prev", y_prev);
         write_vec("y1", y1);
         if (f0 != nullptr) write_vec("f0", f0);
         if (f1 != nullptr) write_vec("f1", f1);
         if (lte != nullptr) write_vec("err_or_delta", lte);
-        std::fputs("}\n", fp_);
+        if (std::fputs("}\n", fp_) == EOF || std::ferror(fp_) != 0) io_error_ = true;
         ++count_;
     }
 
@@ -299,41 +326,54 @@ public:
         double wrms_reported,
         double bwd_reported,
         const double *y0,
-        const double *y1) noexcept {
-        if (fp_ == nullptr || dim == 0u || y0 == nullptr || y1 == nullptr) return;
-        auto write_vec = [&](const char *key, const double *v) noexcept {
-            std::fprintf(fp_, ",\"%s\":[", key);
-            for (std::size_t i = 0u; i < dim; ++i) {
-                if (i > 0u) std::fputc(',', fp_);
-                std::fprintf(fp_, "%.17g", v[i]);
+        const double *y1,
+        int order = 5) noexcept {
+        if (fp_ == nullptr) return;
+        if (dim == 0u || y0 == nullptr || y1 == nullptr) {
+            io_error_ = true;
+            return;
+        }
+        auto write_double = [&](double x) noexcept {
+            if (!std::isfinite(x)) {
+                io_error_ = true;
+                std::fputs("null", fp_);
+                return;
             }
-            std::fputc(']', fp_);
+            if (std::fprintf(fp_, "%.17g", x) < 0) io_error_ = true;
+        };
+        auto write_vec = [&](const char *key, const double *v) noexcept {
+            if (std::fprintf(fp_, ",\"%s\":[", key) < 0) io_error_ = true;
+            for (std::size_t i = 0u; i < dim; ++i) {
+                if (i > 0u && std::fputc(',', fp_) == EOF) io_error_ = true;
+                write_double(v[i]);
+            }
+            if (std::fputc(']', fp_) == EOF) io_error_ = true;
         };
         std::fprintf(
             fp_,
-            "{\"step_id\":%llu,\"method\":\"%s\",\"dim\":%zu,\"order\":5,"
-            "\"t0\":%.17g,\"t1\":%.17g,\"h\":%.17g,\"rtol\":%.17g,\"atol\":%.17g,"
-            "\"wrms_reported\":%.17g,\"backward_error_reported\":%.17g,"
-            "\"enforce_nonnegativity\":false,\"nonneg_tol\":0",
+            "{\"step_id\":%llu,\"method\":\"%s\",\"dim\":%zu,\"order\":%d,\"t0\":",
             static_cast<unsigned long long>(step_id),
             method ? method : "UNKNOWN",
             dim,
-            t0,
-            t1,
-            h,
-            rtol,
-            atol,
-            wrms_reported,
-            bwd_reported);
+            order);
+        write_double(t0);
+        std::fputs(",\"t1\":", fp_); write_double(t1);
+        std::fputs(",\"h\":", fp_); write_double(h);
+        std::fputs(",\"rtol\":", fp_); write_double(rtol);
+        std::fputs(",\"atol\":", fp_); write_double(atol);
+        std::fputs(",\"wrms_reported\":", fp_); write_double(wrms_reported);
+        std::fputs(",\"backward_error_reported\":", fp_); write_double(bwd_reported);
+        std::fputs(",\"enforce_nonnegativity\":false,\"nonneg_tol\":0", fp_);
         write_vec("y0", y0);
         write_vec("y1", y1);
-        std::fputs("}\n", fp_);
+        if (std::fputs("}\n", fp_) == EOF || std::ferror(fp_) != 0) io_error_ = true;
         ++count_;
     }
 
 private:
     FILE *fp_{nullptr};
     std::uint64_t count_{0u};
+    bool io_error_{false};
 };
 
 }  // namespace mosaic_ode
