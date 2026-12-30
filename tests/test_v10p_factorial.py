@@ -127,7 +127,9 @@ def _bootstrap_ci(
 def test_closed_loop_live_coupling_telemetry():
     # Keep auto-discovery on built GPU trees. In the GPU lane both artifacts
     # must be present, even when starting from an empty build directory.
-    if os.getenv("MOSAIC_REQUIRE_CUDA", "0") == "0" and not CUDA_LIB.exists() and not DRIVER.exists():
+    req_cuda = os.getenv("MOSAIC_REQUIRE_CUDA", "0")
+    assert req_cuda in ("0", "1"), f"invalid MOSAIC_REQUIRE_CUDA={req_cuda!r} (expected '0' or '1')"
+    if req_cuda == "0" and not CUDA_LIB.exists() and not DRIVER.exists():
         pytest.skip("no CUDA build; set MOSAIC_REQUIRE_CUDA=1 for mandatory live coupling")
     assert DRIVER.is_file(), f"missing driver {DRIVER}"
     assert CUDA_LIB.is_file(), f"missing cuda lib {CUDA_LIB}"

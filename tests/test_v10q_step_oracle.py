@@ -229,7 +229,9 @@ def test_oracle_cohort_cpu_and_traj_sha256_join(tmp_path: Path) -> None:
 
 @pytest.mark.cuda
 def test_oracle_cohort_gpu_all_3_pde_families_and_native_jfnk(tmp_path: Path) -> None:
-    if os.getenv("MOSAIC_REQUIRE_CUDA", "0") == "0" and not CUDA_LIB.is_file():
+    req_cuda = os.getenv("MOSAIC_REQUIRE_CUDA", "0")
+    assert req_cuda in ("0", "1"), f"invalid MOSAIC_REQUIRE_CUDA={req_cuda!r} (expected '0' or '1')"
+    if req_cuda == "0" and not CUDA_LIB.is_file():
         pytest.skip("CUDA companion not built")
     assert CUDA_LIB.is_file() and COHORT_BIN.is_file() and FACTORIAL_BIN.is_file()
 

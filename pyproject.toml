@@ -6,3 +6,6 @@ build-backend = "setuptools.build_meta"
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = [
+    "cuda: tests requiring live CUDA hardware and built companion libraries",
+]

@@ -24,18 +24,26 @@ fi
 
 export PYTHONDONTWRITEBYTECODE=1
 
+BUILD_JOBS="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
+
 "$PYTHON" -B setup.py build_ext --inplace
-PYTHONPATH=src:. "$PYTHON" -B -m pytest -p no:cacheprovider -q
-"$PYTHON" -B -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in [pathlib.Path("setup.py"), *(q for d in ("src", "benchmarks", "tools", "scripts", "harness/tools", "tests") for q in pathlib.Path(d).rglob("*.py"))]]'
-"$PYTHON" -B tools/render_mosaic_v10_plan.py --check
-"$PYTHON" -B tools/validate_mosaic_v10_plan.py --require-repo
-"$PYTHON" -B harness/tools/validate_harness.py
+
+run_static_checks() {
+  "$PYTHON" -B -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in [pathlib.Path("setup.py"), *(q for d in ("src", "benchmarks", "tools", "scripts", "harness/tools", "tests") for q in pathlib.Path(d).rglob("*.py"))]]'
+  "$PYTHON" -B tools/render_mosaic_v10_plan.py --check
+  "$PYTHON" -B tools/validate_mosaic_v10_plan.py --require-repo
+  "$PYTHON" -B tools/validate_mosaic_v10q.py
+  "$PYTHON" -B tools/validate_mosaic_shared.py --self-test
+  "$PYTHON" -B harness/tools/validate_harness.py
+  git diff --check
+}
 
 admit_rc=0
 git research admit 67108864 || admit_rc=$?
 if [[ "$admit_rc" -ne 0 ]]; then
   if [[ "$admit_rc" -eq 75 && "${MOSAIC_ALLOW_FIXTURE_VERIFY:-0}" == "1" ]]; then
-    echo "git research admit deferred rebuild (exit 75); running bounded existing build-verify CTest only." >&2
+    echo "git research admit deferred rebuild (exit 75); running static checks and bounded existing build-verify CTest only (rebuild skipped)." >&2
+    run_static_checks
     if [[ -f build-verify/CTestTestfile.cmake ]]; then
       ctest --test-dir build-verify --output-on-failure
     else
@@ -48,15 +56,24 @@ if [[ "$admit_rc" -ne 0 ]]; then
   exit "$admit_rc"
 fi
 
-if [[ -d build-verify/wheel-test && ! -L build-verify/wheel-test ]]; then
+if [[ "${MOSAIC_CLEAN_WHEEL_TEST:-0}" == "1" && -d build-verify/wheel-test && ! -L build-verify/wheel-test ]]; then
   rm -rf build-verify/wheel-test
 fi
 cmake -S . -B build-verify -DCMAKE_BUILD_TYPE=Release
-cmake --build build-verify --parallel
-ctest --test-dir build-verify --output-on-failure
-git diff --check
+cmake --build build-verify --parallel "$BUILD_JOBS"
+cmake --build build-verify --target mosaic_cohort_cowork_v10p --parallel "$BUILD_JOBS"
 
-if command -v nvcc >/dev/null 2>&1; then
+PYTHONPATH=src:. "$PYTHON" -B -m pytest -p no:cacheprovider -q
+run_static_checks
+ctest --test-dir build-verify --output-on-failure
+
+if [[ "${MOSAIC_SKIP_CUDA_VERIFY:-0}" == "1" ]]; then
+  if [[ "${MOSAIC_REQUIRE_CUDA:-0}" == "1" ]]; then
+    echo 'MOSAIC_SKIP_CUDA_VERIFY=1 conflicts with MOSAIC_REQUIRE_CUDA=1.' >&2
+    exit 1
+  fi
+  echo 'MOSAIC_SKIP_CUDA_VERIFY=1; CUDA execution remains unverified.'
+elif command -v nvcc >/dev/null 2>&1; then
   cuda_admit_rc=0
   git research admit 268435456 || cuda_admit_rc=$?
   if [[ "$cuda_admit_rc" -ne 0 ]]; then
@@ -72,7 +89,8 @@ if command -v nvcc >/dev/null 2>&1; then
     echo "CUDA compiler found (without LibTorch); configuring CUDA + NVRTC verification."
   fi
   cmake -S . -B build-cuda-verify -DCMAKE_BUILD_TYPE=Release "${CUDA_ARGS[@]}"
-  cmake --build build-cuda-verify --parallel
+  cmake --build build-cuda-verify --parallel "$BUILD_JOBS"
+  cmake --build build-cuda-verify --target mosaic_cohort_cowork_v10p --parallel "$BUILD_JOBS"
   ctest --test-dir build-cuda-verify --output-on-failure
 else
   echo 'CUDA compiler not found; CUDA execution remains source-only/unverified.'
