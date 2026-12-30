@@ -131,6 +131,16 @@ add_test(NAME nvrtc_fast_ode COMMAND weaveode_nvrtc_fast_ode)
 
 if(WEAVEODE_ENABLE_CUDA)
   find_package(CUDAToolkit REQUIRED)
+  # Optional single-IVP research variants. No global flags or ABI changes.
+  option(MOSAIC_S06_LEAN_INIT "Specialize cold trajectory workspace" OFF)
+  option(MOSAIC_S06_HYBRID "Use CR and warp PCR on supported block counts" OFF)
+  option(MOSAIC_S06_PROFILE_INIT "Enable opt-in host phase tracing" OFF)
+  foreach(flag MOSAIC_S06_LEAN_INIT MOSAIC_S06_HYBRID MOSAIC_S06_PROFILE_INIT)
+    if(${flag})
+      set_property(SOURCE cuda/device_trajectory_kernels.cu APPEND
+                   PROPERTY COMPILE_DEFINITIONS ${flag}=1)
+    endif()
+  endforeach()
   add_library(mosaic_cuda_fast SHARED
     cuda/nd_shadow_probe.cu
     cuda/block_banded_pcr.cu

@@ -364,6 +364,7 @@ struct ArmTelemetry {
     double max_backward_error{0.0};
     int32_t fallback_triggered{0};
     int32_t fallback_reason{0};
+    int32_t hybrid_tag{0};
     int32_t cooperative_launch{0};
     int32_t grid_blocks{0};
     std::string gate_decision{"CpuOnly"};
@@ -396,7 +397,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"h2d_count\":%llu,"
         "\"d2h_count\":%llu,"
         "\"launch_count\":%llu,"
-        "\"cooperative_launch\":%d,"
+        "\"hybrid_tag\":%d,\"cooperative_launch\":%d,"
         "\"grid_blocks\":%d,"
         "\"fallback_triggered\":%d,"
         "\"fallback_reason\":%d,"
@@ -461,7 +462,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         static_cast<unsigned long long>(r.h2d_count),
         static_cast<unsigned long long>(r.d2h_count),
         static_cast<unsigned long long>(r.launch_count),
-        r.cooperative_launch,
+        r.hybrid_tag, r.cooperative_launch,
         r.grid_blocks,
         r.fallback_triggered,
         r.fallback_reason,
@@ -758,6 +759,8 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     tel.h2d_count = st.h2d_count;
     tel.d2h_count = st.d2h_count;
     tel.launch_count = st.launch_count;
+    tel.hybrid_tag = st.reserved;
+    if (case_id < 2 && st.reserved == 6032) tel.kernel_family = "brusselator_1d_rodas5p_cr_warp_pcr";
     tel.cooperative_launch = st.cooperative_launch;
     tel.grid_blocks = st.grid_blocks;
     tel.fallback_triggered = st.fallback_triggered;
@@ -1983,6 +1986,8 @@ int main(int argc, char **argv) {
                 tel.h2d_count = st.h2d_count;
                 tel.d2h_count = st.d2h_count;
                 tel.launch_count = st.launch_count;
+                tel.hybrid_tag = st.reserved;
+                if (is_bruss && st.reserved == 6032) tel.kernel_family = "brusselator_1d_rodas5p_cr_warp_pcr_overlap";
                 tel.cooperative_launch = st.cooperative_launch;
                 tel.grid_blocks = st.grid_blocks;
                 tel.fallback_triggered = st.fallback_triggered;

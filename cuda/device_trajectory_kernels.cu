@@ -1,6 +1,7 @@
 #include "mosaic_ode/poly_backbone.hpp"
 #include "mosaic_ode/trajectory_cuda_kernels.hpp"
 #include "pde_workspace_internal.cuh"
+#include "s06init_trace.cuh"
 
 #include <cooperative_groups.h>
 #include <cuda_runtime.h>
@@ -399,6 +400,8 @@ __device__ __forceinline__ Mat2 brusselator_diag_block_traj(
 // ----------------------------------------------------------------------------
 // Kernel 1A: Single-block shared-memory PCR RODAS5P Brusselator trajectory (n <= 512)
 // ----------------------------------------------------------------------------
+#include "s06_block_cr.cuh"
+
 __global__ void rodas5p_brusselator_traj_smem_kernel(
     RodasKernelParams p,
     const DeviceRodasTableau *__restrict__ tab,
@@ -441,6 +444,7 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
     const int warp = i >> 5;
     const std::size_t n = p.n;
     const std::size_t nb = p.n_blocks;
+    const bool hybrid = s06_cr::selected(static_cast<int>(nb));
     const double *t_sched = in_pack;
     const double *y0_in = in_pack + p.n_outputs;
     const double t_final = t_sched[p.n_outputs - 1u];
@@ -553,48 +557,53 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
         }
 
         // 2. Shared-memory PCR factorization.
-        int lvl = 0;
         int factor_fail = 0;
-        for (int s = 1; s < static_cast<int>(nb); s <<= 1, ++lvl) {
-            if (i < static_cast<int>(nb)) {
-                s_L[i] = Li;
-                s_U[i] = Ui;
-                s_Dinv[i] = Dinv_i;
-            }
-            __syncthreads();
-            int bad = 0;
-            Mat2 L_next{0.0, 0.0, 0.0, 0.0};
-            Mat2 U_next{0.0, 0.0, 0.0, 0.0};
-            Mat2 D_next = Di;
-            Mat2 alpha{0.0, 0.0, 0.0, 0.0};
-            Mat2 beta{0.0, 0.0, 0.0, 0.0};
-            Mat2 Dinv_next{0.0, 0.0, 0.0, 0.0};
-            if (i < static_cast<int>(nb)) {
-                if (i >= s) {
-                    alpha = mat2_neg(mat2_mul(Li, s_Dinv[i - s]));
-                    D_next = mat2_add(D_next, mat2_mul(alpha, s_U[i - s]));
-                    L_next = mat2_mul(alpha, s_L[i - s]);
+        if (hybrid) {
+            factor_fail = s06_cr::factor(i, static_cast<int>(nb),
+                Li, Di, Ui, Dinv_i, s_L, s_U, s_Dinv, alpha_lvl, beta_lvl);
+        } else {
+            int lvl = 0;
+            for (int s = 1; s < static_cast<int>(nb); s <<= 1, ++lvl) {
+                if (i < static_cast<int>(nb)) {
+                    s_L[i] = Li;
+                    s_U[i] = Ui;
+                    s_Dinv[i] = Dinv_i;
                 }
-                if (i + s < static_cast<int>(nb)) {
-                    beta = mat2_neg(mat2_mul(Ui, s_Dinv[i + s]));
-                    D_next = mat2_add(D_next, mat2_mul(beta, s_L[i + s]));
-                    U_next = mat2_mul(beta, s_U[i + s]);
+                __syncthreads();
+                int bad = 0;
+                Mat2 L_next{0.0, 0.0, 0.0, 0.0};
+                Mat2 U_next{0.0, 0.0, 0.0, 0.0};
+                Mat2 D_next = Di;
+                Mat2 alpha{0.0, 0.0, 0.0, 0.0};
+                Mat2 beta{0.0, 0.0, 0.0, 0.0};
+                Mat2 Dinv_next{0.0, 0.0, 0.0, 0.0};
+                if (i < static_cast<int>(nb)) {
+                    if (i >= s) {
+                        alpha = mat2_neg(mat2_mul(Li, s_Dinv[i - s]));
+                        D_next = mat2_add(D_next, mat2_mul(alpha, s_U[i - s]));
+                        L_next = mat2_mul(alpha, s_L[i - s]);
+                    }
+                    if (i + s < static_cast<int>(nb)) {
+                        beta = mat2_neg(mat2_mul(Ui, s_Dinv[i + s]));
+                        D_next = mat2_add(D_next, mat2_mul(beta, s_L[i + s]));
+                        U_next = mat2_mul(beta, s_U[i + s]);
+                    }
+                    const std::size_t off = static_cast<std::size_t>(lvl) * nb +
+                                            static_cast<std::size_t>(i);
+                    alpha_lvl[off] = alpha;
+                    beta_lvl[off] = beta;
+                    if (!mat2_invert(D_next, Dinv_next)) bad = 1;
                 }
-                const std::size_t off = static_cast<std::size_t>(lvl) * nb +
-                                        static_cast<std::size_t>(i);
-                alpha_lvl[off] = alpha;
-                beta_lvl[off] = beta;
-                if (!mat2_invert(D_next, Dinv_next)) bad = 1;
+                if (__syncthreads_or(bad)) {
+                    factor_fail = 1;
+                    break;
+                }
+                Li = L_next;
+                Di = D_next;
+                Ui = U_next;
+                Dinv_i = Dinv_next;
+                __syncthreads();
             }
-            if (__syncthreads_or(bad)) {
-                factor_fail = 1;
-                break;
-            }
-            Li = L_next;
-            Di = D_next;
-            Ui = U_next;
-            Dinv_i = Dinv_next;
-            __syncthreads();
         }
         if (factor_fail != 0) {
             if (i == 0) {
@@ -611,6 +620,7 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
 
         // 3. Eight causal RODAS5P stage solves reusing cached PCR factors.
         int stage_bad = 0;
+        int solves_done = 0;
         for (int stage = 0; stage < 8; ++stage) {
             double r0 = 0.0;
             double r1 = 0.0;
@@ -649,64 +659,77 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
                 }
             }
 
-            int slvl = 0;
-            for (int s = 1; s < static_cast<int>(nb); s <<= 1, ++slvl) {
+            if (hybrid) {
+                const auto sol = s06_cr::solve(i, static_cast<int>(nb), {r0, r1},
+                                                s_r0, s_r1, s_Dinv, alpha_lvl, beta_lvl);
                 if (i < static_cast<int>(nb)) {
-                    s_r0[i] = r0;
-                    s_r1[i] = r1;
+                    if (!isfinite(sol.x) || !isfinite(sol.y)) stage_bad = 1;
+                    u_stages[static_cast<std::size_t>(stage) * n + 2 * i] = sol.x;
+                    u_stages[static_cast<std::size_t>(stage) * n + 2 * i + 1] = sol.y;
                 }
-                __syncthreads();
+            } else {
+                int slvl = 0;
+                for (int s = 1; s < static_cast<int>(nb); s <<= 1, ++slvl) {
+                    if (i < static_cast<int>(nb)) {
+                        s_r0[i] = r0;
+                        s_r1[i] = r1;
+                    }
+                    __syncthreads();
+                    if (i < static_cast<int>(nb)) {
+                        double nr0 = r0;
+                        double nr1 = r1;
+                        const std::size_t off = static_cast<std::size_t>(slvl) * nb +
+                                                static_cast<std::size_t>(i);
+                        if (i >= s) {
+                            const Mat2 a = alpha_lvl[off];
+                            const double xr0 = s_r0[i - s];
+                            const double xr1 = s_r1[i - s];
+                            nr0 += a.a00 * xr0 + a.a01 * xr1;
+                            nr1 += a.a10 * xr0 + a.a11 * xr1;
+                        }
+                        if (i + s < static_cast<int>(nb)) {
+                            const Mat2 b = beta_lvl[off];
+                            const double xr0 = s_r0[i + s];
+                            const double xr1 = s_r1[i + s];
+                            nr0 += b.a00 * xr0 + b.a01 * xr1;
+                            nr1 += b.a10 * xr0 + b.a11 * xr1;
+                        }
+                        r0 = nr0;
+                        r1 = nr1;
+                    }
+                    __syncthreads();
+                }
                 if (i < static_cast<int>(nb)) {
-                    double nr0 = r0;
-                    double nr1 = r1;
-                    const std::size_t off = static_cast<std::size_t>(slvl) * nb +
-                                            static_cast<std::size_t>(i);
-                    if (i >= s) {
-                        const Mat2 a = alpha_lvl[off];
-                        const double xr0 = s_r0[i - s];
-                        const double xr1 = s_r1[i - s];
-                        nr0 += a.a00 * xr0 + a.a01 * xr1;
-                        nr1 += a.a10 * xr0 + a.a11 * xr1;
-                    }
-                    if (i + s < static_cast<int>(nb)) {
-                        const Mat2 b = beta_lvl[off];
-                        const double xr0 = s_r0[i + s];
-                        const double xr1 = s_r1[i + s];
-                        nr0 += b.a00 * xr0 + b.a01 * xr1;
-                        nr1 += b.a10 * xr0 + b.a11 * xr1;
-                    }
-                    r0 = nr0;
-                    r1 = nr1;
+                    const double x0 = D_final_inv_i.a00 * r0 + D_final_inv_i.a01 * r1;
+                    const double x1 = D_final_inv_i.a10 * r0 + D_final_inv_i.a11 * r1;
+                    if (!isfinite(x0) || !isfinite(x1)) stage_bad = 1;
+                    u_stages[static_cast<std::size_t>(stage) * n + 2 * i] = x0;
+                    u_stages[static_cast<std::size_t>(stage) * n + 2 * i + 1] = x1;
                 }
-                __syncthreads();
-            }
-            if (i < static_cast<int>(nb)) {
-                const double x0 = D_final_inv_i.a00 * r0 + D_final_inv_i.a01 * r1;
-                const double x1 = D_final_inv_i.a10 * r0 + D_final_inv_i.a11 * r1;
-                if (!isfinite(x0) || !isfinite(x1)) stage_bad = 1;
-                u_stages[static_cast<std::size_t>(stage) * n + 2 * i] = x0;
-                u_stages[static_cast<std::size_t>(stage) * n + 2 * i + 1] = x1;
             }
             __syncthreads();
+            solves_done = stage + 1;
 
-            // Stage-0 backward error gate immediately after stage 0 solve.
-            if (stage == 0) {
+            // Hybrid preserves each original stage RHS. Check the original
+            // shifted equation for all eight solves, retaining their maximum.
+            if (stage == 0 || hybrid) {
+                const double *stage_x = u_stages + static_cast<std::size_t>(stage)*n;
                 double res_inf = 0.0, w_inf = 0.0, u_inf = 0.0, f_inf = 0.0;
                 int bwd_bad = stage_bad;
                 if (i < static_cast<int>(nb)) {
                     const double u = y_cur[2 * i];
                     const double v = y_cur[2 * i + 1];
                     const Mat2 d = brusselator_diag_block_traj(u, v, p.B, coeff, inv_h_gamma);
-                    const double x0 = u_stages[2 * i];
-                    const double x1 = u_stages[2 * i + 1];
-                    const double xl0 = (i > 0) ? u_stages[2 * (i - 1)] : 0.0;
-                    const double xl1 = (i > 0) ? u_stages[2 * (i - 1) + 1] : 0.0;
-                    const double xr0 = (i + 1 < static_cast<int>(nb)) ? u_stages[2 * (i + 1)] : 0.0;
-                    const double xr1 = (i + 1 < static_cast<int>(nb)) ? u_stages[2 * (i + 1) + 1] : 0.0;
+                    const double x0 = stage_x[2 * i];
+                    const double x1 = stage_x[2 * i + 1];
+                    const double xl0 = (i > 0) ? stage_x[2 * (i - 1)] : 0.0;
+                    const double xl1 = (i > 0) ? stage_x[2 * (i - 1) + 1] : 0.0;
+                    const double xr0 = (i + 1 < static_cast<int>(nb)) ? stage_x[2 * (i + 1)] : 0.0;
+                    const double xr1 = (i + 1 < static_cast<int>(nb)) ? stage_x[2 * (i + 1) + 1] : 0.0;
                     const double wu0 = d.a00 * x0 + d.a01 * x1 - coeff * (xl0 + xr0);
                     const double wu1 = d.a10 * x0 + d.a11 * x1 - coeff * (xl1 + xr1);
-                    const double rhs0 = f0[2 * i];
-                    const double rhs1 = f0[2 * i + 1];
+                    const double rhs0 = hybrid ? r0 : f0[2 * i];
+                    const double rhs1 = hybrid ? r1 : f0[2 * i + 1];
                     const double rr0 = fabs(wu0 - rhs0);
                     const double rr1 = fabs(wu1 - rhs1);
                     const double off_sum = ((i > 0) ? fabs(coeff) : 0.0) +
@@ -751,7 +774,8 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
                             bwd = (res_inf == 0.0) ? 0.0
                                                    : __longlong_as_double(0x7ff0000000000000LL);
                         }
-                        s_bwd = bwd;
+                        if (hybrid && !isfinite(denom)) bwd_bad = 1;
+                        s_bwd = stage == 0 ? bwd : fmax(s_bwd, bwd);
                         s_bad = (bwd_bad != 0 || !isfinite(bwd) || bwd > 1.0e-11) ? 1 : 0;
                     }
                 }
@@ -771,8 +795,9 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
                 s_ctrl.last_bwd = s_bwd;
                 s_ctrl.attempts += 1u;
                 s_ctrl.linear_factorizations += 1u;
-                s_ctrl.linear_solves += 1u;
-                s_ctrl.rhs_evals += (need_f0 != 0) ? 1u : 0u;
+                s_ctrl.linear_solves += static_cast<uint64_t>(solves_done);
+                s_ctrl.rhs_evals += static_cast<uint64_t>(solves_done - 1) +
+                                    ((need_f0 != 0) ? 1u : 0u);
             }
             __syncthreads();
             break;
@@ -997,7 +1022,8 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
         summary->next_output_idx = s_ctrl.next_out_idx;
         summary->fallback_triggered = s_ctrl.stop_flag;
         summary->fallback_reason = s_ctrl.fallback_reason;
-        summary->reserved0 = 0;
+        summary->reserved0 = (hybrid && !s_ctrl.stop_flag && s_ctrl.accepted_steps > 0u)
+                                 ? s06_cr::kDeviceTag : 0;
         summary->reserved1 = 0;
         summary->pad[0] = 0u;
         summary->pad[1] = 0u;
@@ -1049,6 +1075,7 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
     const int warp = i >> 5;
     const std::size_t n = p.n;
     const std::size_t nb = p.n_blocks;
+    const bool hybrid = s06_cr::selected(static_cast<int>(nb));
     const int nb_i = static_cast<int>(nb);
     Mat2 *s_L = reinterpret_cast<Mat2 *>(dyn_smem);
     Mat2 *s_U = s_L + nb;
@@ -1173,60 +1200,65 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
         }
 
         // Dynamic shared-memory PCR factorization (2 blocks/thread max, nb <= 1024).
-        int lvl = 0;
         int factor_fail = 0;
-        for (int s = 1; s < nb_i; s <<= 1, ++lvl) {
-            for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-                const int idx = i + it * kTrajDynBlockSize;
-                if (idx < nb_i) {
-                    s_L[idx] = Li[it];
-                    s_U[idx] = Ui[it];
-                    s_Dinv[idx] = Dinv_i[it];
-                }
-            }
-            __syncthreads();
-            int bad = 0;
-            Mat2 L_next[kTrajDynItemsPerThread];
-            Mat2 D_next[kTrajDynItemsPerThread];
-            Mat2 U_next[kTrajDynItemsPerThread];
-            Mat2 Dinv_next[kTrajDynItemsPerThread];
-            for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-                L_next[it] = zero;
-                D_next[it] = Di[it];
-                U_next[it] = zero;
-                Dinv_next[it] = zero;
-                const int idx = i + it * kTrajDynBlockSize;
-                if (idx < nb_i) {
-                    Mat2 alpha = zero;
-                    Mat2 beta = zero;
-                    if (idx >= s) {
-                        alpha = mat2_neg(mat2_mul(Li[it], s_Dinv[idx - s]));
-                        D_next[it] = mat2_add(D_next[it], mat2_mul(alpha, s_U[idx - s]));
-                        L_next[it] = mat2_mul(alpha, s_L[idx - s]);
+        if (hybrid) {
+            factor_fail = s06_cr::factor(i, static_cast<int>(nb),
+                Li[0], Di[0], Ui[0], Dinv_i[0], s_L, s_U, s_Dinv, alpha_lvl, beta_lvl);
+        } else {
+            int lvl = 0;
+            for (int s = 1; s < nb_i; s <<= 1, ++lvl) {
+                for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                    const int idx = i + it * kTrajDynBlockSize;
+                    if (idx < nb_i) {
+                        s_L[idx] = Li[it];
+                        s_U[idx] = Ui[it];
+                        s_Dinv[idx] = Dinv_i[it];
                     }
-                    if (idx + s < nb_i) {
-                        beta = mat2_neg(mat2_mul(Ui[it], s_Dinv[idx + s]));
-                        D_next[it] = mat2_add(D_next[it], mat2_mul(beta, s_L[idx + s]));
-                        U_next[it] = mat2_mul(beta, s_U[idx + s]);
-                    }
-                    const std::size_t off_lvl = static_cast<std::size_t>(lvl) * nb +
-                                                static_cast<std::size_t>(idx);
-                    alpha_lvl[off_lvl] = alpha;
-                    beta_lvl[off_lvl] = beta;
-                    if (!mat2_invert(D_next[it], Dinv_next[it])) bad = 1;
                 }
+                __syncthreads();
+                int bad = 0;
+                Mat2 L_next[kTrajDynItemsPerThread];
+                Mat2 D_next[kTrajDynItemsPerThread];
+                Mat2 U_next[kTrajDynItemsPerThread];
+                Mat2 Dinv_next[kTrajDynItemsPerThread];
+                for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                    L_next[it] = zero;
+                    D_next[it] = Di[it];
+                    U_next[it] = zero;
+                    Dinv_next[it] = zero;
+                    const int idx = i + it * kTrajDynBlockSize;
+                    if (idx < nb_i) {
+                        Mat2 alpha = zero;
+                        Mat2 beta = zero;
+                        if (idx >= s) {
+                            alpha = mat2_neg(mat2_mul(Li[it], s_Dinv[idx - s]));
+                            D_next[it] = mat2_add(D_next[it], mat2_mul(alpha, s_U[idx - s]));
+                            L_next[it] = mat2_mul(alpha, s_L[idx - s]);
+                        }
+                        if (idx + s < nb_i) {
+                            beta = mat2_neg(mat2_mul(Ui[it], s_Dinv[idx + s]));
+                            D_next[it] = mat2_add(D_next[it], mat2_mul(beta, s_L[idx + s]));
+                            U_next[it] = mat2_mul(beta, s_U[idx + s]);
+                        }
+                        const std::size_t off_lvl = static_cast<std::size_t>(lvl) * nb +
+                                                    static_cast<std::size_t>(idx);
+                        alpha_lvl[off_lvl] = alpha;
+                        beta_lvl[off_lvl] = beta;
+                        if (!mat2_invert(D_next[it], Dinv_next[it])) bad = 1;
+                    }
+                }
+                if (__syncthreads_or(bad)) {
+                    factor_fail = 1;
+                    break;
+                }
+                for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                    Li[it] = L_next[it];
+                    Di[it] = D_next[it];
+                    Ui[it] = U_next[it];
+                    Dinv_i[it] = Dinv_next[it];
+                }
+                __syncthreads();
             }
-            if (__syncthreads_or(bad)) {
-                factor_fail = 1;
-                break;
-            }
-            for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-                Li[it] = L_next[it];
-                Di[it] = D_next[it];
-                Ui[it] = U_next[it];
-                Dinv_i[it] = Dinv_next[it];
-            }
-            __syncthreads();
         }
         if (factor_fail != 0) {
             if (i == 0) {
@@ -1239,16 +1271,19 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
             __syncthreads();
             break;
         }
-        // Keep D_final_inv in s_Dinv while s_r0/s_r1 alias s_L/s_U during stage solves.
-        for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-            const int idx = i + it * kTrajDynBlockSize;
-            if (idx < nb_i) {
-                s_Dinv[idx] = Dinv_i[it];
+        if (!hybrid) {
+            // Keep D_final_inv in s_Dinv while s_r0/s_r1 alias s_L/s_U during stage solves.
+            for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                const int idx = i + it * kTrajDynBlockSize;
+                if (idx < nb_i) {
+                    s_Dinv[idx] = Dinv_i[it];
+                }
             }
+            __syncthreads();
         }
-        __syncthreads();
 
         int stage_bad = 0;
+        int solves_done = 0;
         for (int stage = 0; stage < 8; ++stage) {
             double r0[kTrajDynItemsPerThread];
             double r1[kTrajDynItemsPerThread];
@@ -1297,61 +1332,75 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
                 }
             }
 
-            int slvl = 0;
-            for (int s = 1; s < nb_i; s <<= 1, ++slvl) {
+            if (hybrid) {
+                const auto sol = s06_cr::solve(i, static_cast<int>(nb), {r0[0], r1[0]},
+                                                s_r0, s_r1, s_Dinv, alpha_lvl, beta_lvl);
+                if (i < static_cast<int>(nb)) {
+                    if (!isfinite(sol.x) || !isfinite(sol.y)) stage_bad = 1;
+                    u_stages[static_cast<std::size_t>(stage) * n + 2 * i] = sol.x;
+                    u_stages[static_cast<std::size_t>(stage) * n + 2 * i + 1] = sol.y;
+                }
+            } else {
+                int slvl = 0;
+                for (int s = 1; s < nb_i; s <<= 1, ++slvl) {
+                    for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                        const int idx = i + it * kTrajDynBlockSize;
+                        if (idx < nb_i) {
+                            s_r0[idx] = r0[it];
+                            s_r1[idx] = r1[it];
+                        }
+                    }
+                    __syncthreads();
+                    double nr0[kTrajDynItemsPerThread];
+                    double nr1[kTrajDynItemsPerThread];
+                    for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                        nr0[it] = r0[it];
+                        nr1[it] = r1[it];
+                        const int idx = i + it * kTrajDynBlockSize;
+                        if (idx < nb_i) {
+                            const std::size_t off_lvl = static_cast<std::size_t>(slvl) * nb +
+                                                        static_cast<std::size_t>(idx);
+                            if (idx >= s) {
+                                const Mat2 a = alpha_lvl[off_lvl];
+                                const double xr0 = s_r0[idx - s];
+                                const double xr1 = s_r1[idx - s];
+                                nr0[it] += a.a00 * xr0 + a.a01 * xr1;
+                                nr1[it] += a.a10 * xr0 + a.a11 * xr1;
+                            }
+                            if (idx + s < nb_i) {
+                                const Mat2 b = beta_lvl[off_lvl];
+                                const double xr0 = s_r0[idx + s];
+                                const double xr1 = s_r1[idx + s];
+                                nr0[it] += b.a00 * xr0 + b.a01 * xr1;
+                                nr1[it] += b.a10 * xr0 + b.a11 * xr1;
+                            }
+                        }
+                    }
+                    for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
+                        r0[it] = nr0[it];
+                        r1[it] = nr1[it];
+                    }
+                    __syncthreads();
+                }
                 for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
                     const int idx = i + it * kTrajDynBlockSize;
                     if (idx < nb_i) {
-                        s_r0[idx] = r0[it];
-                        s_r1[idx] = r1[it];
+                        const Mat2 d_fin = s_Dinv[idx];
+                        const double x0 = d_fin.a00 * r0[it] + d_fin.a01 * r1[it];
+                        const double x1 = d_fin.a10 * r0[it] + d_fin.a11 * r1[it];
+                        if (!isfinite(x0) || !isfinite(x1)) stage_bad = 1;
+                        u_stages[static_cast<std::size_t>(stage) * n + 2 * idx] = x0;
+                        u_stages[static_cast<std::size_t>(stage) * n + 2 * idx + 1] = x1;
                     }
-                }
-                __syncthreads();
-                double nr0[kTrajDynItemsPerThread];
-                double nr1[kTrajDynItemsPerThread];
-                for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-                    nr0[it] = r0[it];
-                    nr1[it] = r1[it];
-                    const int idx = i + it * kTrajDynBlockSize;
-                    if (idx < nb_i) {
-                        const std::size_t off_lvl = static_cast<std::size_t>(slvl) * nb +
-                                                    static_cast<std::size_t>(idx);
-                        if (idx >= s) {
-                            const Mat2 a = alpha_lvl[off_lvl];
-                            const double xr0 = s_r0[idx - s];
-                            const double xr1 = s_r1[idx - s];
-                            nr0[it] += a.a00 * xr0 + a.a01 * xr1;
-                            nr1[it] += a.a10 * xr0 + a.a11 * xr1;
-                        }
-                        if (idx + s < nb_i) {
-                            const Mat2 b = beta_lvl[off_lvl];
-                            const double xr0 = s_r0[idx + s];
-                            const double xr1 = s_r1[idx + s];
-                            nr0[it] += b.a00 * xr0 + b.a01 * xr1;
-                            nr1[it] += b.a10 * xr0 + b.a11 * xr1;
-                        }
-                    }
-                }
-                for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-                    r0[it] = nr0[it];
-                    r1[it] = nr1[it];
-                }
-                __syncthreads();
-            }
-            for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
-                const int idx = i + it * kTrajDynBlockSize;
-                if (idx < nb_i) {
-                    const Mat2 d_fin = s_Dinv[idx];
-                    const double x0 = d_fin.a00 * r0[it] + d_fin.a01 * r1[it];
-                    const double x1 = d_fin.a10 * r0[it] + d_fin.a11 * r1[it];
-                    if (!isfinite(x0) || !isfinite(x1)) stage_bad = 1;
-                    u_stages[static_cast<std::size_t>(stage) * n + 2 * idx] = x0;
-                    u_stages[static_cast<std::size_t>(stage) * n + 2 * idx + 1] = x1;
                 }
             }
             __syncthreads();
+            solves_done = stage + 1;
 
-            if (stage == 0) {
+            // Hybrid preserves each original stage RHS. Check the original
+            // shifted equation for all eight solves, retaining their maximum.
+            if (stage == 0 || hybrid) {
+                const double *stage_x = u_stages + static_cast<std::size_t>(stage)*n;
                 double res_inf = 0.0, w_inf = 0.0, u_inf = 0.0, f_inf = 0.0;
                 int bwd_bad = stage_bad;
                 for (int it = 0; it < kTrajDynItemsPerThread; ++it) {
@@ -1360,16 +1409,16 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
                         const double u = y_cur[2 * idx];
                         const double v = y_cur[2 * idx + 1];
                         const Mat2 d = brusselator_diag_block_traj(u, v, p.B, coeff, inv_h_gamma);
-                        const double x0 = u_stages[2 * idx];
-                        const double x1 = u_stages[2 * idx + 1];
-                        const double xl0 = (idx > 0) ? u_stages[2 * (idx - 1)] : 0.0;
-                        const double xl1 = (idx > 0) ? u_stages[2 * (idx - 1) + 1] : 0.0;
-                        const double xr0 = (idx + 1 < nb_i) ? u_stages[2 * (idx + 1)] : 0.0;
-                        const double xr1 = (idx + 1 < nb_i) ? u_stages[2 * (idx + 1) + 1] : 0.0;
+                        const double x0 = stage_x[2 * idx];
+                        const double x1 = stage_x[2 * idx + 1];
+                        const double xl0 = (idx > 0) ? stage_x[2 * (idx - 1)] : 0.0;
+                        const double xl1 = (idx > 0) ? stage_x[2 * (idx - 1) + 1] : 0.0;
+                        const double xr0 = (idx + 1 < nb_i) ? stage_x[2 * (idx + 1)] : 0.0;
+                        const double xr1 = (idx + 1 < nb_i) ? stage_x[2 * (idx + 1) + 1] : 0.0;
                         const double wu0 = d.a00 * x0 + d.a01 * x1 - coeff * (xl0 + xr0);
                         const double wu1 = d.a10 * x0 + d.a11 * x1 - coeff * (xl1 + xr1);
-                        const double rhs0 = f0[2 * idx];
-                        const double rhs1 = f0[2 * idx + 1];
+                        const double rhs0 = hybrid ? r0[0] : f0[2 * idx];
+                        const double rhs1 = hybrid ? r1[0] : f0[2 * idx + 1];
                         const double rr0 = fabs(wu0 - rhs0);
                         const double rr1 = fabs(wu1 - rhs1);
                         const double off_sum = ((idx > 0) ? fabs(coeff) : 0.0) +
@@ -1415,7 +1464,8 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
                             bwd = (res_inf == 0.0) ? 0.0
                                                    : __longlong_as_double(0x7ff0000000000000LL);
                         }
-                        s_bwd = bwd;
+                        if (hybrid && !isfinite(denom)) bwd_bad = 1;
+                        s_bwd = stage == 0 ? bwd : fmax(s_bwd, bwd);
                         s_bad = (bwd_bad != 0 || !isfinite(bwd) || bwd > 1.0e-11) ? 1 : 0;
                     }
                 }
@@ -1435,8 +1485,9 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
                 s_ctrl.last_bwd = s_bwd;
                 s_ctrl.attempts += 1u;
                 s_ctrl.linear_factorizations += 1u;
-                s_ctrl.linear_solves += 1u;
-                s_ctrl.rhs_evals += (need_f0 != 0) ? 1u : 0u;
+                s_ctrl.linear_solves += static_cast<uint64_t>(solves_done);
+                s_ctrl.rhs_evals += static_cast<uint64_t>(solves_done - 1) +
+                                    ((need_f0 != 0) ? 1u : 0u);
             }
             __syncthreads();
             break;
@@ -1659,7 +1710,8 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
         summary->next_output_idx = s_ctrl.next_out_idx;
         summary->fallback_triggered = s_ctrl.stop_flag;
         summary->fallback_reason = s_ctrl.fallback_reason;
-        summary->reserved0 = 0;
+        summary->reserved0 = (hybrid && !s_ctrl.stop_flag && s_ctrl.accepted_steps > 0u)
+                                 ? s06_cr::kDeviceTag : 0;
         summary->reserved1 = 0;
         summary->pad[0] = 0u;
         summary->pad[1] = 0u;
@@ -3179,7 +3231,9 @@ struct TrajectoryDeviceWorkspaceState {
         };
         dfree(d_rodas_tab);
         hfree(h_in_pack);
-        hfree(h_out_pack);
+        // Lean workspaces place the output immediately after padded input.
+        if (s06::lean_init) h_out_pack = nullptr;
+        else hfree(h_out_pack);
         dfree(d_in_pack);
         dfree(d_out_pack);
         dfree(d_y_buf[0]);
@@ -3250,8 +3304,10 @@ public:
             ++st_->max_levels_rodas;
         }
 
+        s06::PhaseTrace trace;
         int dev = 0;
         check_cuda_traj(cudaGetDevice(&dev), "cudaGetDevice");
+        trace.lap("get_device");
         int sm_count = 1;
         check_cuda_traj(cudaDeviceGetAttribute(&sm_count, cudaDevAttrMultiProcessorCount, dev),
                         "cudaDevAttrMultiProcessorCount");
@@ -3259,23 +3315,34 @@ public:
         check_cuda_traj(cudaDeviceGetAttribute(&coop_ok, cudaDevAttrCooperativeLaunch, dev),
                         "cudaDevAttrCooperativeLaunch");
         st_->coop_supported = coop_ok;
+        trace.lap("attributes");
 
-        int bps_r = 1, bps_gs = 1, bps_ac = 1;
-        check_cuda_traj(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
-                            &bps_r, rodas5p_brusselator_traj_coop_kernel<true>, kTrajBlockSize, 0),
-                        "occupancy rodas5p coop");
-        check_cuda_traj(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
-                            &bps_gs, erk2d_traj_kernel<true, true>, kTrajBlockSize, 0),
-                        "occupancy gray-scott coop");
-        check_cuda_traj(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
-                            &bps_ac, erk2d_traj_kernel<true, false>, kTrajBlockSize, 0),
-                        "occupancy allen-cahn coop");
-        st_->max_coop_rodas_blocks = std::max(1, std::min(kTrajMaxGridCap, sm_count * std::max(0, bps_r)));
-        st_->max_coop_gs_blocks = std::max(1, std::min(kTrajMaxGridCap, sm_count * std::max(0, bps_gs)));
-        st_->max_coop_ac_blocks = std::max(1, std::min(kTrajMaxGridCap, sm_count * std::max(0, bps_ac)));
-        if (coop_ok == 0 || bps_r <= 0) st_->max_coop_rodas_blocks = 1;
-        if (coop_ok == 0 || bps_gs <= 0) st_->max_coop_gs_blocks = 1;
-        if (coop_ok == 0 || bps_ac <= 0) st_->max_coop_ac_blocks = 1;
+        auto occupancy = [&](bool want_r, bool want_e) {
+            int bps_r = 0, bps_gs = 0, bps_ac = 0;
+            if (want_r) {
+                check_cuda_traj(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
+                                    &bps_r, rodas5p_brusselator_traj_coop_kernel<true>, kTrajBlockSize, 0),
+                                "occupancy rodas5p coop");
+            }
+            if (want_e) {
+                check_cuda_traj(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
+                                    &bps_gs, erk2d_traj_kernel<true, true>, kTrajBlockSize, 0),
+                                "occupancy gray-scott coop");
+                check_cuda_traj(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
+                                    &bps_ac, erk2d_traj_kernel<true, false>, kTrajBlockSize, 0),
+                                "occupancy allen-cahn coop");
+            }
+            st_->max_coop_rodas_blocks = std::max(1, std::min(kTrajMaxGridCap, sm_count * std::max(0, bps_r)));
+            st_->max_coop_gs_blocks = std::max(1, std::min(kTrajMaxGridCap, sm_count * std::max(0, bps_gs)));
+            st_->max_coop_ac_blocks = std::max(1, std::min(kTrajMaxGridCap, sm_count * std::max(0, bps_ac)));
+            if (coop_ok == 0 || bps_r <= 0) st_->max_coop_rodas_blocks = 1;
+            if (coop_ok == 0 || bps_gs <= 0) st_->max_coop_gs_blocks = 1;
+            if (coop_ok == 0 || bps_ac <= 0) st_->max_coop_ac_blocks = 1;
+        };
+        if (!s06::lean_init) {
+            occupancy(true, true);
+            trace.lap("occupancy");
+        }
         st_->max_grid_cap = kTrajMaxGridCap;
 
         if (max_dim_rodas5p > 0u && st_->max_blocks_rodas > static_cast<std::size_t>(kTrajSmemPcrMaxBlocks)) {
@@ -3321,8 +3388,22 @@ public:
             }
         }
 
+        trace.lap("dynamic");
+        // Match both RODAS launch branches. Keep all global buffers for
+        // uncertain capacity, unsupported devices, or a larger workspace.
+        const bool global_r = max_dim_rodas5p > 0u && (!s06::lean_init ||
+            s06::needs_global_pcr(st_->max_blocks_rodas, kTrajSmemPcrMaxBlocks,
+                                  kTrajDynSmemPcrMaxBlocks,
+                                  st_->dyn_smem_supported ? st_->dyn_smem_rodas_cap_bytes : 0u,
+                                  3u * sizeof(Mat2)));
+        const bool need_e = !s06::lean_init || max_dim_erk2d > 0u;
+        if (s06::lean_init) {
+            occupancy(global_r && coop_ok, need_e && coop_ok);
+            trace.lap("occupancy");
+        }
         check_cuda_traj(cudaStreamCreateWithFlags(&st_->stream, cudaStreamNonBlocking),
                         "cudaStreamCreateWithFlags");
+        trace.lap("stream");
 
         std::size_t in_doubles = 0u;
         std::size_t out_doubles = 0u;
@@ -3336,10 +3417,28 @@ public:
         st_->in_pack_bytes = in_doubles * sizeof(double);
         st_->out_pack_bytes = kTrajOutHeaderBytes + out_vec_bytes;
 
-        check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_in_pack), st_->in_pack_bytes),
-                        "cudaMallocHost h_in_pack");
-        check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_out_pack), st_->out_pack_bytes),
-                        "cudaMallocHost h_out_pack");
+        if (s06::lean_init) {
+            // Both views are managed by h_in_pack, including partial construction.
+            constexpr std::size_t pad = 255u;
+            const auto max_size = std::numeric_limits<std::size_t>::max();
+            if (st_->in_pack_bytes > max_size - pad) {
+                throw std::invalid_argument("trajectory input size overflow");
+            }
+            const auto offset = (st_->in_pack_bytes + pad) & ~pad;
+            if (st_->out_pack_bytes > max_size - offset) {
+                throw std::invalid_argument("trajectory pinned arena size overflow");
+            }
+            check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_in_pack),
+                                           offset + st_->out_pack_bytes),
+                            "cudaMallocHost packed IO");
+            st_->h_out_pack = reinterpret_cast<unsigned char *>(st_->h_in_pack) + offset;
+        } else {
+            check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_in_pack), st_->in_pack_bytes),
+                            "cudaMallocHost h_in_pack");
+            check_cuda_traj(cudaMallocHost(reinterpret_cast<void **>(&st_->h_out_pack), st_->out_pack_bytes),
+                            "cudaMallocHost h_out_pack");
+        }
+        trace.lap("pinned");
         check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_in_pack), st_->in_pack_bytes),
                         "cudaMalloc d_in_pack");
         check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_out_pack), st_->out_pack_bytes),
@@ -3362,14 +3461,16 @@ public:
                             "d_rodas_tab");
             check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_stage_rhs), rbytes), "d_stage_rhs");
             check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_f0), rbytes), "d_f0");
-            for (int i = 0; i < 2; ++i) {
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_L[i]), blk_bytes), "d_L");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_D[i]), blk_bytes), "d_D");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_U[i]), blk_bytes), "d_U");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_Dinv[i]), blk_bytes), "d_Dinv");
-                check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_pcr_rhs[i]),
-                                           2u * st_->max_blocks_rodas * sizeof(double)),
-                                "d_pcr_rhs");
+            if (global_r) {
+                for (int i = 0; i < 2; ++i) {
+                    check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_L[i]), blk_bytes), "d_L");
+                    check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_D[i]), blk_bytes), "d_D");
+                    check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_U[i]), blk_bytes), "d_U");
+                    check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_Dinv[i]), blk_bytes), "d_Dinv");
+                    check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_pcr_rhs[i]),
+                                               2u * st_->max_blocks_rodas * sizeof(double)),
+                                    "d_pcr_rhs");
+                }
             }
             check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_alpha_lvl), lvl_bytes), "d_alpha_lvl");
             check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_beta_lvl), lvl_bytes), "d_beta_lvl");
@@ -3392,30 +3493,39 @@ public:
             }
         }
 
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_rodas_ctrl), 2u * sizeof(DeviceRodasCtrl)),
-                        "d_rodas_ctrl");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_erk_ctrl), 2u * sizeof(DeviceErkCtrl)),
-                        "d_erk_ctrl");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_red_part),
-                                   4u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
-                        "d_red_part");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_wrms_hi),
-                                   static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
-                        "d_wrms_hi");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_wrms_lo),
-                                   static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
-                        "d_wrms_lo");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_or_part),
-                                   2u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(int)),
-                        "d_or_part");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_scalars), 4u * sizeof(double)),
-                        "d_scalars");
-        check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_flags_buf), 4u * sizeof(int)),
-                        "d_flags_buf");
+        if (!s06::lean_init || global_r) {
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_rodas_ctrl), 2u * sizeof(DeviceRodasCtrl)),
+                            "d_rodas_ctrl");
+        }
+        if (need_e) {
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_erk_ctrl), 2u * sizeof(DeviceErkCtrl)),
+                            "d_erk_ctrl");
+        }
+        if (global_r || need_e) {
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_red_part),
+                                       4u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
+                            "d_red_part");
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_wrms_hi),
+                                       static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
+                            "d_wrms_hi");
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_wrms_lo),
+                                       static_cast<std::size_t>(st_->max_grid_cap) * sizeof(double)),
+                            "d_wrms_lo");
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_or_part),
+                                       2u * static_cast<std::size_t>(st_->max_grid_cap) * sizeof(int)),
+                            "d_or_part");
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_scalars), 4u * sizeof(double)),
+                            "d_scalars");
+            check_cuda_traj(cudaMalloc(reinterpret_cast<void **>(&st_->d_flags_buf), 4u * sizeof(int)),
+                            "d_flags_buf");
+        }
 
+        trace.lap("device_alloc_upload");
         check_cuda_traj(cudaStreamSynchronize(st_->stream), "cudaStreamSynchronize init");
+        trace.lap("fence");
         st_->initial_ptrs = st_->current_ptrs();
         st_->arena_fp = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(st_->d_out_pack));
+        trace.emit("init", global_r, need_e);
         add_sync_ns(t0, work);
     }
 
@@ -3530,6 +3640,7 @@ public:
         const std::size_t out_bytes = kTrajOutHeaderBytes + (n + cfg.n_outputs * n) * sizeof(double);
 
         // 1 packed H2D transfer: [t_schedule, y0].
+        s06::PhaseTrace trace;
         std::memcpy(st_->h_in_pack, t_sched_in, cfg.n_outputs * sizeof(double));
         std::memcpy(st_->h_in_pack + cfg.n_outputs, y0_in, n * sizeof(double));
         if (cudaMemcpyAsync(st_->d_in_pack, st_->h_in_pack, in_bytes,
@@ -3539,6 +3650,7 @@ public:
         }
         work.cuda_h2d_bytes += static_cast<std::uint64_t>(in_bytes);
         stats_out.h2d_count = 1u;
+        trace.lap("pack_h2d");
 
         RodasKernelParams kp{};
         kp.n = n;
@@ -3649,6 +3761,7 @@ public:
         }
 
         // 1 packed D2H transfer: [DeviceTrajSummary, y_last, traj_out].
+        trace.lap("setup_launch");
         if (cudaMemcpyAsync(st_->h_out_pack, st_->d_out_pack, out_bytes,
                             cudaMemcpyDeviceToHost, st_->stream) != cudaSuccess) {
             drain_stream_on_error(st_->stream, &work);
@@ -3656,6 +3769,7 @@ public:
         }
         work.cuda_d2h_bytes += static_cast<std::uint64_t>(out_bytes);
         stats_out.d2h_count = 1u;
+        trace.lap("d2h_enqueue");
 
         const auto sync_t0 = std::chrono::steady_clock::now();
         const cudaError_t sync_rc = cudaStreamSynchronize(st_->stream);
@@ -3664,10 +3778,15 @@ public:
             return MOSAIC_INTERNAL_ERROR;
         }
 
+        trace.lap("fence");
+        trace.emit("rodas");
         const auto *summary = reinterpret_cast<const DeviceTrajSummary *>(st_->h_out_pack);
         const double *y_last = reinterpret_cast<const double *>(st_->h_out_pack + kTrajOutHeaderBytes);
         const double *dev_traj = y_last + n;
 
+#if defined(MOSAIC_S06_HYBRID) && MOSAIC_S06_HYBRID
+        stats_out.reserved = summary->reserved0;
+#endif
         stats_out.last_t = summary->last_t;
         stats_out.last_h = summary->last_h;
         stats_out.last_backward_error = summary->last_backward_error;
@@ -3761,6 +3880,7 @@ public:
         const std::size_t out_bytes = kTrajOutHeaderBytes + (dim + cfg.n_outputs * dim) * sizeof(double);
 
         // 1 packed H2D transfer.
+        s06::PhaseTrace trace;
         std::memcpy(st_->h_in_pack, t_sched_in, cfg.n_outputs * sizeof(double));
         std::memcpy(st_->h_in_pack + cfg.n_outputs, y0_in, dim * sizeof(double));
         if (cudaMemcpyAsync(st_->d_in_pack, st_->h_in_pack, in_bytes,
@@ -3770,6 +3890,7 @@ public:
         }
         work.cuda_h2d_bytes += static_cast<std::uint64_t>(in_bytes);
         stats_out.h2d_count = 1u;
+        trace.lap("pack_h2d");
 
         ErkKernelParams kp{};
         kp.model_id = cfg.model_id;
@@ -3858,6 +3979,7 @@ public:
         }
 
         // 1 packed D2H transfer.
+        trace.lap("setup_launch");
         if (cudaMemcpyAsync(st_->h_out_pack, st_->d_out_pack, out_bytes,
                             cudaMemcpyDeviceToHost, st_->stream) != cudaSuccess) {
             drain_stream_on_error(st_->stream, &work);
@@ -3865,6 +3987,7 @@ public:
         }
         work.cuda_d2h_bytes += static_cast<std::uint64_t>(out_bytes);
         stats_out.d2h_count = 1u;
+        trace.lap("d2h_enqueue");
 
         const auto sync_t0 = std::chrono::steady_clock::now();
         const cudaError_t sync_rc = cudaStreamSynchronize(st_->stream);
@@ -3873,6 +3996,8 @@ public:
             return MOSAIC_INTERNAL_ERROR;
         }
 
+        trace.lap("fence");
+        trace.emit("erk");
         const auto *summary = reinterpret_cast<const DeviceTrajSummary *>(st_->h_out_pack);
         const double *y_last = reinterpret_cast<const double *>(st_->h_out_pack + kTrajOutHeaderBytes);
         const double *dev_traj = y_last + dim;
