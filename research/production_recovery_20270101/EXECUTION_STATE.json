@@ -38,18 +38,18 @@
       "receipt_sha256": "2c9f447cdd45e613a4411a40a5def6fa429c5feca26abd9f33d10f137d7b60ee"
     },
     "P08": {
-      "status": "pending",
+      "status": "refuted_within_scope",
       "reason": null,
-      "receipt_sha256": null
+      "receipt_sha256": "e89fbaab58547ca7b0e3fcb3a79d13efd11574d06566444b9656d62b84eebb13"
     },
     "P09": {
-      "status": "pending",
-      "reason": null,
+      "status": "blocked",
+      "reason": "Blocked by P08 refuted_within_scope: 0/12 calibration and temporal holdout cells satisfied the 0.8 cold cost gate; policy freeze on eligible GPU routes cannot proceed.",
       "receipt_sha256": null
     },
     "P10": {
-      "status": "pending",
-      "reason": null,
+      "status": "blocked",
+      "reason": "Blocked by P08 refuted_within_scope and blocked P09: 0/12 cells met the 0.8 cold cost gate and automatic GPU selection policy is unfrozen; 0 confirmation processes launched.",
       "receipt_sha256": null
     },
     "P11": {

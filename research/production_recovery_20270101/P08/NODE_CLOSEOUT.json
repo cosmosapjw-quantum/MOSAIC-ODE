@@ -1,0 +1,41 @@
+{
+  "id": "P08",
+  "status": "refuted_within_scope",
+  "source_commit": "aee197c59103594ed78021d389b8acf22d3a64cc",
+  "source_tree": "c6c509b7c843b9097286d80a2a372b57279d5ed5",
+  "output_sha256": "3634a8a177055d2642f25b43cf4f73cbdfab838ec7ec44331d31eed52b711861",
+  "inputs": {
+    "P02": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81",
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "P05": "bc31ab2c068e47ac53db0a1aaa8b14c4a476622e7ae978b34187c14446e8a8af",
+    "P06": "7e03d62db04d53f1c05b05f458c48cc93745854ece025e2e264fd1844dbe6755",
+    "P07": "2c9f447cdd45e613a4411a40a5def6fa429c5feca26abd9f33d10f137d7b60ee",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "benchmarks/run_recovery_cost.py": "9e62bcc481d54532f7c764a9129f4d794b9f54f03ced8782ea2290c97252a6ba",
+    "tests/test_recovery_cost.py": "6a07650e774bef8e91bed1f6482add6626e83efe00d4da3013f8fc62ffe272c6",
+    "build-verify/mosaic_cohort_cowork_v10p": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "build-cuda-verify/libmosaic_cuda_fast.so": "6f0cc0865b636e1f795603e0e7c982bc5f8e75370d493345e5d1aa430f03a031",
+    "P08_THEORY": "d35c52182acd426140e6d71ee69387af94bb3af97e9adda7ca9226067daf4125",
+    "P08_INDEPENDENT_REVIEW": "edeb7055b9607d69b5fce8b52052e19e53b1c4a8e359f4969f35c5408bd90f4d"
+  },
+  "commands": [
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_cost.py tests/test_shared_cost_runner.py",
+    ".venv/bin/python -B -m benchmarks.run_recovery_cost --out-dir /media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P08/run2 --summary research/production_recovery_20270101/P08/COST.json"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti (sm_86)",
+    "python": "3.12.3 (.venv)",
+    "binary_sha256": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "companion_sha256": "6f0cc0865b636e1f795603e0e7c982bc5f8e75370d493345e5d1aa430f03a031",
+    "temporal_separation_label": "short_window_temporal_holdout"
+  },
+  "failures": [
+    "0/12 cells satisfied the 0.8 cold cost gate in calibration block and 0/12 in temporal holdout block (serial and overlap). 0/12 positive diagnostic zero_init_headroom in both blocks. 0/12 natural GPU selection in holdout. 0 confirmation processes launched."
+  ],
+  "independent_review": "research/production_recovery_20270101/P08/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "PASS_WITH_NOTES independent review: 0 BLOCKER, 0 MAJOR, 4 MINOR, 3 INFO. Overlap init duration typo in THEORY_R1_R10_KO.md corrected before sealing.",
+    "Per DAG P08 failure rule and user gate policy, P09 and P10 are marked blocked with 0 confirmation processes launched; P11 and P12 proceed independently."
+  ]
+}
