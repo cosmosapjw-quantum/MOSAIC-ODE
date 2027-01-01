@@ -218,6 +218,19 @@ if(WEAVEODE_ENABLE_CUDA)
   add_test(NAME closed_loop_jfnk COMMAND weaveode_closed_loop_jfnk)
   set_tests_properties(closed_loop_jfnk PROPERTIES
     ENVIRONMENT "MOSAIC_CUDA_FAST_LIB=$<TARGET_FILE:mosaic_cuda_fast>")
+
+  add_executable(weaveode_recovery_pivoted_schur tests/cuda/test_recovery_pivoted_schur.cu)
+  target_include_directories(weaveode_recovery_pivoted_schur PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/cuda
+    ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(weaveode_recovery_pivoted_schur PRIVATE CUDA::cudart)
+  set_source_files_properties(tests/cuda/test_recovery_pivoted_schur.cu PROPERTIES
+    COMPILE_OPTIONS "--fmad=false")
+  set_target_properties(weaveode_recovery_pivoted_schur PROPERTIES
+    CUDA_STANDARD 20
+    CUDA_STANDARD_REQUIRED ON
+    POSITION_INDEPENDENT_CODE ON)
+  add_test(NAME recovery_pivoted_schur COMMAND weaveode_recovery_pivoted_schur)
 endif()
 
 if(WEAVEODE_ENABLE_NVRTC)
