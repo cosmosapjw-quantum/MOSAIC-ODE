@@ -41,6 +41,7 @@ class Probe(unittest.TestCase):
             self.assertEqual(probe["cold_mode"], "prefix-budget-probe")
             self.assertEqual(probe["gate_decision"], expected)
             self.assertEqual(probe["gpu_error_fallbacks"], int(expected.endswith("Attempt")))
+            self.assertEqual(probe["counters"]["fallbacks"], int(expected.endswith("Attempt")))
             self.assertFalse(probe["gpu"])
             self.assertFalse(probe["companion_loaded"])
             self.assertEqual(data, out)

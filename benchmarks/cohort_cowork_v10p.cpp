@@ -415,7 +415,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"test_inject_gpu_suffix_fail\":%d,"
         "\"false_acceptances\":null,\"audited_accept_count\":0,\"audit_kind\":\"not_run\","
         "\"traj_sha256\":\"%s\","
-        "\"max_backward_error\":%.3e,"
+        "\"max_backward_error\":%.17g,"
         "\"cuda_sync_ns\":%llu,"
         "\"error\":\"%s\","
         "\"counters\":{"
@@ -1868,6 +1868,7 @@ int main(int argc, char **argv) {
                 tel.enabled_flags = "BA";
                 tel.counters = is_bruss ? rodas_ws.counters() : exp_ws.counters();
                 const auto ck = is_bruss ? rodas_ws.checkpoint() : exp_ws.checkpoint();
+                const auto before_attempt = tel.counters.fallbacks;
                 CompanionSession cs;
                 const auto tl0 = SteadyClock::now();
                 const CompanionTier loaded =
@@ -1911,7 +1912,22 @@ int main(int argc, char **argv) {
                         tel.gpu_suffix_ns = elapsed_ns(gs0);
                         tel.fallback_reason = st.fallback_reason;
                         tel.max_backward_error = std::max(tel.max_backward_error, st.max_backward_error);
+                        // Retain even a rejected attempt's transport and fallback work.
+                        tel.h2d_count = st.h2d_count;
+                        tel.d2h_count = st.d2h_count;
+                        tel.launch_count = st.launch_count;
+                        tel.cooperative_launch = st.cooperative_launch;
+                        tel.grid_blocks = st.grid_blocks;
+                        tel.cpu_fallback_steps = st.cpu_fallback_steps;
+                        tel.cpu_fallback_rejected_steps = st.cpu_fallback_rejected_steps;
                         const bool gpu_ok = (grc == MOSAIC_OK && st.status == MOSAIC_OK &&
+                                             !st.fallback_triggered && !st.fallback_reason &&
+                                             !st.cpu_fallback_steps && !st.cpu_fallback_rejected_steps &&
+                                             !gwc.fallbacks && gwc.accepted_steps == st.accepted_steps &&
+                                             st.accepted_steps <= kMaxAttempts &&
+                                             gwc.cuda_kernel_launches == st.launch_count &&
+                                             gwc.cuda_h2d_bytes > 0 && gwc.cuda_d2h_bytes > 0 &&
+                                             std::memcmp(traj_sub.data(), ck.y, n * sizeof(double)) == 0 &&
                                              t_sub.size() == 1 + kOutputs - out_j &&
                                              st.next_output_idx == t_sub.size() &&
                                              st.accepted_steps > 0 && st.launch_count > 0 &&
@@ -1926,11 +1942,6 @@ int main(int argc, char **argv) {
                             tel.handoff_output_idx = out_j;
                             tel.handoff_h_proposed = ck.proposed_h;
                             tel.gpu_suffix_steps = st.accepted_steps;
-                            tel.h2d_count = st.h2d_count;
-                            tel.d2h_count = st.d2h_count;
-                            tel.launch_count = st.launch_count;
-                            tel.cooperative_launch = st.cooperative_launch;
-                            tel.grid_blocks = st.grid_blocks;
                             tel.kernel_family = is_bruss ? "brusselator_1d_causal_gate_gpu" : "erk2d_causal_gate_gpu";
                             const std::uint64_t cpu_acc = ck.accepted_steps;
                             mosaic_work_counters_accumulate(&tel.counters, &gwc);
@@ -1986,7 +1997,7 @@ int main(int argc, char **argv) {
                 if (!tel.success && tel.error.empty()) {
                     // Fail-closed CPU fallback from exact checkpoint.
                     tel.gpu_error_fallbacks += 1u;
-                    tel.counters.fallbacks += 1u;
+                    if (tel.counters.fallbacks == before_attempt) ++tel.counters.fallbacks;
                     tel.fallback_triggered = 1;
                     tel.gpu = false;
                     tel.kernel_family = is_bruss

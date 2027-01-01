@@ -14,18 +14,18 @@ import json
 import math
 import os
 import shutil
-import statistics
 import subprocess
 import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy import stats as scipy_stats
 
+from benchmarks import recovery_loco
 from benchmarks import replay_shared_cost as replay_mod
+from benchmarks.recovery_loco import T_SPANS, causal_work_covariate
 from benchmarks import step_oracle as oracle
-from benchmarks.calibrate_v10q_cost import CAL_SPECS, COST_MARGIN, TARGETS, check_disjoint_refs
+from benchmarks.calibrate_v10q_cost import CAL_SPECS, COST_MARGIN, TARGETS
 from benchmarks.qualification import errors, matching
 from benchmarks.run_v10q_campaign import _oracle_callables
 
@@ -36,7 +36,7 @@ DEFAULT_S04_CONFIG = Q_DIR / "N06/COST_DIAGNOSTIC_CONTENDED.json"
 DEFAULT_BINARY = ROOT / "build-cuda-verify/mosaic_cohort_cowork_v10p"
 DEFAULT_CUDA_LIB = ROOT / "build-cuda-verify/libmosaic_cuda_fast.so"
 MODES = ("cpu-abstain", "serial-gpu", "overlap-cowork")
-T_SPANS = {0: 10.0, 1: 10.0, 2: 100.0, 3: 10.0}
+Q_CONFIG_SHA256 = "04bfb251e8cf5884e01d06939fd747bf7aecb5f9a0954eab93ef80369679efae"
 MAX_CELL_SECONDS = 120.0
 
 
@@ -57,17 +57,39 @@ def _verify_q_checksums() -> dict[str, Any]:
             if not target.is_file() or _sha256_file(target) != digest:
                 raise RuntimeError(f"Q checksum drift detected: {sf}:{rel}")
             checked += 1
+    if checked != 105:
+        raise RuntimeError(f"unexpected frozen Q manifest size: {checked}")
     return {"checked": checked, "ok": True}
 
 
 def _guard_output_paths(out_json: Path, raw_dir: Path) -> None:
     out_r = out_json.resolve()
     raw_r = raw_dir.resolve()
-    if out_r.is_relative_to(Q_DIR.resolve()) or out_r.is_relative_to((ROOT / "docs").resolve()):
-        raise ValueError(f"--out refused in frozen archive: {out_r}")
-    for base in (ROOT / "research", ROOT / "docs", ROOT / ".git"):
+    for base in (ROOT / "research", ROOT / "docs", ROOT / ".git", ROOT / "build-verify/references"):
+        if out_r.is_relative_to(base.resolve()):
+            raise ValueError(f"--out refused in frozen archive: {out_r}")
         if raw_r.is_relative_to(base.resolve()):
             raise ValueError(f"--raw-dir refused inside repo archive: {raw_r}")
+    for p in (out_json, raw_dir):
+        if p.exists() or p.is_symlink():
+            raise FileExistsError(f"choose a new output location: {p}")
+
+
+def _write_new(path, data):
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(data)
+
+
+def _inputs(args):
+    if _sha256_file(args.config) != Q_CONFIG_SHA256:
+        raise ValueError("S06 requires the frozen Q configuration")
+    archived = json.loads(args.config.read_text(encoding="utf-8"))["disjointness"]
+    refs = {name: _sha256_file(CAL_REF_DIR / name) for name in archived["cal_ref_sha256"]}
+    if refs != archived["cal_ref_sha256"] or len(refs) != 8:
+        raise ValueError("calibration reference drift")
+    return {"binary": _sha256_file(args.binary), "library": _sha256_file(args.cuda_lib),
+            "config": Q_CONFIG_SHA256, "cal_ref_sha256": refs,
+            "disjointness_source": "frozen Q, confirmation arrays not reopened"}
 
 
 def _agg_host_snapshot() -> dict[str, Any]:
@@ -84,23 +106,167 @@ def _agg_host_snapshot() -> dict[str, Any]:
     return snap
 
 
-def causal_work_covariate(dim: int, t_span: float, tau: float) -> float:
-    """Strictly pre-decision scalar covariate known at t=t0 before solving."""
-    if dim <= 0 or not (t_span > 0.0 and math.isfinite(t_span)) or not (tau > 0.0 and math.isfinite(tau)):
-        raise ValueError("invalid causal covariate inputs")
-    return math.log10(float(dim) * float(t_span)) - math.log10(float(tau))
+def _uint(value):
+    return type(value) is int and 0 <= value < 2**64
 
 
 def _ns_from_meta(meta: dict[str, Any], key: str) -> int:
-    val = meta.get(key, 0)
     if key == "total_ns":
         sec = meta["seconds"]
-        if not (isinstance(sec, (int, float)) and math.isfinite(sec) and sec > 0.0):
+        if type(sec) not in (int, float) or not 0 < sec <= MAX_CELL_SECONDS or round(sec, 9) != sec:
             raise ValueError(f"invalid seconds: {sec}")
-        return int(round(float(sec) * 1e9))
-    if not (isinstance(val, int) and not isinstance(val, bool) and val >= 0):
+        return round(sec * 1e9)
+    val = meta.get(key)
+    if not _uint(val):
         raise ValueError(f"invalid integer ns field {key}: {val!r}")
     return val
+
+
+def _path_valid(r, mode):
+    try:
+        return _check_path(r, mode)
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return False
+
+
+def _check_path(r, mode):
+    """Validate the route, including absence of injections, before cost use."""
+    zero = ("fallback_triggered", "fallback_reason", "cpu_fallback_steps",
+            "cpu_fallback_rejected_steps", "gpu_error_fallbacks", "test_init_delay_us",
+            "test_cpu_step_delay_us", "test_inject_gpu_suffix_fail")
+    if any(not _uint(r.get(k)) or r[k] != 0 for k in zero):
+        return False
+    counted = ("launch_count", "h2d_count", "d2h_count", "cpu_prefix_steps",
+               "gpu_suffix_steps", "handoff_output_idx", "grid_blocks", "cooperative_launch")
+    if any(not _uint(r.get(k)) for k in counted):
+        return False
+    if any(k in r and (not _uint(r[k]) or r[k]) for k in ("discarded_gpu_steps", "fallbacks")):
+        return False
+    c = r["counters"]
+    if not all(_uint(c[k]) for k in ("accepted_steps", "rejected_steps", "fallbacks",
+                "hot_loop_heap_allocs", "fd_rhs_evals", "cuda_kernel_launches",
+                "cuda_h2d_bytes", "cuda_d2h_bytes", "rhs_evals", "jacobian_evals", "linear_factorizations",
+                "linear_solves")):
+        return False
+    n = c["accepted_steps"]
+    if (not n or not c["rhs_evals"] or c["fallbacks"] or c["hot_loop_heap_allocs"]
+            or c["fd_rhs_evals"] or (not _uint(r.get("accepted_steps", n)))
+            or r.get("accepted_steps", n) != n):
+        return False
+    err = r["max_backward_error"]
+    if not (r["success"] is True and _uint(r["status"]) and r["status"] == 0 and
+            r["error"] == "" and r["is_cal_case"] is True and _uint(r["outputs"]) and r["outputs"] == 101 and
+            type(err) in (int, float) and 0 <= err <= 1e-11):
+        return False
+    gpu = mode != "cpu-abstain"
+    overlap = mode == "overlap-cowork"
+    if (r["gpu"] is not gpu or r["companion_loaded"] is not gpu or
+            r["handoff_occurred"] is not overlap or
+            r["cold_mode"] != (mode if gpu else "gate") or
+            r["enabled_flags"] != ("BA" if gpu else "B") or
+            r["gate_decision"] != ("OverlapCowork" if overlap else
+                                  "FastCudaDeviceResident" if gpu else "CpuOnly")):
+        return False
+    if (any(r[k] != int(gpu) for k in ("launch_count", "h2d_count", "d2h_count"))
+            or c["cuda_kernel_launches"] != int(gpu)
+            or any((c[k] > 0) != gpu for k in ("cuda_h2d_bytes", "cuda_d2h_bytes"))
+            or (r["grid_blocks"] > 0) != gpu
+            or r["cooperative_launch"] != int(r["grid_blocks"] > 1)):
+        return False
+    load, ws, body, td, prefix, thread = (
+        _ns_from_meta(r, k) for k in ("companion_load_ns", "workspace_create_ns",
+                                     "gpu_suffix_ns", "teardown_ns", "cpu_prefix_ns",
+                                     "init_thread_total_ns"))
+    if any((x > 0) != gpu for x in (load, ws, body, td)):
+        return False
+    if (r["cpu_prefix_steps"] > 0) != overlap or (r["gpu_suffix_steps"] > 0) != gpu:
+        return False
+    if gpu and r["cpu_prefix_steps"] + r["gpu_suffix_steps"] != n:
+        return False
+    if any(type(x) not in (int, float) or not math.isfinite(x) or x < 0 or
+           (x > 0) != overlap for x in (r["handoff_t"], r["handoff_h_proposed"])):
+        return False
+    if overlap:
+        if not (0 < r["handoff_output_idx"] < 101 and prefix > 0 and thread >= load + ws):
+            return False
+    elif prefix or thread or r["handoff_output_idx"]:
+        return False
+    return max(prefix, thread, load + ws) + body + td <= _ns_from_meta(r, "total_ns")
+
+
+def _family(spec, mode):
+    i = spec["cal_case"]
+    if mode == "cpu-abstain":
+        return "cpu"
+    if i < 2:
+        return "brusselator_1d_rodas5p_pcr" + ("_overlap" if mode == "overlap-cowork" else "")
+    model = "gray_scott_2d" if i == 2 else "allen_cahn_2d"
+    if mode == "overlap-cowork":
+        return model + "_overlap"
+    return model + "_" + spec["route"].split("_")[0].lower() + "_halo"
+
+
+def _identity(r):
+    # Times and the extra audit copy are not integration work.
+    fields = ("traj_sha256", "route", "cold_mode", "gpu", "kernel_family", "handoff_occurred",
+              "handoff_output_idx", "handoff_t", "handoff_h_proposed", "cpu_prefix_steps",
+              "gpu_suffix_steps", "max_backward_error", "grid_blocks", "cooperative_launch")
+    counts = ("accepted_steps", "rejected_steps", "linear_factorizations", "linear_solves",
+              "rhs_evals", "jacobian_evals", "fd_rhs_evals")
+    return {k: r[k] for k in fields} | {k: r["counters"][k] for k in counts}
+
+
+def _digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(
+        char in "0123456789abcdef" for char in value)
+
+
+def _bound(c, mode):
+    rr = c["modes"][mode]
+    audit = rr["audit"]
+    if (audit["plain_audit_same_path"] is not True or
+            not _digest(audit.get("ledger_sha256")) or
+            not _digest(audit["identity"].get("traj_sha256")) or
+            not _uint(audit["false_acceptances"]) or audit["false_acceptances"] != 0 or
+            not _uint(audit["audited_steps"]) or not audit["audited_steps"]):
+        return False
+    runs = rr["runs"]
+    return (len(runs) >= 3 and all(
+        r["rep"] == j and _uint(r["rep"]) and _path_valid(r, mode)
+        and r["route"] == c["route"] and r["kernel_family"] == _family(c, mode)
+        and _identity(r) == audit["identity"] and r["counters"]["accepted_steps"] == audit["audited_steps"]
+        for j, r in enumerate(runs)))
+
+
+def _matched(c, mode):
+    gap = c["disagreement_l2_wrms"]
+    if len(gap) != 2:
+        return False
+    for a in c["modes"]["cpu-abstain"]["runs"]:
+        for b in c["modes"][mode]["runs"]:
+            xs, ys = a["errors_l2_wrms"], b["errors_l2_wrms"]
+            if (len(xs) != 2 or len(ys) != 2 or
+                    not all(matching(c["tau"], *triple) for triple in zip(xs, ys, gap, strict=True))):
+                return False
+    return True
+
+
+def _cell_observation(c):
+    modes = c["modes"]
+    margin = evaluate_cell_margin(*(modes[k]["runs"] for k in MODES))
+    cpu = margin["cpu_baseline_valid"] and _bound(c, "cpu-abstain")
+    serial = cpu and _bound(c, "serial-gpu") and _matched(c, "serial-gpu")
+    overlap = cpu and _bound(c, "overlap-cowork") and _matched(c, "overlap-cowork")
+    return dict(c, x=causal_work_covariate(c["dim"], T_SPANS[c["cal_case"]], c["tau"]),
+                targets={"cpu": margin["cpu_lo_ms"] if cpu else None,
+                         "serial_wall": margin["serial_wall_hi_ms"] if serial else None,
+                         "serial_comp": margin["serial_component_sum_hi_ms"] if serial else None,
+                         "overlap": margin["overlap_wall_hi_ms"] if overlap else None})
+
+
+def compute_causal_loco(cells, *, frozen=None, calibration_sha256=None):
+    return recovery_loco.evaluate([_cell_observation(c) for c in cells],
+                                  frozen=frozen, calibration_sha256=calibration_sha256)
 
 
 def evaluate_cell_margin(
@@ -125,37 +291,17 @@ def evaluate_cell_margin(
 
     i_hi, g_hi, d_hi, s_wall_hi = max(s_init), max(s_body), max(s_td), max(s_totals)
     s_comp_sum_hi = i_hi + g_hi + d_hi
-    s_all_gpu = all(
-        r.get("gpu") is True
-        and r.get("launch_count", 0) > 0
-        and r.get("h2d_count", 0) > 0
-        and r.get("d2h_count", 0) > 0
-        and not r.get("fallback_triggered")
-        and not r.get("gpu_error_fallbacks")
-        for r in serial_runs
-    )
+    balanced = len(cpu_runs) == len(serial_runs) == len(overlap_runs) >= 3
+    cpu_ok = balanced and all(_path_valid(r, "cpu-abstain") for r in cpu_runs)
+    s_all_gpu = all(_path_valid(r, "serial-gpu") for r in serial_runs)
     serial_eff_hi = max(s_wall_hi, s_comp_sum_hi)
-    serial_pass = bool(s_all_gpu and (5 * serial_eff_hi <= 4 * c_lo))
+    serial_pass = bool(cpu_ok and s_all_gpu and (5 * serial_eff_hi <= 4 * c_lo))
 
     o_totals = [_ns_from_meta(r, "total_ns") for r in overlap_runs]
     o_wall_hi = max(o_totals)
-    o_handoffs = sum(
-        1
-        for r in overlap_runs
-        if r.get("handoff_occurred") is True
-        and r.get("gpu") is True
-        and r.get("cpu_prefix_steps", 0) > 0
-        and r.get("gpu_suffix_steps", 0) > 0
-        and r.get("h2d_count", 0) > 0
-        and r.get("d2h_count", 0) > 0
-        and r.get("launch_count", 0) > 0
-        and not r.get("fallback_triggered")
-        and not r.get("gpu_error_fallbacks")
-        and r.get("test_init_delay_us", 0) == 0
-        and r.get("test_cpu_step_delay_us", 0) == 0
-    )
+    o_handoffs = sum(_path_valid(r, "overlap-cowork") for r in overlap_runs)
     o_all_natural = (o_handoffs == len(overlap_runs))
-    overlap_pass = bool(o_all_natural and (5 * o_wall_hi <= 4 * c_lo))
+    overlap_pass = bool(cpu_ok and o_all_natural and (5 * o_wall_hi <= 4 * c_lo))
 
     zero_init_res_max = max(t - i for t, i in zip(s_totals, s_init, strict=True))
     zero_init_headroom_us = (4 * c_lo - 5 * zero_init_res_max) / 5000.0
@@ -165,6 +311,7 @@ def evaluate_cell_margin(
         ideal_thr_ms = (5 * i_hi * (c_lo - g_hi) / (4 * c_lo - 5 * g_hi)) * 1e-6
 
     return {
+        "cpu_baseline_valid": cpu_ok,
         "cpu_lo_ms": c_lo * 1e-6,
         "cpu_hi_ms": max(cpu_totals) * 1e-6,
         "budget_ms": (4 * c_lo) / 5e6,
@@ -191,170 +338,6 @@ def evaluate_cell_margin(
         "overlap_all_natural_handoff": o_all_natural,
         "overlap_pass_08": overlap_pass,
         "component_only_false_positive": bool((5 * (g_hi + d_hi) <= 4 * c_lo) and (zero_init_headroom_us < 0.0)),
-    }
-
-
-def _ols_pi95(xs: list[float], ys: list[float], x_new: float) -> tuple[float, float] | None:
-    n = len(xs)
-    if n < 3 or len(ys) != n:
-        return None
-    mx = statistics.fmean(xs)
-    my = statistics.fmean(ys)
-    ss = sum((x - mx) ** 2 for x in xs)
-    if not (ss > 0.0 and math.isfinite(ss)):
-        return None
-    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True)) / ss
-    intercept = my - slope * mx
-    resid_ss = sum((y - (intercept + slope * x)) ** 2 for x, y in zip(xs, ys, strict=True))
-    sigma = math.sqrt(resid_ss / (n - 2))
-    tcrit = float(scipy_stats.t.ppf(0.975, df=n - 2))
-    pred = intercept + slope * x_new
-    half = tcrit * sigma * math.sqrt(1.0 + 1.0 / n + ((x_new - mx) ** 2) / ss)
-    return (pred - half, pred + half)
-
-
-def compute_causal_loco(cells: list[dict[str, Any]]) -> dict[str, Any]:
-    """Leave-one-cell-out 95% Student PIs using strictly causal t=0 covariates."""
-    out_cells: dict[str, Any] = {}
-    serial_pi_pass = 0
-    overlap_pi_pass = 0
-    total_obs = 0
-    covered_obs = 0
-    evaluated_cells = 0
-    abstained_cells = 0
-    per_mode_cov = {k: [0, 0] for k in ("cpu", "serial_wall", "serial_comp", "overlap")}
-    abstentions: list[str] = []
-
-    for family in sorted({c["kernel_family"] for c in cells}):
-        group = [c for c in cells if c["kernel_family"] == family]
-        for held in group:
-            cid = held["cell_id"]
-            train = [c for c in group if c["cell_id"] != cid]
-            # Fail closed if any training cell contains fallback or ineligible serial runs.
-            bad_serial_train = any(
-                not (
-                    r.get("gpu") is True
-                    and r.get("launch_count", 0) > 0
-                    and r.get("h2d_count", 0) > 0
-                    and r.get("d2h_count", 0) > 0
-                    and not r.get("fallback_triggered")
-                    and not r.get("gpu_error_fallbacks")
-                )
-                for c in train for r in c["modes"]["serial-gpu"]["runs"]
-            )
-            bad_overlap_train = any(
-                not (
-                    r.get("handoff_occurred") is True
-                    and r.get("gpu") is True
-                    and r.get("cpu_prefix_steps", 0) > 0
-                    and r.get("gpu_suffix_steps", 0) > 0
-                    and r.get("launch_count", 0) > 0
-                    and r.get("h2d_count", 0) > 0
-                    and r.get("d2h_count", 0) > 0
-                    and not r.get("fallback_triggered")
-                    and not r.get("gpu_error_fallbacks")
-                    and r.get("test_init_delay_us", 0) == 0
-                    and r.get("test_cpu_step_delay_us", 0) == 0
-                )
-                for c in train for r in c["modes"]["overlap-cowork"]["runs"]
-            )
-            tx = [causal_work_covariate(c["dim"], T_SPANS[c["cal_case"]], c["tau"]) for c in train for _ in c["modes"]["cpu-abstain"]["runs"]]
-            ty_cpu = [r["seconds"] * 1e3 for c in train for r in c["modes"]["cpu-abstain"]["runs"]]
-            hx = causal_work_covariate(held["dim"], T_SPANS[held["cal_case"]], held["tau"])
-
-            pi_cpu = _ols_pi95(tx, ty_cpu, hx)
-            rec: dict[str, Any] = {
-                "x_causal": hx,
-                "covariate": "log10(dim * t_span) - log10(tau)",
-                "uses_post_hoc_accepted_steps": False,
-                "pi_cpu_ms": list(pi_cpu) if pi_cpu else None,
-                "serial_pi_pass_08": False,
-                "overlap_pi_pass_08": False,
-                "serial_abstained_reason": None,
-                "overlap_abstained_reason": None,
-            }
-
-            if pi_cpu is None or not (pi_cpu[0] > 0.0):
-                reason = "non_positive_or_degenerate_cpu_pi_lo"
-                rec["serial_abstained_reason"] = reason
-                rec["overlap_abstained_reason"] = reason
-                abstentions.append(f"{cid}: {reason}")
-                abstained_cells += 1
-            else:
-                evaluated_cells += 1
-                # Track CPU coverage
-                for r in held["modes"]["cpu-abstain"]["runs"]:
-                    total_obs += 1
-                    per_mode_cov["cpu"][1] += 1
-                    if pi_cpu[0] <= r["seconds"] * 1e3 <= pi_cpu[1]:
-                        covered_obs += 1
-                        per_mode_cov["cpu"][0] += 1
-
-                if bad_serial_train:
-                    rec["serial_abstained_reason"] = "fallback_or_non_gpu_in_serial_training"
-                    abstentions.append(f"{cid}:serial fallback_in_train")
-                else:
-                    tsx = [causal_work_covariate(c["dim"], T_SPANS[c["cal_case"]], c["tau"]) for c in train for _ in c["modes"]["serial-gpu"]["runs"]]
-                    ts_wall = [r["seconds"] * 1e3 for c in train for r in c["modes"]["serial-gpu"]["runs"]]
-                    ts_comp = [
-                        (r["companion_load_ns"] + r["workspace_create_ns"] + r["gpu_suffix_ns"] + r["teardown_ns"]) * 1e-6
-                        for c in train for r in c["modes"]["serial-gpu"]["runs"]
-                    ]
-                    pi_sw = _ols_pi95(tsx, ts_wall, hx)
-                    pi_sc = _ols_pi95(tsx, ts_comp, hx)
-                    rec["pi_serial_wall_ms"] = list(pi_sw) if pi_sw else None
-                    rec["pi_serial_comp_ms"] = list(pi_sc) if pi_sc else None
-                    if pi_sw and pi_sc:
-                        for r in held["modes"]["serial-gpu"]["runs"]:
-                            total_obs += 1
-                            per_mode_cov["serial_wall"][1] += 1
-                            if pi_sw[0] <= r["seconds"] * 1e3 <= pi_sw[1]:
-                                covered_obs += 1
-                                per_mode_cov["serial_wall"][0] += 1
-                            total_obs += 1
-                            per_mode_cov["serial_comp"][1] += 1
-                            comp_ms = (r["companion_load_ns"] + r["workspace_create_ns"] + r["gpu_suffix_ns"] + r["teardown_ns"]) * 1e-6
-                            if pi_sc[0] <= comp_ms <= pi_sc[1]:
-                                covered_obs += 1
-                                per_mode_cov["serial_comp"][0] += 1
-                        rec["serial_pi_pass_08"] = bool(
-                            max(pi_sw[1], pi_sc[1]) <= COST_MARGIN * pi_cpu[0]
-                        )
-                        if rec["serial_pi_pass_08"]:
-                            serial_pi_pass += 1
-
-                if bad_overlap_train:
-                    rec["overlap_abstained_reason"] = "non_handoff_or_fallback_in_overlap_training"
-                    abstentions.append(f"{cid}:overlap non_handoff_or_fallback_in_train")
-                else:
-                    tox = [causal_work_covariate(c["dim"], T_SPANS[c["cal_case"]], c["tau"]) for c in train for _ in c["modes"]["overlap-cowork"]["runs"]]
-                    to_wall = [r["seconds"] * 1e3 for c in train for r in c["modes"]["overlap-cowork"]["runs"]]
-                    pi_ow = _ols_pi95(tox, to_wall, hx)
-                    rec["pi_overlap_wall_ms"] = list(pi_ow) if pi_ow else None
-                    if pi_ow:
-                        for r in held["modes"]["overlap-cowork"]["runs"]:
-                            total_obs += 1
-                            per_mode_cov["overlap"][1] += 1
-                            if pi_ow[0] <= r["seconds"] * 1e3 <= pi_ow[1]:
-                                covered_obs += 1
-                                per_mode_cov["overlap"][0] += 1
-                        rec["overlap_pi_pass_08"] = bool(pi_ow[1] <= COST_MARGIN * pi_cpu[0])
-                        if rec["overlap_pi_pass_08"]:
-                            overlap_pi_pass += 1
-            out_cells[cid] = rec
-
-    return {
-        "uses_post_hoc_accepted_steps": False,
-        "covariate": "log10(dim * t_span) - log10(tau)",
-        "cells": out_cells,
-        "evaluated_cells": evaluated_cells,
-        "abstained_cells": abstained_cells,
-        "per_mode_coverage": {k: {"covered": v[0], "total": v[1]} for k, v in per_mode_cov.items()},
-        "serial_pi_pass_count": serial_pi_pass,
-        "overlap_pi_pass_count": overlap_pi_pass,
-        "observations_covered": covered_obs,
-        "observations_total": total_obs,
-        "abstentions": abstentions,
     }
 
 
@@ -410,7 +393,7 @@ def _run_native_arm(
         cmd += ["--no-stdout-traj"]
 
     cache_dir = raw_dir / f"jit_cache_{time.monotonic_ns()}"
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir.mkdir(parents=True, exist_ok=False)
     try:
         env = dict(os.environ, CUDA_CACHE_PATH=str(cache_dir))
         for k in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
@@ -436,7 +419,8 @@ def _run_native_arm(
     stderr_txt = proc.stderr.decode("utf-8", errors="replace").strip()
     if proc.returncode != 0:
         raise RuntimeError(f"native arm failed rc={proc.returncode} cell={spec['cell_id']} mode={mode} stderr={stderr_txt}")
-    meta = json.loads(stderr_txt)
+    meta = json.loads(stderr_txt, object_pairs_hook=oracle._no_duplicate_keys,
+                      parse_constant=oracle._reject_json_constant)
     traj = None
     if capture_traj:
         traj = np.frombuffer(proc.stdout, dtype=np.float64).reshape(101, spec["dim"])
@@ -447,6 +431,14 @@ def _load_refs(cal_case: int) -> tuple[np.ndarray, list[float]]:
     r = np.load(CAL_REF_DIR / f"cal-{cal_case}-Radau.npy", allow_pickle=False)
     b = np.load(CAL_REF_DIR / f"cal-{cal_case}-BDF.npy", allow_pickle=False)
     return r, errors(b, r)
+
+
+def _validate_traj(spec, meta, traj):
+    n = meta["counters"]["accepted_steps"]
+    if (not _uint(n) or not n or traj is None or traj.shape != (101, spec["dim"])
+            or not np.isfinite(traj).all() or meta["route"] != spec["route"]
+            or oracle.compute_traj_sha256(spec["dim"], 101, n, traj) != meta["traj_sha256"]):
+        raise ValueError(f"trajectory or route mismatch in {spec['cell_id']}")
 
 
 def _audit_one(
@@ -473,11 +465,21 @@ def _audit_one(
         expected_rtol=spec["rtol"], expected_atol=spec["atol"],
         require_wrms_match=True,
     )
+    _validate_traj(spec, a_meta, a_traj)
+    if (not recs or len(recs) != cnt or recs[0]["t0"] != 0 or
+            not math.isclose(recs[-1]["t1"], T_SPANS[spec["cal_case"]], rel_tol=1e-13)
+            or not np.allclose(recs[0]["y0"], a_traj[0], atol=1e-13, rtol=1e-13)
+            or not np.allclose(recs[-1]["y1"], a_traj[-1], atol=1e-12, rtol=1e-12)
+            or any(r["dim"] != spec["dim"] or r["method"] != spec["route"].split("_")[0]
+                   for r in recs)):
+        raise RuntimeError("step ledger does not match the trajectory or method")
+    j = a_meta["cpu_prefix_steps"]
     same_path = (
-        a_meta.get("gpu") == plain_meta.get("gpu")
-        and a_meta.get("handoff_occurred") == plain_meta.get("handoff_occurred")
-        and a_meta.get("traj_sha256") == plain_meta.get("traj_sha256")
-        and a_traj is not None
+        _path_valid(a_meta, mode)
+        and a_meta["kernel_family"] == _family(spec, mode)
+        and (not a_meta["handoff_occurred"] or
+             (0 < j < len(recs) and recs[j]["t0"] == a_meta["handoff_t"]))
+        and _identity(a_meta) == _identity(plain_meta)
         and a_traj.tobytes() == plain_traj.tobytes()
     )
     ok = (
@@ -487,7 +489,7 @@ def _audit_one(
         and res["violations_count"] == 0
         and type(res["false_acceptances"]) is int
         and res["false_acceptances"] == 0
-        and res["audited_accept_count"] == cnt
+        and _uint(res["audited_accept_count"]) and res["audited_accept_count"] == cnt
     )
     if not ok:
         raise RuntimeError(f"step_oracle audit failed cell={spec['cell_id']} mode={mode}: {res}")
@@ -496,6 +498,7 @@ def _audit_one(
         "false_acceptances": 0,
         "ledger_sha256": _sha256_file(ledger_path),
         "plain_audit_same_path": bool(same_path),
+        "identity": _identity(a_meta),
         "audit_gpu": bool(a_meta.get("gpu")),
         "audit_handoff_occurred": bool(a_meta.get("handoff_occurred")),
     }
@@ -509,10 +512,15 @@ def _run_block(
     reps: int,
     raw_dir: Path,
     use_ctxc: bool,
+    *,
+    frozen=None,
+    calibration_sha256=None,
 ) -> dict[str, Any]:
+    if block_name not in ("cal", "holdout") or (block_name == "cal") != (frozen is None):
+        raise ValueError("only calibration may fit the cost diagnostics")
     block_dir = raw_dir / block_name
     ledger_dir = block_dir / "ledgers"
-    ledger_dir.mkdir(parents=True, exist_ok=True)
+    ledger_dir.mkdir(parents=True, exist_ok=False)
     snap_start = _agg_host_snapshot()
     cell_results: list[dict[str, Any]] = []
     total_audited = 0
@@ -531,32 +539,29 @@ def _run_block(
                     binary, cuda_lib, sp, mode, raw_dir=block_dir,
                     use_ctxc=use_ctxc, capture_traj=True,
                 )
-                assert traj is not None and np.isfinite(traj).all()
-                assert oracle.compute_traj_sha256(sp["dim"], 101, meta["counters"]["accepted_steps"], traj) == meta["traj_sha256"]
+                _validate_traj(sp, meta, traj)
+                if not np.allclose(traj[0], ref[0], rtol=1e-13, atol=1e-13):
+                    raise ValueError("initial state differs from calibration reference")
                 errs = errors(traj, ref)
                 meta["errors_l2_wrms"] = errs
                 meta["rep"] = rep
                 if rep == 0:
                     first_trajs[mode] = traj
                     first_metas[mode] = meta
-                runs.append({
-                    k: meta.get(k)
-                    for k in (
-                        "rep", "seconds", "route", "cold_mode", "gpu", "handoff_occurred",
-                        "companion_load_ns", "workspace_create_ns", "gpu_suffix_ns", "teardown_ns",
-                        "cpu_prefix_ns", "cpu_prefix_steps", "gpu_suffix_steps",
-                        "h2d_count", "d2h_count", "launch_count", "fallback_triggered",
-                        "gpu_error_fallbacks", "test_init_delay_us", "test_cpu_step_delay_us",
-                        "test_inject_gpu_suffix_fail", "traj_sha256", "errors_l2_wrms",
-                        "kernel_family",
-                    )
-                } | {"accepted_steps": int(meta["counters"]["accepted_steps"])})
+                runs.append(dict(meta, accepted_steps=meta["counters"]["accepted_steps"]))
             # Separate shadow audit AFTER timing replicates finish.
             lp = ledger_dir / f"{sp['cell_id'].replace(':', '_')}_{mode}.jsonl"
+            if lp.exists() or lp.is_symlink():
+                raise FileExistsError(f"refused existing audit ledger: {lp}")
             audit_info = _audit_one(
                 binary, cuda_lib, sp, mode, first_metas[mode], first_trajs[mode],
                 lp, block_dir, use_ctxc,
             )
+            audit_info["matched_repetitions"] = [
+                r["rep"] for r in runs if audit_info["plain_audit_same_path"]
+                and _path_valid(r, mode) and _identity(r) == audit_info["identity"]
+            ]
+            audit_info["plain_audit_same_path"] = len(audit_info["matched_repetitions"]) == reps
             total_audited += audit_info["audited_steps"]
             total_fa += audit_info["false_acceptances"]
             mode_map[mode] = {"runs": runs, "audit": audit_info}
@@ -586,14 +591,14 @@ def _run_block(
             "margin": margin,
         })
 
-    loco = compute_causal_loco(cell_results)
+    loco = compute_causal_loco(cell_results, frozen=frozen, calibration_sha256=calibration_sha256)
     admissible_serial = [
         c["cell_id"] for c in cell_results
-        if c["margin"]["serial_pass_08"] and loco["cells"][c["cell_id"]]["serial_pi_pass_08"]
+        if all_matched and c["margin"]["serial_pass_08"] and loco["cells"][c["cell_id"]]["serial_pi_pass_08"]
     ]
     admissible_overlap = [
         c["cell_id"] for c in cell_results
-        if c["margin"]["overlap_pass_08"] and loco["cells"][c["cell_id"]]["overlap_pi_pass_08"]
+        if all_matched and c["margin"]["overlap_pass_08"] and loco["cells"][c["cell_id"]]["overlap_pi_pass_08"]
     ]
     snap_end = _agg_host_snapshot()
     return {
@@ -629,7 +634,7 @@ def _explore_high_dim_pcr(binary: Path, cuda_lib: Path, use_ctxc: bool, raw_dir:
     stdout_sha = None
     if raw_dir is not None:
         out_p = raw_dir / "explore_high_dim_pcr.json"
-        out_p.write_text(p.stdout, encoding="utf-8")
+        _write_new(out_p, p.stdout)
         stdout_path = str(out_p)
         stdout_sha = _sha256_file(out_p)
     return {
@@ -646,13 +651,23 @@ def _explore_high_dim_pcr(binary: Path, cuda_lib: Path, use_ctxc: bool, raw_dir:
 def run_s06(args: argparse.Namespace) -> dict[str, Any]:
     _guard_output_paths(args.out, args.raw_dir)
     q_before = _verify_q_checksums()
-    disjoint = check_disjoint_refs()
+    if not _uint(args.reps) or args.reps < 3:
+        raise ValueError("at least three replicates required")
+    inputs = _inputs(args)
     replay_baseline = replay_mod.review()
     specs = _load_cell_specs(args.config)
-    args.raw_dir.mkdir(parents=True, exist_ok=True)
+    args.raw_dir.mkdir(parents=True, exist_ok=False)
 
     cal_block = _run_block("cal", specs, args.binary, args.cuda_lib, args.reps, args.raw_dir, args.use_ctxc)
-    holdout_block = _run_block("holdout", specs, args.binary, args.cuda_lib, args.reps, args.raw_dir, args.use_ctxc)
+    folds = cal_block["causal_loco_95"]["frozen_folds"]
+    fold_file = args.raw_dir / "calibration_folds.json"
+    with fold_file.open("xb") as stream:
+        stream.write(recovery_loco.freeze_bytes(folds))
+    fold_sha = cal_block["causal_loco_95"]["calibration_sha256"]
+    if fold_sha != _sha256_file(fold_file):
+        raise ValueError("forecast drift before holdout")
+    holdout_block = _run_block("holdout", specs, args.binary, args.cuda_lib, args.reps,
+                               args.raw_dir, args.use_ctxc, frozen=folds, calibration_sha256=fold_sha)
 
     both_serial = sorted(set(cal_block["admissible_serial_cells"]) & set(holdout_block["admissible_serial_cells"]))
     both_overlap = sorted(set(cal_block["admissible_overlap_cells"]) & set(holdout_block["admissible_overlap_cells"]))
@@ -660,12 +675,13 @@ def run_s06(args: argparse.Namespace) -> dict[str, Any]:
 
     # Write full raw blocks to HDD, keep compact summary in Git.
     raw_full = args.raw_dir / "s06_blocks_full.json"
-    raw_full.write_text(json.dumps({"cal": cal_block, "holdout": holdout_block}, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    _write_new(raw_full, json.dumps({"cal": cal_block, "holdout": holdout_block}, indent=2, allow_nan=False) + "\n")
 
     exploration = _explore_high_dim_pcr(args.binary, args.cuda_lib, args.use_ctxc, raw_dir=args.raw_dir) if args.explore_long_horizon else None
     ablations = json.loads(args.ablations_json.read_text(encoding="utf-8")) if args.ablations_json else None
     q_after = _verify_q_checksums()
-    assert q_before == q_after
+    if q_before != q_after or inputs != _inputs(args) or fold_sha != _sha256_file(fold_file):
+        raise RuntimeError("evidence or binary drift between windows")
 
     def _compact_block(blk: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -690,6 +706,7 @@ def run_s06(args: argparse.Namespace) -> dict[str, Any]:
                     "matched_cross_checks": c["matched_cross_checks"],
                     "total_cross_checks": c["total_cross_checks"],
                     "margin": c["margin"],
+                    "matched_repetitions": {m: c["modes"][m]["audit"]["matched_repetitions"] for m in MODES},
                     "audit_sha256": {m: c["modes"][m]["audit"]["ledger_sha256"] for m in MODES},
                     "plain_audit_same_path": {m: c["modes"][m]["audit"]["plain_audit_same_path"] for m in MODES},
                 }
@@ -697,7 +714,7 @@ def run_s06(args: argparse.Namespace) -> dict[str, Any]:
             },
         }
 
-    outcome = "achieved" if both_any else "refuted_within_scope"
+    outcome = "diagnostic_candidate" if both_any else "no_diagnostic_candidate"
     result = {
         "plan_id": "MOSAIC-SHARED-20261230",
         "node_id": "S06",
@@ -708,7 +725,10 @@ def run_s06(args: argparse.Namespace) -> dict[str, Any]:
         "binary_sha256": _sha256_file(args.binary),
         "cuda_lib_path": str(args.cuda_lib),
         "cuda_lib_sha256": _sha256_file(args.cuda_lib),
-        "disjoint_refs": disjoint,
+        "input_identity": inputs,
+        "calibration_folds_sha256": fold_sha,
+        "baseline": "cpu-abstain is the historical label for direct CPU A, not B abstention",
+        "diagnostic_only": True, "policy_use": False, "release_eligible": False,
         "q_checksums_before_after": q_after,
         "frozen_q_n06_replay_summary": {
             h: {
@@ -732,11 +752,11 @@ def run_s06(args: argparse.Namespace) -> dict[str, Any]:
         "raw_full_sha256": _sha256_file(raw_full),
         "out_of_grid_exploration": exploration,
         "outcome": outcome,
-        "blocks_s07_s09": len(both_any) == 0,
-        "cold_confirmation_processes_to_launch": 0 if not both_any else 360,
+        "blocks_s07_s09": True,
+        "cold_confirmation_processes_to_launch": 0,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    _write_new(args.out, json.dumps(result, indent=2, allow_nan=False) + "\n")
     return result
 
 

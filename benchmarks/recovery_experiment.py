@@ -56,8 +56,9 @@ def compare(y, count):
 def timing(cells):
     y = problem("brusselator", 2*cells)[0]
     cuts = [[], list(range(63, cells-1, 64))]
-    outputs, times = {}, [[], []]
-    worst = 0.
+    times = [[], []]
+    worst = diff = 0.
+    reference_pair = None
     for k in [0, 1]:  # warm both CPU paths
         step(0., y, .001, cuts[k])
     for k in [0, 1, 1, 0]*4:
@@ -67,13 +68,16 @@ def timing(cells):
         worst = max(worst, eta)
         if fb:
             raise ArithmeticError("fallback cannot count as split")
-        outputs[k] = (a, u)
-    diff = max(float(np.max(abs(a-b))) for a, b in zip(outputs[0], outputs[1]))
-    if not diff <= 1e-11:
-        raise ArithmeticError("method mismatch")
+        if reference_pair is None:
+            reference_pair = (a.copy(), u.copy())
+        for x, y_ref in zip((a, u), reference_pair):
+            delta = float(np.max(abs(x-y_ref)))
+            if not delta <= 1e-11:
+                raise ArithmeticError("method mismatch")
+            diff = max(diff, delta)
     return dict(cells=cells, whole_ns=times[0], split_ns=times[1],
                 split_over_whole=float(np.median(times[1])/np.median(times[0])),
-                max_eta=worst, last_stage_or_state_delta=diff, fallbacks=0)
+                max_eta=worst, max_stage_or_state_delta=diff, fallbacks=0)
 
 
 def run():
