@@ -1,0 +1,10 @@
+include CMakeLists.txt
+include LICENSE
+include README.md
+include VERSION
+include pyproject.toml
+include setup.py
+recursive-include include/mosaic_ode *.h *.hpp
+recursive-include include/weaveode *.h *.hpp
+recursive-include cpp *.cpp *.h *.hpp
+global-exclude *.so *.dylib *.dll *.o *.a *.py[cod] __pycache__
