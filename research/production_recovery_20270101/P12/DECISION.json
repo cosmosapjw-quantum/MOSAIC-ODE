@@ -1,0 +1,116 @@
+{
+  "plan_id": "MOSAIC-RECOVERY-20270101",
+  "id": "P12",
+  "status": "achieved",
+  "decision": "HOLD",
+  "release_authority": false,
+  "launch_authority": false,
+  "automatic_promotion": false,
+  "independent_audit_verdict": "PASS_WITH_NOTES",
+  "blocker_count": 0,
+  "major_count": 0,
+  "evaluator_output": {
+    "passed": true,
+    "errors": [],
+    "plan_id": "MOSAIC-RECOVERY-20270101",
+    "decision": "HOLD",
+    "release_authority": false,
+    "launch_authority": false,
+    "automatic_promotion": false,
+    "node_statuses": {
+      "P01": "achieved",
+      "P02": "achieved",
+      "P03": "achieved",
+      "P04": "achieved",
+      "P05": "achieved",
+      "P06": "achieved",
+      "P07": "achieved",
+      "P08": "refuted_within_scope",
+      "P09": "blocked",
+      "P10": "blocked",
+      "P11": "achieved",
+      "P12": "running"
+    },
+    "parent_input_digests": {
+      "P01": "958bba45bc33b6c7e0e6c00aecb656fe60d1b20bc22e1057d60b4d8c8721ad7f",
+      "P02": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81",
+      "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+      "P04": "3792aefd18d72763a83f971d3acd41efa2d6e2560e0b0e2a153ea0f3ebc262c3",
+      "P05": "bc31ab2c068e47ac53db0a1aaa8b14c4a476622e7ae978b34187c14446e8a8af",
+      "P06": "7e03d62db04d53f1c05b05f458c48cc93745854ece025e2e264fd1844dbe6755",
+      "P07": "2c9f447cdd45e613a4411a40a5def6fa429c5feca26abd9f33d10f137d7b60ee",
+      "P08": "e89fbaab58547ca7b0e3fcb3a79d13efd11574d06566444b9656d62b84eebb13",
+      "P09": "de17388821a0f972f7008c163e31f0ecfdd1d2cc92a71e02044199a9127f1c4c",
+      "P10": "5cfd9660bc20704b4211aa8f85075f1274d8d692a8272c209f8a20870c943e84",
+      "P11": "621026c0019b7d47ba2690d6861a5decf4b6c2f35c60c7e5689b20184a3e6ae1"
+    },
+    "package_replay_verified": true,
+    "package_replay_errors": [],
+    "profiles": {
+      "full_production_single_ivp_cold_gpu": {
+        "status": "HOLD_NOT_QUALIFIED",
+        "eligible": false,
+        "first_failing_node": "P08:refuted_within_scope",
+        "cold_confirmation_processes_launched": 0
+      },
+      "cpu_scoped_rc_candidate": {
+        "status": "ELIGIBLE_FOR_HUMAN_SCOPED_RC_REVIEW_UNDER_HOLD",
+        "eligible_for_human_review": true,
+        "automatic_rc": false,
+        "required_nodes": {
+          "P01": "achieved",
+          "P02": "achieved",
+          "P03": "achieved",
+          "P11": "achieved"
+        },
+        "exclusions": [
+          "No cold single-IVP GPU acceleration claim (refuted in P08: 0/12 cal & holdout)",
+          "No DAE mainline claim (research-only)",
+          "No broad external solver superiority claim (P04: 3/72 matched, 33 unmatched, 36 unavailable)",
+          "Python 3.11/3.13 offline C-ABI scope only (torch/scipy absent); full stack verified on Python 3.12.3"
+        ]
+      },
+      "gpu_companion_device_numerics_only": {
+        "status": "NOT_PROMOTED_TO_GPU_RC",
+        "p05_status": "achieved",
+        "p06_status": "achieved",
+        "reasons_not_promoted": [
+          "Cold single-IVP acceleration refuted in P08 (0/12 cal & holdout, 0/12 positive zero-init headroom)",
+          "compute-sanitizer racecheck on weaveode_device_trajectory_kernels timed out (P05: 300s, P06: 120s)",
+          "ERK2D minimal step audit omits dense stage coefficients (missing_dense_coefficients in P02)"
+        ]
+      }
+    }
+  },
+  "negative_production_release_test": {
+    "passed_rejection": true,
+    "errors": [
+      "production_release_rejected_missing_prerequisites"
+    ]
+  },
+  "independent_reproduction_summary": {
+    "post_p06_runtime_diff_empty": true,
+    "ctest_build_verify": "10/10 passed (0.06s)",
+    "ctest_build_cuda_verify": "25/25 passed (22.94s)",
+    "pytest_full": "439 passed, 125 subtests passed (192.21s)",
+    "verify_s10": "passed (HOLD, Q 29,900 null/unverified)",
+    "verify_cal0": "passed (408 shadow steps, 303 outputs, 0 false acceptances)",
+    "independent_package_replay_receipt_sha256": "00fc110f5bc985dd85e9ceeab60e4d300654b515e6fbe6886b20b0e88e8efa19",
+    "p11_package_manifest_sha256": "e3504398a0a3db6256a54e7409d8ef8da1d44229fd2ddb57982c81363b8c1d00",
+    "s01_rollback_max_abs_diff": 0.0,
+    "q_node_checksums": "105/105 OK",
+    "q_ssot_checksums": "11/11 OK",
+    "shared_ssot_checksums": "28/28 OK"
+  },
+  "disclosed_limitations": [
+    "P08 refuted_within_scope: 0/12 calibration and temporal holdout cells satisfied the 0.8 cold cost gate; 0/12 positive zero_init_headroom; P09/P10 blocked; 0 confirmation processes launched.",
+    "compute-sanitizer racecheck on weaveode_device_trajectory_kernels timed out (P05: 300s, P06: 120s); memcheck/initcheck/synccheck passed with 0 errors.",
+    "ERK2D unclipped dense shadow ledgers omit inline dense stage coefficients (missing_dense_coefficients in P02).",
+    "P04 external comparison: 3/72 matched, 33/72 unmatched, 36/72 unavailable (hairer_radau5, diffsol, vigilode); broad superiority prohibited.",
+    "Python 3.11/3.13 offline checks cover direct _native C-extension ABI only (torch/scipy absent); full stack verified on Python 3.12.3.",
+    "P07 (15s) and P08 (30s) used short_window shared-host strata, not multi-hour/multi-day strata.",
+    "Historical Q 29,900 missing raw ledger rows remain null/unverified; legacy cfd84103 timed runs omitted step_fingerprint (timed_*=null).",
+    "Minor case0 controller parity: integrated_driver.cpp inline RODAS5P loop (4f397ace...) vs cohort Rodas5pWorkspace (87b01b49...) differ by max_abs_diff=3.23e-08 at t=0.1; both within 2.12e-06 of 0-Radau.npy with 0 false acceptances."
+  ],
+  "raw_hdd_directory": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P12"
+}
