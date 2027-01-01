@@ -1,0 +1,919 @@
+{
+  "id": "P11",
+  "plan_id": "MOSAIC-RECOVERY-20270101",
+  "status": "achieved",
+  "source_commit": "4a21611e5dcbf27d7cabe57c91a4cc55b31a5147",
+  "source_tree": "53c8babf64998f1459a267cc05db5eca91213914",
+  "git_status_short": "M AGENTS.md\n M research/production_recovery_20270101/EXECUTION_STATE.json\n?? MANIFEST.in\n?? benchmarks/run_recovery_package.py\n?? tests/test_recovery_package.py",
+  "parent_receipts": {
+    "P01": "958bba45bc33b6c7e0e6c00aecb656fe60d1b20bc22e1057d60b4d8c8721ad7f",
+    "P02": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81",
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74"
+  },
+  "cpu_profile_verified": true,
+  "cold_gpu_acceleration_profile": "excluded_refuted_in_p08",
+  "device_numerics_companion_ref": "P05/P06 pure sm_86 libmosaic_cuda_fast.so (6f0cc0865b636e1f795603e0e7c982bc5f8e75370d493345e5d1aa430f03a031; racecheck timeout disclosed; NOT bundled in CPU wheel)",
+  "release_eligible": false,
+  "automatic_rc": false,
+  "release_authority": false,
+  "package_flags": {
+    "wheel_ok": true,
+    "sdist_ok": true,
+    "origin_relocation_ok": true,
+    "missing_fallback_ok": true,
+    "rollback_ok": true
+  },
+  "package_manifest_path": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/package_manifest.json",
+  "package_manifest_file_sha256": "e3504398a0a3db6256a54e7409d8ef8da1d44229fd2ddb57982c81363b8c1d00",
+  "package_manifest_receipt_sha256": "be5d2c1a5ec222277b1c24eec0476534083b59900077284ab1dc941a1c7a2220",
+  "package_issuer": "mosaic-p11-packager",
+  "candidate_sha256": "bb08f39199bfb15baed17726ff34609f804b38e0bfe42a3b68f23fc78c64a91d",
+  "staged_file_count": 62,
+  "source_date_epoch": "1798801549",
+  "artifacts": {
+    "cp312_wheel": {
+      "filename": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+      "path": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/dist/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+      "size": 2161567,
+      "sha256": "e2875a7e8294023f8a600a12f0dda2d2235c72600022b72b53d677e7c6e3c4af",
+      "member_count": 22,
+      "native_member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+      "native_sha256": "8b587e54412ffcae2aa483ef47c2096e59c9786554eee0bff9d68fe250ed8acd",
+      "native_size": 5638808,
+      "companion_members": [],
+      "version": "0.2.0a0",
+      "requires_python": ">=3.11",
+      "requires_dist": [
+        "numpy>=1.26",
+        "scipy>=1.11",
+        "torch>=2.2"
+      ],
+      "license_metadata": "",
+      "has_license_file": true,
+      "has_record_file": true
+    },
+    "cp311_wheel": {
+      "filename": "mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl",
+      "path": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/dist/mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl",
+      "size": 2175569,
+      "sha256": "d8841f5908043098276d54fedd6fab95471b50e576dbaa49fecaaffd290dbc75",
+      "member_count": 22,
+      "native_member": "weaveode/_native.cpython-311-x86_64-linux-gnu.so",
+      "native_sha256": "c0bc8e3afeada37e36705441476f4caf21e0f77acb3c025f06c689dc021d0a46",
+      "native_size": 5675112,
+      "companion_members": [],
+      "version": "0.2.0a0",
+      "requires_python": ">=3.11",
+      "requires_dist": [
+        "numpy>=1.26",
+        "scipy>=1.11",
+        "torch>=2.2"
+      ],
+      "license_metadata": "",
+      "has_license_file": true,
+      "has_record_file": true
+    },
+    "cp313_wheel": {
+      "filename": "mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl",
+      "path": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/dist/mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl",
+      "size": 2165975,
+      "sha256": "a3b648cef7aa2ddbd13ab7cc15fd3506422fd3337ca5dd59e7e9a4a01de66ce5",
+      "member_count": 22,
+      "native_member": "weaveode/_native.cpython-313-x86_64-linux-gnu.so",
+      "native_sha256": "64f3655b4c024f68289df39f047683089dc438d264bad5f5b2cf8c02ed95a7aa",
+      "native_size": 5653320,
+      "companion_members": [],
+      "version": "0.2.0a0",
+      "requires_python": ">=3.11",
+      "requires_dist": [
+        "numpy>=1.26",
+        "scipy>=1.11",
+        "torch>=2.2"
+      ],
+      "license_metadata": "",
+      "has_license_file": true,
+      "has_record_file": true
+    },
+    "sdist": {
+      "filename": "mosaic_ode-0.2.0a0.tar.gz",
+      "path": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/dist/mosaic_ode-0.2.0a0.tar.gz",
+      "size": 218509,
+      "sha256": "d597781256a0e38bf86ec6c0c7c67354c9612704976fd472e55ca658c1bebbda",
+      "file_count": 69,
+      "forbidden_binaries": [],
+      "missing_required": [],
+      "include_mosaic_ode_count": 24,
+      "include_weaveode_count": 2,
+      "cpp_file_count": 13,
+      "python_file_count": 16,
+      "setup_sources_all_present": true,
+      "parsed_includes_all_present": true,
+      "cuda_sources_bundled": false,
+      "cmake_note": "CMakeLists.txt is included for metadata/reference; optional cuda/ sources and CTest harnesses live in the git tree and are intentionally not bundled in the CPU sdist."
+    },
+    "s01_rollback_wheel": {
+      "filename": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+      "path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s01/wheels/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+      "size": 2086291,
+      "sha256": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+      "member_count": 22,
+      "native_member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+      "native_sha256": "73e1939a8d4d1d85e3ec53cd9e2ecc2b89f577037553be0c99e542d07777a5c0",
+      "native_size": 5440448,
+      "companion_members": [],
+      "version": "0.2.0a0",
+      "requires_python": ">=3.11",
+      "requires_dist": [
+        "numpy>=1.26",
+        "scipy>=1.11",
+        "torch>=2.2"
+      ],
+      "license_metadata": "",
+      "has_license_file": true,
+      "has_record_file": true
+    },
+    "cp312_native_elf": {
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpaths": [],
+      "exported_symbol_count": 213,
+      "exported_symbols_sample": [
+        "PyInit__native",
+        "_ZN10mosaic_ode12WorkModelCpu17estimate_total_irERK20mosaic_work_countersmNS_11RhsCostSpecEPKNS_22CpuLinearWorkBreakdownE",
+        "_ZN10mosaic_ode12WorkModelCpu20estimate_overhead_irERK20mosaic_work_countersmPKNS_22CpuLinearWorkBreakdownE",
+        "_ZN10mosaic_ode12WorkModelCpu26dense_fd_break_even_lengthEm",
+        "_ZN10mosaic_ode12case_dim_forEib",
+        "_ZN10mosaic_ode13case_side_forEib",
+        "_ZN10mosaic_ode14detail_step_fp8kSha256KE",
+        "_ZN10mosaic_ode15CompanionLoader10load_nvrtcER20mosaic_work_countersPKc",
+        "_ZN10mosaic_ode15CompanionLoader18load_if_beneficialENS_13CompanionTierER20mosaic_work_countersPKc",
+        "_ZN10mosaic_ode15CompanionLoader6unloadEv",
+        "_ZN10mosaic_ode15CompanionLoaderC1EOS0_",
+        "_ZN10mosaic_ode15CompanionLoaderC2EOS0_",
+        "_ZN10mosaic_ode15CompanionLoaderD1Ev",
+        "_ZN10mosaic_ode15CompanionLoaderD2Ev",
+        "_ZN10mosaic_ode15CompanionLoaderaSEOS0_",
+        "_ZN10mosaic_ode15PolyAutoSession10advance_toEdmNS_13SessionEpochsEPNS_14SessionAdvanceE",
+        "_ZN10mosaic_ode15PolyAutoSession11audit_relayEPvRKNS_15StepAuditRecordE",
+        "_ZN10mosaic_ode15PolyAutoSession16advance_one_stepEmNS_13SessionEpochsEPNS_14SessionAdvanceEd",
+        "_ZN10mosaic_ode15PolyAutoSession16switch_to_methodENS_16AutoActiveMethodEd",
+        "_ZN10mosaic_ode15PolyAutoSession21dense_eval_trampolineEPvdPd",
+        "_ZN10mosaic_ode15PolyAutoSession22record_attempt_outcomeEb",
+        "_ZN10mosaic_ode15PolyAutoSession22sync_state_from_activeEv",
+        "_ZN10mosaic_ode15PolyAutoSession26accumulate_active_countersEv",
+        "_ZN10mosaic_ode15PolyAutoSession32compute_implicit_stiffness_proxyEdPKdS2_dS2_",
+        "_ZN10mosaic_ode15PolyAutoSession9configureERK23mosaic_system_vtable_v2Pv24mosaic_derivative_policyPKdS7_mRKNS_14PolyAutoConfigEPKNS_9EventSpecEmS7_NS_13SessionEpochsENS_15RegimeProbeHookE"
+      ],
+      "has_PyInit__native": true,
+      "forbidden_gpu_deps": []
+    },
+    "relocated_companion_elf": {
+      "needed": [
+        "libcudart.so.13",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpaths": [
+        "/usr/local/cuda-13.5/targets/x86_64-linux/lib"
+      ],
+      "exported_symbol_count": 4,
+      "has_PyInit__native": false,
+      "all_symbols": [
+        "mosaic_get_fast_cuda_api_v1",
+        "mosaic_get_fast_cuda_pde_api_v1",
+        "mosaic_get_fast_cuda_traj_api_v1",
+        "mosaic_get_fast_cuda_vector_api_v1"
+      ],
+      "forbidden_gpu_deps": [
+        "libcudart.so.13"
+      ]
+    }
+  },
+  "cp312_out_of_tree_smoke": {
+    "python_version": "3.12.3",
+    "mosaic_ode_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_cp312/mosaic_ode/__init__.py",
+    "weaveode_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_cp312/weaveode/__init__.py",
+    "native_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_cp312/weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+    "native_sha256": "8b587e54412ffcae2aa483ef47c2096e59c9786554eee0bff9d68fe250ed8acd",
+    "project_name": "MOSAIC-ODE",
+    "version": "0.2.0a0",
+    "runtime_deps": {
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "torch": "2.15.0+cu132"
+    },
+    "public_api_solves": {
+      "DOPRI5": {
+        "success": true,
+        "y_end": 0.3678794412481873,
+        "abs_err": 7.674494373333118e-11,
+        "nfev": 109,
+        "njev": 0,
+        "method_used": "DOPRI5",
+        "gpu_used": false
+      },
+      "TSIT5": {
+        "success": true,
+        "y_end": 0.36787944120030086,
+        "abs_err": 2.8858526679442775e-11,
+        "nfev": 97,
+        "njev": 0,
+        "method_used": "TSIT5",
+        "gpu_used": false
+      },
+      "RODAS5P": {
+        "success": true,
+        "y_end": 0.3678794411727324,
+        "abs_err": 1.290079154614432e-12,
+        "nfev": 120,
+        "njev": 15,
+        "method_used": "RODAS5P",
+        "gpu_used": false
+      },
+      "BDF": {
+        "success": true,
+        "y_end": 0.3678794487133461,
+        "abs_err": 7.54190376817121e-09,
+        "nfev": 99,
+        "njev": 3,
+        "method_used": "BDF",
+        "gpu_used": false
+      },
+      "AUTO": {
+        "success": true,
+        "y_end": 0.36787944120030086,
+        "abs_err": 2.8858526679442775e-11,
+        "nfev": 97,
+        "njev": 0,
+        "method_used": "TSIT5",
+        "gpu_used": false
+      },
+      "RHS_EXPR_CPU": {
+        "success": true,
+        "y_end": 0.3678794412481875,
+        "abs_err": 7.674516577793611e-11
+      }
+    },
+    "c_abi_checks": {
+      "query_capabilities_v2_status": 0,
+      "moving_wrms_guard_accept_verdict": 0,
+      "moving_wrms_guard_reject_verdict": 1,
+      "solve_cpu_backbone_dopri5_y_end": 0.3678794412481873,
+      "solve_cpu_backbone_dopri5_abs_err": 7.674494373333118e-11,
+      "solve_cpu_backbone_rodas5p_y_end": 0.3678794411727324,
+      "solve_cpu_backbone_rodas5p_abs_err": 1.290079154614432e-12,
+      "solve_ivp_mosaic_case0_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9",
+      "solve_ivp_mosaic_case0_route": "RODAS5P_BANDED",
+      "solve_ivp_mosaic_case0_gate": "CpuOnly",
+      "solve_ivp_mosaic_case0_y_final_norm": 57.028556681571615,
+      "solve_ivp_mosaic_case0_accepted": 136,
+      "negative_api_checks_passed": true
+    }
+  },
+  "sdist_rebuild": {
+    "rebuilt_wheel_sha256": "ad617f3ede21cad6c4e04eb0c126c4cedc63b2925e2f744851da6732c87921e6",
+    "rebuilt_native_sha256": "e3f1347fd0bf897ef0d9f4285f10539119b2ce91a5dbbd7423bf6aa0009b3484",
+    "reproducibility_delta": {
+      "byte_identical_wheel": false,
+      "identical_member_count": 20,
+      "only_in_ref": [],
+      "only_in_other": [],
+      "content_diffs": [
+        {
+          "member": "mosaic_ode-0.2.0a0.dist-info/RECORD",
+          "ref_size": 1768,
+          "other_size": 1768,
+          "ref_sha256": "b324c16e91cb1a426d50502ffb4d5a40780eebb9c36e1d5fe34fcaa2f1449c72",
+          "other_sha256": "d8ec9abaece53d09d51531de57ec5dd408ce13d3552a71b578acb5694c760c6e",
+          "ref_dt": [
+            2027,
+            1,
+            1,
+            11,
+            5,
+            48
+          ],
+          "other_dt": [
+            2027,
+            1,
+            1,
+            11,
+            5,
+            48
+          ]
+        },
+        {
+          "member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+          "ref_size": 5638808,
+          "other_size": 5638856,
+          "ref_sha256": "8b587e54412ffcae2aa483ef47c2096e59c9786554eee0bff9d68fe250ed8acd",
+          "other_sha256": "e3f1347fd0bf897ef0d9f4285f10539119b2ce91a5dbbd7423bf6aa0009b3484",
+          "ref_dt": [
+            2027,
+            1,
+            1,
+            11,
+            5,
+            48
+          ],
+          "other_dt": [
+            2027,
+            1,
+            1,
+            11,
+            5,
+            48
+          ]
+        }
+      ],
+      "timestamp_only_diffs": [],
+      "elf_section_deltas": [
+        {
+          "member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+          "section": ".debug_info",
+          "ref": {
+            "size": 2423145,
+            "sha256": "43307f7d037474231769130c5dab080a4866bed15185ba4de5dd037770b3670a"
+          },
+          "other": {
+            "size": 2423145,
+            "sha256": "1193bc119c5009ad2f66bf9099f57c1a8dfb341f7313ec77acf2ba7ce57dc35c"
+          }
+        },
+        {
+          "member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+          "section": ".debug_line",
+          "ref": {
+            "size": 606236,
+            "sha256": "90a4160509b5b35d40b1168352afb792337332a32460ec9bb3b222b79cfc4bc8"
+          },
+          "other": {
+            "size": 606236,
+            "sha256": "74409a3b368e5e5a9a3a5cb0975a770791e562623d236502a6cf9356745ce20c"
+          }
+        },
+        {
+          "member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+          "section": ".debug_line_str",
+          "ref": {
+            "size": 2953,
+            "sha256": "e4731732e325cc9a1f356d41fdd97ccc9d70a97c8a1fc6a1b7846bc585f31b64"
+          },
+          "other": {
+            "size": 3001,
+            "sha256": "1b73de42efe94dedf16ba8259ad105c52e02edeed10f105683ec81bf6cb287eb"
+          }
+        },
+        {
+          "member": "weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+          "section": ".note.gnu.build-id",
+          "ref": {
+            "size": 36,
+            "sha256": "c9f10852df5e1be987e51c705e4a31a30db251d538bf0b5328aa24613208788f"
+          },
+          "other": {
+            "size": 36,
+            "sha256": "41021b5eadda9ea40851503f5fe28f0378317f6a36b2225563a885cf35f94663"
+          }
+        }
+      ],
+      "explanation": "Non-native Python/metadata members matched except RECORD (hashes native .so); native .so build delta originates from the differing ELF sections listed in elf_section_deltas (e.g., GNU build-id or embedded build path/compiler metadata)."
+    },
+    "smoke": {
+      "python_version": "3.12.3",
+      "mosaic_ode_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_sdist/mosaic_ode/__init__.py",
+      "weaveode_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_sdist/weaveode/__init__.py",
+      "native_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_sdist/weaveode/_native.cpython-312-x86_64-linux-gnu.so",
+      "native_sha256": "e3f1347fd0bf897ef0d9f4285f10539119b2ce91a5dbbd7423bf6aa0009b3484",
+      "project_name": "MOSAIC-ODE",
+      "version": "0.2.0a0",
+      "runtime_deps": {
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "torch": "2.15.0+cu132"
+      },
+      "public_api_solves": {
+        "DOPRI5": {
+          "success": true,
+          "y_end": 0.3678794412481873,
+          "abs_err": 7.674494373333118e-11,
+          "nfev": 109,
+          "njev": 0,
+          "method_used": "DOPRI5",
+          "gpu_used": false
+        },
+        "TSIT5": {
+          "success": true,
+          "y_end": 0.36787944120030086,
+          "abs_err": 2.8858526679442775e-11,
+          "nfev": 97,
+          "njev": 0,
+          "method_used": "TSIT5",
+          "gpu_used": false
+        },
+        "RODAS5P": {
+          "success": true,
+          "y_end": 0.3678794411727324,
+          "abs_err": 1.290079154614432e-12,
+          "nfev": 120,
+          "njev": 15,
+          "method_used": "RODAS5P",
+          "gpu_used": false
+        },
+        "BDF": {
+          "success": true,
+          "y_end": 0.3678794487133461,
+          "abs_err": 7.54190376817121e-09,
+          "nfev": 99,
+          "njev": 3,
+          "method_used": "BDF",
+          "gpu_used": false
+        },
+        "AUTO": {
+          "success": true,
+          "y_end": 0.36787944120030086,
+          "abs_err": 2.8858526679442775e-11,
+          "nfev": 97,
+          "njev": 0,
+          "method_used": "TSIT5",
+          "gpu_used": false
+        },
+        "RHS_EXPR_CPU": {
+          "success": true,
+          "y_end": 0.3678794412481875,
+          "abs_err": 7.674516577793611e-11
+        }
+      },
+      "c_abi_checks": {
+        "query_capabilities_v2_status": 0,
+        "moving_wrms_guard_accept_verdict": 0,
+        "moving_wrms_guard_reject_verdict": 1,
+        "solve_cpu_backbone_dopri5_y_end": 0.3678794412481873,
+        "solve_cpu_backbone_dopri5_abs_err": 7.674494373333118e-11,
+        "solve_cpu_backbone_rodas5p_y_end": 0.3678794411727324,
+        "solve_cpu_backbone_rodas5p_abs_err": 1.290079154614432e-12,
+        "solve_ivp_mosaic_case0_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9",
+        "solve_ivp_mosaic_case0_route": "RODAS5P_BANDED",
+        "solve_ivp_mosaic_case0_gate": "CpuOnly",
+        "solve_ivp_mosaic_case0_y_final_norm": 57.028556681571615,
+        "solve_ivp_mosaic_case0_accepted": 136,
+        "negative_api_checks_passed": true
+      }
+    },
+    "public_api_max_abs_diff_vs_wheel": 0.0,
+    "case0_sha256_match_vs_wheel": true
+  },
+  "multi_python_matrix": {
+    "never_pooled": true,
+    "cp311": {
+      "runtime": "3.11.18",
+      "interpreter": "/usr/bin/python3.11",
+      "build_deps_source": "offline ~/.cache/uv (numpy 2.4.6 cp311, setuptools 78.1.0, wheel 0.48.0)",
+      "host_torch_installed": false,
+      "host_scipy_installed": false,
+      "uv_cache_torch_note": "torch 2.16.0+cpu cp311 wheel cached in ~/.cache/uv; absent from system site-packages",
+      "verification_scope": "offline bdist_wheel + isolated --target direct _native C-extension ABI DOPRI5 & RODAS5P",
+      "wheel_sha256": "d8841f5908043098276d54fedd6fab95471b50e576dbaa49fecaaffd290dbc75",
+      "native_sha256": "c0bc8e3afeada37e36705441476f4caf21e0f77acb3c025f06c689dc021d0a46",
+      "smoke": {
+        "python_version": "3.11.18",
+        "python_executable": "/usr/bin/python3.11",
+        "numpy_version": "2.4.6",
+        "load_mode": "direct importlib.util.spec_from_file_location (bypasses weaveode/__init__.py -> torch)",
+        "native_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_cp311/weaveode/_native.cpython-311-x86_64-linux-gnu.so",
+        "native_sha256": "c0bc8e3afeada37e36705441476f4caf21e0f77acb3c025f06c689dc021d0a46",
+        "dopri5": {
+          "success": true,
+          "y_end": 0.3678794412481873,
+          "abs_err": 7.674494373333118e-11
+        },
+        "rodas5p": {
+          "success": true,
+          "y_end": 0.3678794411727324,
+          "abs_err": 1.290079154614432e-12
+        },
+        "host_torch": {
+          "installed": false,
+          "reason": "ModuleNotFoundError: No module named 'torch'"
+        },
+        "host_scipy": {
+          "installed": false,
+          "reason": "        your python interpreter from there."
+        }
+      }
+    },
+    "cp312": {
+      "runtime": "3.12.3",
+      "interpreter": "/home/cosmosapjw/MOSAIC-ODE/.venv/bin/python",
+      "build_deps_source": ".venv (numpy 2.5.4, scipy 1.18.1, torch 2.15.0+cu132, setuptools 78.1.0, wheel 0.48.0)",
+      "host_torch_installed": true,
+      "host_scipy_installed": true,
+      "verification_scope": "full wheel + sdist + out-of-tree public API + C ABI + companion faults + S01 rollback",
+      "wheel_sha256": "e2875a7e8294023f8a600a12f0dda2d2235c72600022b72b53d677e7c6e3c4af",
+      "native_sha256": "8b587e54412ffcae2aa483ef47c2096e59c9786554eee0bff9d68fe250ed8acd",
+      "smoke": {
+        "native_sha256": "8b587e54412ffcae2aa483ef47c2096e59c9786554eee0bff9d68fe250ed8acd",
+        "public_api_solves": {
+          "DOPRI5": {
+            "success": true,
+            "y_end": 0.3678794412481873,
+            "abs_err": 7.674494373333118e-11,
+            "nfev": 109,
+            "njev": 0,
+            "method_used": "DOPRI5",
+            "gpu_used": false
+          },
+          "TSIT5": {
+            "success": true,
+            "y_end": 0.36787944120030086,
+            "abs_err": 2.8858526679442775e-11,
+            "nfev": 97,
+            "njev": 0,
+            "method_used": "TSIT5",
+            "gpu_used": false
+          },
+          "RODAS5P": {
+            "success": true,
+            "y_end": 0.3678794411727324,
+            "abs_err": 1.290079154614432e-12,
+            "nfev": 120,
+            "njev": 15,
+            "method_used": "RODAS5P",
+            "gpu_used": false
+          },
+          "BDF": {
+            "success": true,
+            "y_end": 0.3678794487133461,
+            "abs_err": 7.54190376817121e-09,
+            "nfev": 99,
+            "njev": 3,
+            "method_used": "BDF",
+            "gpu_used": false
+          },
+          "AUTO": {
+            "success": true,
+            "y_end": 0.36787944120030086,
+            "abs_err": 2.8858526679442775e-11,
+            "nfev": 97,
+            "njev": 0,
+            "method_used": "TSIT5",
+            "gpu_used": false
+          },
+          "RHS_EXPR_CPU": {
+            "success": true,
+            "y_end": 0.3678794412481875,
+            "abs_err": 7.674516577793611e-11
+          }
+        },
+        "c_abi_checks": {
+          "query_capabilities_v2_status": 0,
+          "moving_wrms_guard_accept_verdict": 0,
+          "moving_wrms_guard_reject_verdict": 1,
+          "solve_cpu_backbone_dopri5_y_end": 0.3678794412481873,
+          "solve_cpu_backbone_dopri5_abs_err": 7.674494373333118e-11,
+          "solve_cpu_backbone_rodas5p_y_end": 0.3678794411727324,
+          "solve_cpu_backbone_rodas5p_abs_err": 1.290079154614432e-12,
+          "solve_ivp_mosaic_case0_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9",
+          "solve_ivp_mosaic_case0_route": "RODAS5P_BANDED",
+          "solve_ivp_mosaic_case0_gate": "CpuOnly",
+          "solve_ivp_mosaic_case0_y_final_norm": 57.028556681571615,
+          "solve_ivp_mosaic_case0_accepted": 136,
+          "negative_api_checks_passed": true
+        }
+      }
+    },
+    "cp313": {
+      "runtime": "3.13.7",
+      "interpreter": "/home/cosmosapjw/.local/bin/python3.13",
+      "build_deps_source": "offline ~/.cache/uv (numpy 2.6.0 cp313, setuptools 78.1.0, wheel 0.48.0)",
+      "host_torch_installed": false,
+      "host_scipy_installed": false,
+      "uv_cache_torch_note": "torch 2.16.0+cpu cp313 wheel cached in ~/.cache/uv; absent from user site-packages",
+      "verification_scope": "offline bdist_wheel + isolated --target direct _native C-extension ABI DOPRI5 & RODAS5P",
+      "wheel_sha256": "a3b648cef7aa2ddbd13ab7cc15fd3506422fd3337ca5dd59e7e9a4a01de66ce5",
+      "native_sha256": "64f3655b4c024f68289df39f047683089dc438d264bad5f5b2cf8c02ed95a7aa",
+      "smoke": {
+        "python_version": "3.13.7",
+        "python_executable": "/home/cosmosapjw/.local/bin/python3.13",
+        "numpy_version": "2.6.0",
+        "load_mode": "direct importlib.util.spec_from_file_location (bypasses weaveode/__init__.py -> torch)",
+        "native_file": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_cp313/weaveode/_native.cpython-313-x86_64-linux-gnu.so",
+        "native_sha256": "64f3655b4c024f68289df39f047683089dc438d264bad5f5b2cf8c02ed95a7aa",
+        "dopri5": {
+          "success": true,
+          "y_end": 0.3678794412481873,
+          "abs_err": 7.674494373333118e-11
+        },
+        "rodas5p": {
+          "success": true,
+          "y_end": 0.3678794411727324,
+          "abs_err": 1.290079154614432e-12
+        },
+        "host_torch": {
+          "installed": false,
+          "reason": "ModuleNotFoundError: No module named 'torch'"
+        },
+        "host_scipy": {
+          "installed": false,
+          "reason": "ModuleNotFoundError: No module named 'scipy'"
+        }
+      }
+    }
+  },
+  "companion_fault_tests": {
+    "fast_missing_env": {
+      "mode": "fast_missing_env",
+      "companion_status": {
+        "loaded": false,
+        "tier": "CpuOnly",
+        "has_core_api": false,
+        "has_pde_api": false,
+        "has_vector_api": false,
+        "core_abi_version": 0,
+        "pde_abi_version": 0,
+        "vector_abi_version": 0,
+        "load_ns": 125546,
+        "last_error": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/does_not_exist_libmosaic_cuda_fast.so: cannot open shared object file: No such file or directory"
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 1,
+        "companion_load_ns": 17894,
+        "matches_cpu_ref_sha": true,
+        "y_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "gpu='on' requested but built-in solve did not use a GPU (native error: gpu='on' requested but GPU companion/workspace unavailable)"
+      }
+    },
+    "fast_missing_legacy_env": {
+      "mode": "fast_missing_legacy_env",
+      "companion_status": {
+        "loaded": false,
+        "tier": "CpuOnly",
+        "has_core_api": false,
+        "has_pde_api": false,
+        "has_vector_api": false,
+        "core_abi_version": 0,
+        "pde_abi_version": 0,
+        "vector_abi_version": 0,
+        "load_ns": 316786,
+        "last_error": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/install_cp312/weaveode/libmosaic_cuda_fast.so: cannot open shared object file: No such file or directory"
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 1,
+        "companion_load_ns": 75132,
+        "matches_cpu_ref_sha": true,
+        "y_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "gpu='on' requested but built-in solve did not use a GPU (native error: gpu='on' requested but GPU companion/workspace unavailable)"
+      }
+    },
+    "fast_relocated_valid": {
+      "mode": "fast_relocated_valid",
+      "companion_status": {
+        "loaded": true,
+        "tier": "FastCuda",
+        "has_core_api": true,
+        "has_pde_api": true,
+        "has_vector_api": true,
+        "core_abi_version": 1,
+        "pde_abi_version": 1,
+        "vector_abi_version": 1,
+        "load_ns": 462661,
+        "last_error": ""
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": true,
+        "companion_loaded": true,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 0,
+        "companion_load_ns": 70763,
+        "matches_cpu_ref_sha": false,
+        "y_sha256": "6012ab39e98172c7c51de1db263b994a2dada61b21edacc3cfb9260559f466eb"
+      }
+    },
+    "fast_relocated_r9_abstain": {
+      "mode": "fast_relocated_r9_abstain",
+      "r9_pre_dlopen_abstain": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "CpuAbstainUnknownCost",
+        "public_fallback_reason": "CpuAbstainUnknownCost",
+        "companion_load_ns": 0,
+        "matches_cpu_ref_sha": true
+      }
+    },
+    "fast_bad_abi": {
+      "mode": "fast_bad_abi",
+      "companion_status": {
+        "loaded": false,
+        "tier": "CpuOnly",
+        "has_core_api": false,
+        "has_pde_api": false,
+        "has_vector_api": false,
+        "core_abi_version": 0,
+        "pde_abi_version": 0,
+        "vector_abi_version": 0,
+        "load_ns": 213622,
+        "last_error": "fast CUDA companion ABI validation failed"
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 1,
+        "companion_load_ns": 43292,
+        "matches_cpu_ref_sha": true,
+        "y_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "gpu='on' requested but built-in solve did not use a GPU (native error: gpu='on' requested but GPU companion/workspace unavailable)"
+      }
+    },
+    "fast_missing_sym": {
+      "mode": "fast_missing_sym",
+      "companion_status": {
+        "loaded": false,
+        "tier": "CpuOnly",
+        "has_core_api": false,
+        "has_pde_api": false,
+        "has_vector_api": false,
+        "core_abi_version": 0,
+        "pde_abi_version": 0,
+        "vector_abi_version": 0,
+        "load_ns": 264187,
+        "last_error": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/libstub_missing_sym.so: undefined symbol: mosaic_get_fast_cuda_api_v1"
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 1,
+        "companion_load_ns": 34295,
+        "matches_cpu_ref_sha": true,
+        "y_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "gpu='on' requested but built-in solve did not use a GPU (native error: gpu='on' requested but GPU companion/workspace unavailable)"
+      }
+    },
+    "fast_truncated_size": {
+      "mode": "fast_truncated_size",
+      "companion_status": {
+        "loaded": false,
+        "tier": "CpuOnly",
+        "has_core_api": false,
+        "has_pde_api": false,
+        "has_vector_api": false,
+        "core_abi_version": 0,
+        "pde_abi_version": 0,
+        "vector_abi_version": 0,
+        "load_ns": 305956,
+        "last_error": "fast CUDA companion ABI validation failed"
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 1,
+        "companion_load_ns": 18014,
+        "matches_cpu_ref_sha": true,
+        "y_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "gpu='on' requested but built-in solve did not use a GPU (native error: gpu='on' requested but GPU companion/workspace unavailable)"
+      }
+    },
+    "fast_corrupt": {
+      "mode": "fast_corrupt",
+      "companion_status": {
+        "loaded": false,
+        "tier": "CpuOnly",
+        "has_core_api": false,
+        "has_pde_api": false,
+        "has_vector_api": false,
+        "core_abi_version": 0,
+        "pde_abi_version": 0,
+        "vector_abi_version": 0,
+        "load_ns": 16457419,
+        "last_error": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/libstub_corrupt.so: file too short"
+      },
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "companion_loaded": false,
+        "gate_decision": "ExplicitModuleGpu",
+        "fallbacks": 1,
+        "companion_load_ns": 307940,
+        "matches_cpu_ref_sha": true,
+        "y_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "gpu='on' requested but built-in solve did not use a GPU (native error: gpu='on' requested but GPU companion/workspace unavailable)"
+      }
+    },
+    "nvrtc_missing_env": {
+      "mode": "nvrtc_missing_env",
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "coupling_mode": "ast_cpu_gil_released",
+        "fallback_reason": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/missing_nvrtc.so: cannot open shared object file: No such file or directory",
+        "y_end": 0.3678794412481875
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/missing_nvrtc.so: cannot open shared object file: No such file or directory"
+      }
+    },
+    "nvrtc_bad_abi": {
+      "mode": "nvrtc_bad_abi",
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "coupling_mode": "ast_cpu_gil_released",
+        "fallback_reason": "fast CUDA NVRTC companion ABI validation failed",
+        "y_end": 0.3678794412481875
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "fast CUDA NVRTC companion ABI validation failed"
+      }
+    },
+    "nvrtc_missing_sym": {
+      "mode": "nvrtc_missing_sym",
+      "auto_solve": {
+        "success": true,
+        "gpu_used": false,
+        "coupling_mode": "ast_cpu_gil_released",
+        "fallback_reason": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/libstub_nvrtc_missing_sym.so: undefined symbol: mosaic_get_fast_cuda_nvrtc_api_v1",
+        "y_end": 0.3678794412481875
+      },
+      "gpu_on_refusal": {
+        "raised_runtime_error": true,
+        "message": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11/tmp/stubs/libstub_nvrtc_missing_sym.so: undefined symbol: mosaic_get_fast_cuda_nvrtc_api_v1"
+      }
+    }
+  },
+  "rollback_rehearsal": {
+    "ok": true,
+    "s01_wheel_path": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s01/wheels/mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+    "s01_wheel_sha256": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+    "s01_wheel_expected_sha256": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+    "s01_native_sha256": "73e1939a8d4d1d85e3ec53cd9e2ecc2b89f577037553be0c99e542d07777a5c0",
+    "p11_native_sha256": "8b587e54412ffcae2aa483ef47c2096e59c9786554eee0bff9d68fe250ed8acd",
+    "native_sha_changed_across_rollback": true,
+    "max_abs_diff_p11_vs_s01": 0.0,
+    "max_abs_diff_p11_vs_reupgrade": 0.0,
+    "case0_sha256_match_s01": true,
+    "case0_sha256_match_reupgrade": true,
+    "p11_case0_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9",
+    "s01_case0_sha256": "4f397ace65c9e33fafae99f0adff25b9a848970c8ff249778f0b9fdfcfdd19a9"
+  },
+  "storage": {
+    "out_dir": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11",
+    "dist_size_bytes": 6721620,
+    "logs_size_bytes": 178561,
+    "tmp_removed": true,
+    "tmp_size_before_cleanup_bytes": 127736792,
+    "nvme_free_before_bytes": 215158550528,
+    "nvme_free_after_bytes": 214976008192,
+    "hdd_free_before_bytes": 481059758080,
+    "hdd_free_after_bytes": 478084050944
+  },
+  "elapsed_seconds": 234.88,
+  "notes": [
+    "CPU-only packaging, compatibility, companion fault safety, and S01 rollback verified.",
+    "Cold GPU acceleration profile is explicitly excluded_refuted_in_p08; P05/P06 pure sm_86 libmosaic_cuda_fast.so is NOT bundled in CPU wheels and its racecheck timeout remains disclosed.",
+    "Standalone CPU success is NOT an automatic RC; P12 independent audit must emit a separate replay receipt with distinct issuer.",
+    "Source tree note: cpp/cowork/companion_loader.cpp reads MOSAIC_CUDA_FAST_LIB and MOSAIC_CUDA_NVRTC_LIB (not MOSAIC_CUDA_LIB).",
+    "S01 rollback compatibility note: S01 cp312 wheel (2026-12-30) predates P06 kwargs (allow_gpu_cowork, has_cost_bounds, emit_step_fingerprint) on _native.solve_ivp_mosaic; rollback parity checked using shared flags='B' call signature.",
+    "R9 gate entry note: flags='BG' requests ExplicitModuleGpu (tested for fault-fallback), while flags='B' + use_cold_gate=True enters the R9 causal gate (verified CpuAbstainUnknownCost pre-dlopen with companion_load_ns=0 when cost bounds are unset)."
+  ]
+}

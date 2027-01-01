@@ -1,0 +1,40 @@
+{
+  "id": "P11",
+  "status": "achieved",
+  "source_commit": "efd26b40a5f573a1cbcd39b1a4159029b5312371",
+  "source_tree": "565d5baf1348b251ee218c95048dde8230cca7e8",
+  "output_sha256": "5c41d9c845c0df8ecea1240a7ae8fae571deaa937b7dbdfa16b16fcf12e9520d",
+  "inputs": {
+    "P01": "958bba45bc33b6c7e0e6c00aecb656fe60d1b20bc22e1057d60b4d8c8721ad7f",
+    "P02": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81",
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "MANIFEST.in": "5144e0e6c77df8515b7c9991bbee280daade59a272416a5ceb9bdbf55c7bd241",
+    "benchmarks/run_recovery_package.py": "2d48d50cdfa68f744393ba95bfbebf9af7322696f18765e9b40c550c7610cde6",
+    "tests/test_recovery_package.py": "c3f4c858776a517663439f628176d8d03439dc5871f3949696ccbb22806737ba",
+    "package_manifest.json": "e3504398a0a3db6256a54e7409d8ef8da1d44229fd2ddb57982c81363b8c1d00",
+    "s01_cp312_wheel": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+    "P11_THEORY": "46c88f98534e77bd3d02c3b5762de6cfb93930e16f29b6ef3ecfe11562527f8a",
+    "P11_INDEPENDENT_REVIEW": "396720df113f125a556f7ee191d1ab2bb65c01ccd8ca7a4b016f650e071f56cd"
+  },
+  "commands": [
+    ".venv/bin/python -B -m benchmarks.run_recovery_package --out-dir /media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P11 --summary research/production_recovery_20270101/P11/PACKAGE.json",
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_package.py",
+    "ctest --test-dir build-verify --output-on-failure"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "python_runtimes": [
+      "3.11.18 (offline _native ABI)",
+      "3.12.3 (full stack)",
+      "3.13.7 (offline _native ABI)"
+    ],
+    "source_date_epoch": 1798801549
+  },
+  "failures": [],
+  "independent_review": "research/production_recovery_20270101/P11/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "PASS_WITH_NOTES independent review: 0 blocking defects, 5 minor/informational notes.",
+    "CPU wheel/sdist/multi-Python/companion-fault/S01-rollback verified. Cold GPU acceleration profile excluded (refuted in P08). CPU alone is not automatic RC."
+  ]
+}
