@@ -1455,6 +1455,8 @@ int main(int argc, char **argv) {
     bool is_cal_case = false;
     bool saw_case = false;
     bool saw_cal_case = false;
+    bool probe_budget = false;
+    bool supplied_init = false;
     bool saw_cold_mode = false;
     const char *cold_mode = "gate";
     int test_init_delay_us = 0;
@@ -1510,6 +1512,9 @@ int main(int argc, char **argv) {
             if (!parse_double(argv[++i], h_diag)) return 2;
         } else if (std::strcmp(argv[i], "--cold-init-ns") == 0 && i + 1 < argc) {
             if (!parse_double(argv[++i], cold_init_ns)) return 2;
+            supplied_init = true;
+        } else if (std::strcmp(argv[i], "--probe-prefix-budget") == 0) {
+            probe_budget = true;
         } else if (std::strcmp(argv[i], "--cpu-est-ns") == 0 && i + 1 < argc) {
             if (!parse_double(argv[++i], cpu_est_ns)) return 2;
         } else if (std::strcmp(argv[i], "--gpu-est-ns") == 0 && i + 1 < argc) {
@@ -1538,6 +1543,19 @@ int main(int argc, char **argv) {
         }
     }
 
+    // Synthetic budget injection is restricted to stiff calibration. It
+    // cannot enter a confirmation arm or be mistaken for a policy decision.
+    constexpr std::uint64_t max_ns = 1ull << 50;
+    const auto ns_ok = [](double v) {
+        return v > 0.0 && v <= static_cast<double>(max_ns) && v == std::floor(v);
+    };
+    if (probe_budget && (high_dim_pcr || !saw_cal_case || case_id > 1 || !phase ||
+                         std::strcmp(phase, "cold") || !arm || std::strcmp(arm, "B") ||
+                         std::strcmp(cold_mode, "causal-gate") || !supplied_init ||
+                         !ns_ok(cold_init_ns) || !ns_ok(cpu_est_ns) || !ns_ok(gpu_est_ns))) {
+        std::fprintf(stderr, "{\"error\":\"invalid calibration budget probe\"}\n");
+        return 2;
+    }
     if (saw_case && saw_cal_case) {
         std::fprintf(stderr, "{\"error\":\"--case and --cal-case are mutually exclusive\"}\n");
         return 2;
@@ -1633,7 +1651,7 @@ int main(int argc, char **argv) {
     ArmTelemetry tel;
     tel.route = route;
     tel.is_cal_case = is_cal_case;
-    tel.cold_mode = cold_mode;
+    tel.cold_mode = probe_budget ? "prefix-budget-probe" : cold_mode;
     tel.test_init_delay_us = test_init_delay_us;
     tel.test_cpu_step_delay_us = test_cpu_step_delay_us;
     tel.test_inject_gpu_suffix_fail = test_inject_gpu_suffix_fail;
@@ -1773,19 +1791,26 @@ int main(int argc, char **argv) {
             tel.cpu_prefix_steps = static_cast<std::uint64_t>(prefix_k);
             const double t_span = t_grid[kOutputs - 1u] - t_grid[0];
             const double t_done = std::max(0.0, t_reached - t_grid[0]);
-            const double rem_est_ns = (t_done > 0.0 && t_done < t_span)
-                                          ? static_cast<double>(tel.cpu_prefix_ns) * ((t_span - t_done) / t_done)
-                                          : 0.0;
-            const CompanionTier causal_tier =
-                (out_j < kOutputs && t_done < t_span)
-                    ? WorkModelColdGate::decide_cold_tier(
-                          caps, n, RhsCostSpec::moderate(),
-                          TimeRange{rem_est_ns, rem_est_ns * 1.5},
-                          TimeRange{0.0, 0.0},
-                          cold_init_ns, false, false)
-                    : CompanionTier::CpuOnly;
+            // No causal residual certificate is installed. Never extrapolate
+            // from t_done or pass an invalid zero interval as an estimate.
+            CompanionTier causal_tier = CompanionTier::CpuOnly;
+            if (probe_budget && cpu_ok && out_j < kOutputs && t_done > 0.0 && t_done < t_span) {
+                // A is the whole CPU lower bound. U excludes init and includes
+                // all remaining work, decision overhead and teardown.
+                const auto paid = elapsed_ns(t0);
+                const auto a = static_cast<std::uint64_t>(cpu_est_ns);
+                const auto u = static_cast<std::uint64_t>(gpu_est_ns);
+                const auto init = static_cast<std::uint64_t>(cold_init_ns);
+                if (paid <= max_ns && 5u * (paid + u + init) <= 4u * a) {
+                    const double other = static_cast<double>(paid + u);
+                    causal_tier = WorkModelColdGate::decide_cold_tier(
+                        caps, n, RhsCostSpec::moderate(), TimeRange{cpu_est_ns, cpu_est_ns},
+                        TimeRange{other, other}, cold_init_ns, false, false);
+                }
+            }
             if (cpu_ok && (out_j == kOutputs || causal_tier == CompanionTier::CpuOnly)) {
-                tel.gate_decision = (out_j == kOutputs) ? "CausalGateCpuComplete" : "CausalGateCpuAbstain";
+                tel.gate_decision = probe_budget ? "PrefixProbeCpu" :
+                    ((out_j == kOutputs) ? "CausalGateCpuComplete" : "CausalGateCpuAbstain");
                 tel.enabled_flags = "B";
                 tel.kernel_family = "cpu_causal_gate_abstain";
                 if (is_bruss) {
@@ -1838,8 +1863,8 @@ int main(int argc, char **argv) {
                 tel.success = cpu_ok && (out_j == kOutputs) && all_finite(traj.data(), kOutputs * n);
                 tel.status = tel.success ? 0 : 3;
             } else if (cpu_ok) {
-                // Escalate cleanly to GPU only when optimistic causal upper bound justifies cold init.
-                tel.gate_decision = "CausalGateGpuEscalate";
+                // Only an explicitly injected diagnostic bound reaches this branch.
+                tel.gate_decision = "PrefixProbeGpuAttempt";
                 tel.enabled_flags = "BA";
                 tel.counters = is_bruss ? rodas_ws.counters() : exp_ws.counters();
                 const auto ck = is_bruss ? rodas_ws.checkpoint() : exp_ws.checkpoint();
@@ -1887,7 +1912,12 @@ int main(int argc, char **argv) {
                         tel.fallback_reason = st.fallback_reason;
                         tel.max_backward_error = std::max(tel.max_backward_error, st.max_backward_error);
                         const bool gpu_ok = (grc == MOSAIC_OK && st.status == MOSAIC_OK &&
+                                             t_sub.size() == 1 + kOutputs - out_j &&
                                              st.next_output_idx == t_sub.size() &&
+                                             st.accepted_steps > 0 && st.launch_count > 0 &&
+                                             st.h2d_count > 0 && st.d2h_count > 0 &&
+                                             std::isfinite(st.max_backward_error) &&
+                                             st.max_backward_error >= 0.0 && st.max_backward_error <= 1e-11 &&
                                              all_finite(traj_sub.data(), traj_sub.size()));
                         if (gpu_ok) {
                             tel.gpu = true;
