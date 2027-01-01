@@ -1,4 +1,5 @@
 #include "mosaic_ode/cowork.hpp"
+#include <cuda_runtime_api.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -17,6 +18,29 @@ mosaic_status jac(void *p,double,const double *y,size_t,double *out) {
     double mu=*static_cast<double*>(p);
     out[0]=0; out[1]=1; out[2]=-2*mu*y[0]*y[1]-1; out[3]=mu*(1-y[0]*y[0]);
     return MOSAIC_OK;
+}
+// Test-only barrier. The 2D scheduler calls the Jacobian before submitting
+// its hint, then evaluates the RHS before polling. Make both opening
+// windows ready, including window 2 (the first eligible transition).
+struct ReadyVdp {
+    double mu;
+    bool pending{};
+    unsigned barriers{};
+    bool ok{true};
+};
+mosaic_status ready_jac(void *p,double t,const double *y,size_t n,double *out) {
+    auto &v=*static_cast<ReadyVdp *>(p);
+    v.pending = v.barriers < 2;
+    return jac(&v.mu,t,y,n,out);
+}
+mosaic_status ready_vdp(void *p,double t,const double *y,size_t n,double *out) {
+    auto &v=*static_cast<ReadyVdp *>(p);
+    if (v.pending) {
+        v.pending=false;
+        ++v.barriers;
+        if (cudaDeviceSynchronize()!=cudaSuccess) v.ok=false;
+    }
+    return vdp(&v.mu,t,y,n,out);
 }
 mosaic_status decay(void *,double,const double *y,size_t n,double *out) {
     for(size_t i=0;i<n;++i) out[i]=-y[i];
@@ -79,7 +103,7 @@ void benchmark(mosaic_system_vtable_v2 sys,mosaic_solver_options_v2 opts,Crossov
     }
 }
 }
-int main(int argc,char **) try {
+int main() try {
     mosaic_system_vtable_v2 sys{};
     sys.abi_version=2; sys.dimension=2; sys.is_autonomous=1; sys.rhs=vdp; sys.jacobian_dense=jac;
     mosaic_solver_options_v2 opts{};
@@ -127,14 +151,34 @@ int main(int argc,char **) try {
         auto r=solve_windows(sys,&mu,opts,cfg,cost,times,states);
         CHECK(r.status==MOSAIC_OK && r.outputs==times.size());
         double error=0;
-        for(size_t i=0;i<states.size();++i) error=std::max(error,std::abs(states[i]-reference[i]));
+        for(size_t i=0;i<states.size();++i) {
+            CHECK(std::isfinite(states[i]) && std::isfinite(reference[i]));
+            error=std::max(error,std::abs(states[i]-reference[i]));
+        }
         std::printf("mu=%g transitions=%u probes=%lu discarded=%lu error=%.10g\n",
             mu,r.transitions,r.work.cuda_kernel_launches,r.work.shadow_probes_discarded,error);
         CHECK(error<1e-6 && r.work.cuda_kernel_launches>0 && r.work.cuda_kernel_launches<=8);
         // A late probe is discarded. Both pinned slots can be occupied.
         CHECK(r.work.cuda_kernel_launches==r.work.shadow_probes_discarded+r.transitions);
         CHECK(r.transitions<=1);
-        if (argc==1) CHECK(r.transitions==1);
+        CHECK(r.work.fallbacks==0);
+        if (!r.transitions) {
+            CHECK(r.last_route==MOSAIC_ROUTE_DOPRI5_RHS);
+            CHECK(states==reference && r.work.rhs_evals==b.work.rhs_evals);
+        }
+        auto ready_sys=sys;
+        ready_sys.rhs=ready_vdp;
+        ready_sys.jacobian_dense=ready_jac;
+        ReadyVdp ready{mu};
+        std::array<double,18> controlled{2.,0.};
+        auto ontime=solve_windows(ready_sys,&ready,opts,cfg,cost,times,controlled);
+        CHECK(ready.ok && ready.barriers==2);
+        CHECK(ontime.status==MOSAIC_OK && ontime.outputs==times.size());
+        CHECK(ontime.work.fallbacks==0 && ontime.transitions==1);
+        CHECK(ontime.last_route==MOSAIC_ROUTE_RODAS5P_DENSE);
+        CHECK(ontime.work.cuda_kernel_launches==ontime.work.shadow_probes_discarded+1);
+        for (size_t i=0;i<controlled.size();++i)
+            CHECK(std::abs(controlled[i]-reference[i])<1e-6);
         CHECK(r.work.cuda_h2d_bytes==r.work.cuda_kernel_launches*sizeof(ProbeInput) &&
               r.work.cuda_d2h_bytes==r.work.cuda_kernel_launches*sizeof(Regime));
     }

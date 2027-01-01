@@ -71,9 +71,9 @@ def test_manifest_in_covers_setup_sources_headers_and_metadata() -> None:
 
 
 def test_package_manifest_schema_and_p02_distinct_issuer_guard() -> None:
-    if not PKG_MANIFEST.is_file():
-        pytest.skip(f"P11 package manifest not yet generated: {PKG_MANIFEST}")
-    pkg = _strict_load(PKG_MANIFEST)
+    archived = ROOT / "tests/fixtures/recovery/package_manifest.json"
+    assert sha256_file(archived) == _strict_load(PACKAGE_JSON)["package_manifest_file_sha256"]
+    pkg = _strict_load(archived)
     assert pkg["issuer"] == "mosaic-p11-packager"
     assert pkg["s01_rollback_wheel_sha256"] == S01_CP312_WHEEL_SHA256
     assert pkg["cold_gpu_acceleration_profile"] == "excluded_refuted_in_p08"
@@ -96,14 +96,6 @@ def test_package_manifest_schema_and_p02_distinct_issuer_guard() -> None:
         assert isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)
     assert outputs["relocated_companion_ref_so"] == COMPANION_REF_SHA256
     assert outputs["s01_rollback_wheel"] == S01_CP312_WHEEL_SHA256
-
-    # Check actual built files on HDD match manifest digests.
-    p11_dir = PKG_MANIFEST.parent
-    for rel, expected_sha in outputs.items():
-        if rel.startswith(("dist/", "logs/")):
-            fp = p11_dir / rel
-            assert fp.is_file(), f"missing HDD artifact: {fp}"
-            assert sha256_file(fp) == expected_sha, f"digest mismatch for {fp}"
 
     # Verify P02 verify_package_receipt compatibility: synthetic P12 replay with distinct issuer passes
     # (dict mode with require_package_file_sha256=True AND file mode).
@@ -142,6 +134,18 @@ def test_package_manifest_schema_and_p02_distinct_issuer_guard() -> None:
     res_stale = rev.verify_package_receipt(pkg, rep_stale, require_package_file_sha256=True)
     assert res_stale["passed"] is False
     assert "unbound_package_file" in {e["code"] for e in res_stale["errors"]}
+
+
+def test_installed_p11_inventory() -> None:
+    if not PKG_MANIFEST.parent.exists():
+        pytest.skip(f"P11 artifact directory not mounted: {PKG_MANIFEST.parent}")
+    assert PKG_MANIFEST.is_file(), f"missing P11 manifest: {PKG_MANIFEST}"
+    assert PKG_MANIFEST.read_bytes() == (ROOT / "tests/fixtures/recovery/package_manifest.json").read_bytes()
+    for rel, expected_sha in _strict_load(PKG_MANIFEST)["outputs"].items():
+        if rel.startswith(("dist/", "logs/")):
+            fp = PKG_MANIFEST.parent / rel
+            assert fp.is_file(), f"missing HDD artifact: {fp}"
+            assert sha256_file(fp) == expected_sha, f"digest mismatch for {fp}"
 
 
 def test_package_json_invariants_and_no_cross_runtime_pooling() -> None:

@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -86,11 +88,15 @@ int main(void) {
         encoding="utf-8",
     )
     # SUNDIALS 7 splits context management into the core library.
-    core = any(subprocess.check_output(["gcc", "-print-file-name=" + lib], text=True).strip() != lib
-               for lib in ("libsundials_core.a", "libsundials_core.so"))
+    libdirs = [Path(d) for d in os.environ.get("LIBRARY_PATH", "").split(os.pathsep) if d]
+    core = any(
+        any((d / lib).is_file() for d in libdirs)
+        or subprocess.check_output(["gcc", "-print-file-name=" + lib], text=True).strip() != lib
+        for lib in ("libsundials_core.a", "libsundials_core.so")
+    )
     cp = subprocess.run(
         [
-            "gcc", "-O2", str(src), "-o", str(exe),
+            shutil.which("mpicc") or "gcc", "-O2", str(src), "-o", str(exe),
             "-lsundials_cvode", "-lsundials_nvecserial",
             "-lsundials_sunmatrixdense", "-lsundials_sunlinsoldense",
             *(["-lsundials_core"] if core else []), "-lm",
