@@ -1,0 +1,398 @@
+{
+  "schema": "p58.memory.1",
+  "released": false,
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "memory": [
+    {
+      "nu": 0.0,
+      "beta": [
+        0.0,
+        0.125,
+        0.0,
+        1e-10,
+        0.0,
+        10000.0
+      ],
+      "actions": 0,
+      "tail": 0.0,
+      "joint_actions": 10711,
+      "max_error": 1.3895842185400558e-16,
+      "minimum": 0.0,
+      "mass_error": 0.0,
+      "matched_shortcut_error": 1.0
+    },
+    {
+      "nu": 2.0,
+      "beta": [
+        0.0,
+        0.125,
+        2.0,
+        2.0000000001,
+        4.0,
+        10000.0
+      ],
+      "actions": 18,
+      "tail": 6.477297337580492e-13,
+      "joint_actions": 10711,
+      "max_error": 5.336842079373127e-13,
+      "minimum": 0.0,
+      "mass_error": 1.1129985821867194e-13,
+      "matched_shortcut_error": 0.134969788880277
+    },
+    {
+      "nu": 16.0,
+      "beta": [
+        0.0,
+        0.125,
+        16.0,
+        16.0000000001,
+        32.0,
+        10000.0
+      ],
+      "actions": 51,
+      "tail": 8.194180081466079e-13,
+      "joint_actions": 10711,
+      "max_error": 4.684030940893535e-13,
+      "minimum": 0.0,
+      "mass_error": 1.4116485758108865e-13,
+      "matched_shortcut_error": 0.013643917915582615
+    },
+    {
+      "nu": 64.0,
+      "beta": [
+        0.0,
+        0.125,
+        64.0,
+        64.0000000001,
+        128.0,
+        10000.0
+      ],
+      "actions": 128,
+      "tail": 6.266688492454834e-13,
+      "joint_actions": 10711,
+      "max_error": 2.545741395465484e-13,
+      "minimum": 0.0,
+      "mass_error": 1.1285417045314716e-13,
+      "matched_shortcut_error": 0.0034490393375287143
+    },
+    {
+      "nu": 256.0,
+      "beta": [
+        0.0,
+        0.125,
+        256.0,
+        256.0000000001,
+        512.0,
+        10000.0
+      ],
+      "actions": 376,
+      "tail": 9.427060302705534e-13,
+      "joint_actions": 10711,
+      "max_error": 2.395306175628775e-13,
+      "minimum": 0.0,
+      "mass_error": 1.7696955012524995e-13,
+      "matched_shortcut_error": 0.0004894328609398313
+    }
+  ],
+  "interference": {
+    "cases": [
+      {
+        "delta": 0.0,
+        "amplitude": 1.0,
+        "ordered": 0.0,
+        "error": 2.220446049250313e-16,
+        "naive_area": 0.0,
+        "polygon": 0.0
+      },
+      {
+        "delta": 1e-09,
+        "amplitude": 1.0,
+        "ordered": 1.6666666666666666e-10,
+        "error": 2.220446049250313e-16,
+        "naive_area": 0.0,
+        "polygon": 1.660156250000001e-10
+      },
+      {
+        "delta": 0.25,
+        "amplitude": 0.9973978670818215,
+        "ordered": 0.041536651927633006,
+        "error": 1.249000902703301e-16,
+        "naive_area": 0.041536651927633006,
+        "polygon": 0.041374735262069924
+      },
+      {
+        "delta": -0.25,
+        "amplitude": 0.9973978670818215,
+        "ordered": -0.041536651927633006,
+        "error": 1.249000902703301e-16,
+        "naive_area": -0.041536651927633006,
+        "polygon": -0.041374735262069924
+      },
+      {
+        "delta": 6.283185307179586,
+        "amplitude": 3.8981718325193755e-17,
+        "ordered": 0.15915494309189535,
+        "error": 5.557444676059896e-17,
+        "naive_area": 0.15915494309189535,
+        "polygon": 0.15710435912893278
+      },
+      {
+        "delta": 56.548667764616276,
+        "amplitude": 3.8981718325193755e-17,
+        "ordered": 0.017683882565766147,
+        "error": 2.3943022660055755e-16,
+        "naive_area": 0.017683882565766147,
+        "polygon": -0.00621601148061433
+      }
+    ],
+    "composition": 2.7755575615628914e-17,
+    "window_mean_gap": 0.0,
+    "window_phase_gap": 2.0,
+    "rounded_beat": 0.0
+  },
+  "cascade": [
+    {
+      "reverse": false,
+      "order": 4,
+      "final": [
+        0.01831563888873418,
+        0.32290026615672884,
+        0.6594428634288093
+      ],
+      "photons": 1.6417859930143475,
+      "energy": 2.6241291225998857,
+      "min": 0.0,
+      "mass": 0.0006587684742722644,
+      "mismatch": 0.0015584565487029023,
+      "rhs_calls": 821,
+      "frozen_error": 0.24963771060179213
+    },
+    {
+      "reverse": false,
+      "order": 8,
+      "final": [
+        0.01831563888873418,
+        0.32379992219859854,
+        0.6578844402509103
+      ],
+      "photons": 1.6395688027004192,
+      "energy": 2.621253165149928,
+      "min": 0.0,
+      "mass": 1.3382430719133254e-09,
+      "mismatch": 3.337080389798075e-08,
+      "rhs_calls": 821,
+      "frozen_error": 0.25053736664366183
+    },
+    {
+      "reverse": false,
+      "order": 16,
+      "final": [
+        0.01831563888873418,
+        0.3237999542311598,
+        0.6578844068801063
+      ],
+      "photons": 1.6395687679913724,
+      "energy": 2.6212531291026386,
+      "min": 0.0,
+      "mass": 4.440892098500626e-16,
+      "mismatch": 3.760880495917718e-14,
+      "rhs_calls": 821,
+      "frozen_error": 0.2505373986762231
+    },
+    {
+      "reverse": true,
+      "order": 4,
+      "final": [
+        0.01831563888873418,
+        0.023346115421006088,
+        0.9530688541567799
+      ],
+      "photons": 1.929483823734566,
+      "energy": 2.905898793312352,
+      "min": 0.0,
+      "mass": 0.005269391533479828,
+      "mismatch": 0.005171926020813067,
+      "rhs_calls": 812,
+      "frozen_error": 0.04991644013393062
+    },
+    {
+      "reverse": true,
+      "order": 8,
+      "final": [
+        0.01831563888873418,
+        0.023443577079319426,
+        0.9582407075321093
+      ],
+      "photons": 1.939924992143538,
+      "energy": 2.9216092767549666,
+      "min": 0.0,
+      "mass": 7.649983702062713e-08,
+      "mismatch": 7.264548362861944e-08,
+      "rhs_calls": 812,
+      "frozen_error": 0.04981897847561729
+    },
+    {
+      "reverse": true,
+      "order": 16,
+      "final": [
+        0.01831563888873418,
+        0.023443580933672607,
+        0.9582407801775921
+      ],
+      "photons": 1.9399251412888567,
+      "energy": 2.9216095024001216,
+      "min": 0.0,
+      "mass": 1.1102230246251565e-15,
+      "mismatch": 1.000310945187266e-13,
+      "rhs_calls": 812,
+      "frozen_error": 0.04981897462126411
+    }
+  ],
+  "ray": [
+    {
+      "eps": 0.0,
+      "order": 4,
+      "deflection": 1.1102230246251565e-16,
+      "position_error": 3.3306690738754696e-16,
+      "boundary": 0.0,
+      "min_step": 0.031415926535897754,
+      "temperature_error_from_endpoints": 2.2204460492503132e-17
+    },
+    {
+      "eps": 0.0,
+      "order": 8,
+      "deflection": 1.1102230246251565e-16,
+      "position_error": 3.3306690738754696e-16,
+      "boundary": 0.0,
+      "min_step": 0.031415926535897754,
+      "temperature_error_from_endpoints": 2.2204460492503132e-17
+    },
+    {
+      "eps": 0.0,
+      "order": 16,
+      "deflection": 1.1102230246251565e-16,
+      "position_error": 3.3306690738754696e-16,
+      "boundary": 0.0,
+      "min_step": 0.031415926535897754,
+      "temperature_error_from_endpoints": 2.2204460492503132e-17
+    },
+    {
+      "eps": 0.0,
+      "order": 32,
+      "deflection": 1.1102230246251565e-16,
+      "position_error": 3.3306690738754696e-16,
+      "boundary": 0.0,
+      "min_step": 0.031415926535897754,
+      "temperature_error_from_endpoints": 2.2204460492503132e-17
+    },
+    {
+      "eps": 0.2,
+      "order": 4,
+      "deflection": 0.3951866096740675,
+      "position_error": 4.3188981714958885e-05,
+      "boundary": 2.220446049250313e-16,
+      "min_step": 0.014443852000086022,
+      "temperature_error_from_endpoints": 0.0769193934895822
+    },
+    {
+      "eps": 0.2,
+      "order": 8,
+      "deflection": 0.39516352586864656,
+      "position_error": 2.85693757540173e-09,
+      "boundary": 2.220446049250313e-16,
+      "min_step": 0.014445280364999924,
+      "temperature_error_from_endpoints": 0.07691505746534233
+    },
+    {
+      "eps": 0.2,
+      "order": 16,
+      "deflection": 0.3951635235306612,
+      "position_error": 4.440892098500626e-16,
+      "boundary": 2.220446049250313e-16,
+      "min_step": 0.014445280365906754,
+      "temperature_error_from_endpoints": 0.07691505702617528
+    },
+    {
+      "eps": 0.2,
+      "order": 32,
+      "deflection": 0.39516352353066075,
+      "position_error": 8.881784197001252e-16,
+      "boundary": 2.220446049250313e-16,
+      "min_step": 0.014445280365906754,
+      "temperature_error_from_endpoints": 0.07691505702617518
+    },
+    {
+      "eps": -0.2,
+      "order": 4,
+      "deflection": 0.3852815656854085,
+      "position_error": 3.846104869031919e-05,
+      "boundary": 0.0,
+      "min_step": 0.014767660264981775,
+      "temperature_error_from_endpoints": 0.07508548397195247
+    },
+    {
+      "eps": -0.2,
+      "order": 8,
+      "deflection": 0.3852741376564329,
+      "position_error": 2.269675891675149e-09,
+      "boundary": 0.0,
+      "min_step": 0.014771482790975732,
+      "temperature_error_from_endpoints": 0.07508582634543322
+    },
+    {
+      "eps": -0.2,
+      "order": 16,
+      "deflection": 0.38527413645327924,
+      "position_error": 4.440892098500626e-16,
+      "boundary": 0.0,
+      "min_step": 0.014771482799007751,
+      "temperature_error_from_endpoints": 0.07508582630158216
+    },
+    {
+      "eps": -0.2,
+      "order": 32,
+      "deflection": 0.3852741364532788,
+      "position_error": 6.661338147750939e-16,
+      "boundary": 0.0,
+      "min_step": 0.014771482799007751,
+      "temperature_error_from_endpoints": 0.07508582630158213
+    },
+    {
+      "eps": 0.8,
+      "order": 4,
+      "deflection": 1.2133361258006155,
+      "position_error": 0.015723582836222882,
+      "boundary": 5.995204332975845e-15,
+      "min_step": 0.0018655649000995586,
+      "temperature_error_from_endpoints": 0.187182084296345
+    },
+    {
+      "eps": 0.8,
+      "order": 8,
+      "deflection": 1.2112305271696935,
+      "position_error": 0.00013962808121448234,
+      "boundary": 6.217248937900877e-15,
+      "min_step": 0.0019099877400101661,
+      "temperature_error_from_endpoints": 0.18701698140749845
+    },
+    {
+      "eps": 0.8,
+      "order": 16,
+      "deflection": 1.2112218003587538,
+      "position_error": 1.5995984092853632e-08,
+      "boundary": 6.217248937900877e-15,
+      "min_step": 0.001909998875122998,
+      "temperature_error_from_endpoints": 0.18701629373243467
+    },
+    {
+      "eps": 0.8,
+      "order": 32,
+      "deflection": 1.2112218020244818,
+      "position_error": 3.552713678800501e-15,
+      "boundary": 6.217248937900877e-15,
+      "min_step": 0.001909998875122932,
+      "temperature_error_from_endpoints": 0.1870162938636972
+    }
+  ]
+}

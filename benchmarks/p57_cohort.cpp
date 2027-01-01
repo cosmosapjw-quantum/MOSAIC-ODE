@@ -14,6 +14,9 @@
 
 namespace {
 using namespace p56;
+#ifdef MOSAIC_P58
+#include "p58_budget.hpp"
+#else
 // P57: charge startup and shutdown in calibration. Profiles are generated
 // offline and checked against the campaign manifest before dispatch.
 struct Budget {
@@ -43,6 +46,8 @@ struct Budget {
         return 5*(paid + hi) <= num*lo;
     }
 };
+
+#endif
 
 struct Boot {
     void* lib = nullptr;
