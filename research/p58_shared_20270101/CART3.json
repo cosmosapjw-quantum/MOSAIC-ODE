@@ -1,0 +1,94 @@
+{
+  "side": 16,
+  "snapshots": 101,
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "max_exit": 127.69256448645169,
+  "closure_defect": 0.29863133620138926,
+  "nnz": 28672,
+  "column_defect": 2.842170943040401e-14,
+  "3D": {
+    "degree": 219,
+    "variables": 4096,
+    "error": 7.704947790898586e-14,
+    "truncation_bound": 1.0220334634375413e-13,
+    "min_value": 0.75,
+    "mass_defect": 8.426592756904938e-14,
+    "mean_error": 8.426592756904938e-14,
+    "equal_mobility_error": 0.0,
+    "final": [
+      0.9999999999999157
+    ],
+    "coefficient_min": 0.0,
+    "commutator": 0.0
+  },
+  "REI": {
+    "degree": 226,
+    "variables": 12288,
+    "error": 7.482903185973555e-14,
+    "truncation_bound": 8.326040964955297e-14,
+    "min_value": 0.0,
+    "mass_defect": 8.704148513061227e-14,
+    "mean_error": 6.927791673660977e-14,
+    "equal_mobility_error": 0.07730030866406201,
+    "final": [
+      0.0067379469990854896,
+      0.7946096424006761,
+      0.19865241060016903
+    ],
+    "coefficient_min": 0.0,
+    "commutator": 4.0
+  },
+  "CR": {
+    "degree": 222,
+    "variables": 12288,
+    "error": 9.259260025373806e-14,
+    "truncation_bound": 8.446803719164255e-14,
+    "min_value": 0.0,
+    "mass_defect": 1.0613732115416497e-13,
+    "mean_error": 9.459100169806334e-14,
+    "equal_mobility_error": 0.020997878139815684,
+    "final": [
+      0.13533528323660643,
+      0.17109642973748784,
+      0.6935682870257995
+    ],
+    "coefficient_min": 0.0,
+    "commutator": 1.5
+  },
+  "HE": {
+    "degree": 135,
+    "variables": 12288,
+    "error": 1.0380585280245214e-13,
+    "truncation_bound": 1.0023211807024496e-13,
+    "min_value": 0.0,
+    "mass_defect": 9.825473767932635e-14,
+    "mean_error": 9.592326932761353e-14,
+    "equal_mobility_error": 0.07962542234835845,
+    "final": [
+      0.04978706836786281,
+      0.06294285895825813,
+      0.8872700726737808
+    ],
+    "coefficient_min": 0.0,
+    "commutator": 1.0
+  },
+  "HH": {
+    "degree": 222,
+    "variables": 16384,
+    "error": 7.083222897108499e-14,
+    "truncation_bound": 8.446803719164255e-14,
+    "min_value": 0.0,
+    "mass_defect": 1.0524914273446484e-13,
+    "mean_error": 6.861178292183467e-14,
+    "equal_mobility_error": 0.03468985922579759,
+    "final": [
+      0.13533528323660643,
+      0.6004390075110383,
+      0.11326404731420942,
+      0.15096166193804056
+    ],
+    "coefficient_min": 0.0,
+    "commutator": 1.388836611163389
+  }
+}

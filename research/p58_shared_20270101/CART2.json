@@ -1,0 +1,45 @@
+{
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "cart": {
+    "n": 64,
+    "quotient": 1026,
+    "nnz": [
+      20480,
+      5122
+    ],
+    "face_error": 6.237232952344129e-13,
+    "modal_leakage": 0.3078062796926364,
+    "lift_error": 8.659739592076221e-15,
+    "defect_estimate": 9.239276010930553e-13,
+    "min_output": 0.75,
+    "mass_drift": 4.063416270128073e-14,
+    "variance_growth": -1.0898482565649592e-09,
+    "terminal_range": [
+      0.9998198831458806,
+      1.0001540808251062
+    ]
+  },
+  "bianchi": {
+    "n": 32,
+    "proper_dop853": 9.2148511043888e-15,
+    "lift_error": 2.4424906541753444e-15,
+    "commutator": 3.7227229322367643,
+    "reverse_order_gap": 9.757570384238967e-06,
+    "average_error": 7.4221310177868816e-06,
+    "proper_inventory_drift": 3.8413716652030416e-14,
+    "final_proper_mean": 0.12499999999999546,
+    "min_proper": 0.12497660462143961
+  },
+  "observation": {
+    "n": 32,
+    "same_input": 0.0,
+    "derivative_gap": 16.0,
+    "output_gap": 0.012339944361432044,
+    "two_hop": 0.0013510197719314076,
+    "naive_mean_drift": 2.577237891754347e-05,
+    "weighted_mean_drift": 1.5765166949677223e-14,
+    "left_residual": 3.979039320256561e-13,
+    "right_residual": 9.947598300641403e-14
+  }
+}
