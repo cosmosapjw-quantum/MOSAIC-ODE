@@ -18,9 +18,9 @@
       "receipt_sha256": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74"
     },
     "P04": {
-      "status": "running",
+      "status": "achieved",
       "reason": null,
-      "receipt_sha256": null
+      "receipt_sha256": "3792aefd18d72763a83f971d3acd41efa2d6e2560e0b0e2a153ea0f3ebc262c3"
     },
     "P05": {
       "status": "achieved",

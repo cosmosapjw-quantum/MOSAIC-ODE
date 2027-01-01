@@ -1,0 +1,33 @@
+{
+  "id": "P04",
+  "status": "achieved",
+  "source_commit": "d3cef0fcf83319edc45f5558bd0c2bb51157c6e7",
+  "source_tree": "ab3cba1ae4631470ebf7ccb73d83baac7a897aae",
+  "output_sha256": "2d94b3e7f52ef0c75aca7e456c0b7f61dd37e63c99a1d32161534b6e10fb6d30",
+  "inputs": {
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "benchmarks/run_recovery_external.py": "4b8807f37e1dd16410775710202181091ca9c480d0a0fd06a6811b6bb8440924",
+    "tests/test_recovery_external.py": "0f3b400fe96926532a29095b5ec8a955e2e27a2a820ce6ef6aae7635ab9aaf22",
+    "build-verify/mosaic_cohort_cowork_v10p": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "P04_THEORY": "9ecbae4a9e7fe9f18ee7f0b7a305bdfec4bd5e5480ffae1177fca6d1bd425f50",
+    "P04_INDEPENDENT_REVIEW": "dbca151bc2e47c20ccd7247d0113111c8f6deff992e8aeb373b99e677e8d3dae"
+  },
+  "commands": [
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_external.py tests/test_shared_external.py",
+    ".venv/bin/python -B -m benchmarks.run_recovery_external --out-dir /media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P04 --summary research/production_recovery_20270101/P04/EXTERNAL.json"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "python": "3.12.3 (.venv)",
+    "scipy": "1.18.1",
+    "sundials_cvode": "6.4.1",
+    "binary_sha256": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310"
+  },
+  "failures": [],
+  "independent_review": "research/production_recovery_20270101/P04/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "PASS_WITH_NOTES independent review: 0 blocking defects; 1 typo in THEORY_R1_R10_KO.md C7 (load1~24.5) fixed before sealing.",
+    "72 keys accounted for (matched=3, unmatched=33, unavailable=36, timeout=0, failed=0). feeds_policy_learning=false, broad_superiority_claim_prohibited=true."
+  ]
+}
