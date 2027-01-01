@@ -18,7 +18,7 @@
       "receipt_sha256": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74"
     },
     "P04": {
-      "status": "pending",
+      "status": "running",
       "reason": null,
       "receipt_sha256": null
     },
@@ -33,9 +33,9 @@
       "receipt_sha256": "7e03d62db04d53f1c05b05f458c48cc93745854ece025e2e264fd1844dbe6755"
     },
     "P07": {
-      "status": "pending",
+      "status": "achieved",
       "reason": null,
-      "receipt_sha256": null
+      "receipt_sha256": "2c9f447cdd45e613a4411a40a5def6fa429c5feca26abd9f33d10f137d7b60ee"
     },
     "P08": {
       "status": "pending",

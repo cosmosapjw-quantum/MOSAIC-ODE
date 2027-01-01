@@ -1,0 +1,33 @@
+{
+  "id": "P07",
+  "status": "achieved",
+  "source_commit": "cefa7310783d10046129a67a4dac603262347deb",
+  "source_tree": "1a94c5127c21c9c8c67149068916a215eb18e823",
+  "output_sha256": "5a1047c740f007cde1cc55aac53cda38e2eb4d4b6268f05aa7833ada61299cfa",
+  "inputs": {
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "P06": "7e03d62db04d53f1c05b05f458c48cc93745854ece025e2e264fd1844dbe6755",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "benchmarks/run_recovery_clock.py": "abb26ede127e259f53bba418e6b7cb182556c3dc624646f0e07a71f2d84b71e4",
+    "tests/test_recovery_clock.py": "3aea92316a38e074f97a28a7809e666dcff0943d90e2aa483fad8c4ae1248fa4",
+    "build-verify/mosaic_cohort_cowork_v10p": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "P07_THEORY": "8b80e1c81c979ef27b5b37f5e93d8b3c7103c7fe8d670f202a05d4dbd20c7e7f",
+    "P07_INDEPENDENT_REVIEW": "496b5c7276f8e133e8ee1fa40885f078cc17f241619c60cb0e12d25257ae06c6"
+  },
+  "commands": [
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_clock.py tests/test_shared_probe.py",
+    ".venv/bin/python -B -m benchmarks.run_recovery_clock --out-dir /media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P07 --summary research/production_recovery_20270101/P07/CLOCK.json"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "python": "3.12.3 (.venv)",
+    "binary_sha256": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "strata_label": "short_window_shared_host_strata"
+  },
+  "failures": [],
+  "independent_review": "research/production_recovery_20270101/P07/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "PASS_WITH_NOTES independent review: 0 BLOCKER, 0 MAJOR, 3 MINOR, 1 INFO; max_diff=0.000e+00.",
+    "48/48 A/A exact identity, 24/24 B_abstain zero-GPU, all 4 ratio 95% CIs include 1.0, b_conservative_max=0.03189073286633018."
+  ]
+}

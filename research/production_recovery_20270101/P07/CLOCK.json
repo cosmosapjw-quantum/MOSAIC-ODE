@@ -1,0 +1,1654 @@
+{
+  "id": "P07",
+  "status": "achieved",
+  "release_eligible": false,
+  "status_reasons": [],
+  "binary_path": "build-verify/mosaic_cohort_cowork_v10p",
+  "binary_sha256": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+  "script_sha256": "abb26ede127e259f53bba418e6b7cb182556c3dc624646f0e07a71f2d84b71e4",
+  "parent_receipts": {
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "P06": "7e03d62db04d53f1c05b05f458c48cc93745854ece025e2e264fd1844dbe6755"
+  },
+  "strata_label": "short_window_shared_host_strata",
+  "strata_note": "Three distinct short wall-clock windows on a shared host separated by 15.0s; NOT multi-hour or multi-day temporal strata.",
+  "seed": 20270107,
+  "n_strata": 3,
+  "blocks_per_stratum_per_contrast": 4,
+  "inter_stratum_sleep_s": 15.0,
+  "case": {
+    "cell_id": "cal-0:1e-06",
+    "cal_case": 0,
+    "model": "brusselator",
+    "dim": 256,
+    "route": "RODAS5P_BANDED",
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "outputs": 101,
+    "emit_step_fp": 1
+  },
+  "nonexistent_lib": "/nonexistent/mosaic-no-companion.so",
+  "counts": {
+    "aa_blocks": 12,
+    "ab_abstain_blocks": 12,
+    "aa_pairs": 24,
+    "ab_abstain_pairs": 24,
+    "total_blocks": 24,
+    "total_pairs": 48,
+    "total_cold_arms": 96,
+    "missing_blocks": 0,
+    "dropped_blocks": 0
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "cpu_count": 24
+  },
+  "strata": [
+    {
+      "stratum": 0,
+      "label": "short_window_shared_host_strata",
+      "utc_start": "2027-01-01T10:23:26.125846+00:00",
+      "utc_end": "2027-01-01T10:23:27.451249+00:00",
+      "blocks_executed": 8,
+      "start_loadavg": [
+        0.41259765625,
+        0.7861328125,
+        1.80517578125
+      ],
+      "end_loadavg": [
+        0.41259765625,
+        0.7861328125,
+        1.80517578125
+      ],
+      "start_mem_available_kb": 19141848,
+      "end_mem_available_kb": 18986788,
+      "start_gpu": [
+        {
+          "name": "NVIDIA GeForce RTX 3070 Ti",
+          "utilization_gpu_pct": 0,
+          "memory_used_mib": 88,
+          "memory_free_mib": 7768,
+          "memory_total_mib": 8192,
+          "clock_gr_mhz": 210,
+          "clock_mem_mhz": 405
+        }
+      ],
+      "end_gpu": [
+        {
+          "name": "NVIDIA GeForce RTX 3070 Ti",
+          "utilization_gpu_pct": 0,
+          "memory_used_mib": 88,
+          "memory_free_mib": 7768,
+          "memory_total_mib": 8192,
+          "clock_gr_mhz": 210,
+          "clock_mem_mhz": 405
+        }
+      ]
+    },
+    {
+      "stratum": 1,
+      "label": "short_window_shared_host_strata",
+      "utc_start": "2027-01-01T10:23:42.482336+00:00",
+      "utc_end": "2027-01-01T10:23:43.772942+00:00",
+      "blocks_executed": 8,
+      "start_loadavg": [
+        0.388671875,
+        0.763671875,
+        1.78125
+      ],
+      "end_loadavg": [
+        0.357421875,
+        0.7509765625,
+        1.771484375
+      ],
+      "start_mem_available_kb": 19106072,
+      "end_mem_available_kb": 19048652,
+      "start_gpu": [
+        {
+          "name": "NVIDIA GeForce RTX 3070 Ti",
+          "utilization_gpu_pct": 0,
+          "memory_used_mib": 88,
+          "memory_free_mib": 7768,
+          "memory_total_mib": 8192,
+          "clock_gr_mhz": 210,
+          "clock_mem_mhz": 405
+        }
+      ],
+      "end_gpu": [
+        {
+          "name": "NVIDIA GeForce RTX 3070 Ti",
+          "utilization_gpu_pct": 0,
+          "memory_used_mib": 88,
+          "memory_free_mib": 7768,
+          "memory_total_mib": 8192,
+          "clock_gr_mhz": 210,
+          "clock_mem_mhz": 405
+        }
+      ]
+    },
+    {
+      "stratum": 2,
+      "label": "short_window_shared_host_strata",
+      "utc_start": "2027-01-01T10:23:58.801411+00:00",
+      "utc_end": "2027-01-01T10:24:00.113218+00:00",
+      "blocks_executed": 8,
+      "start_loadavg": [
+        0.35205078125,
+        0.72998046875,
+        1.74755859375
+      ],
+      "end_loadavg": [
+        0.35205078125,
+        0.72998046875,
+        1.74755859375
+      ],
+      "start_mem_available_kb": 19140096,
+      "end_mem_available_kb": 18994584,
+      "start_gpu": [
+        {
+          "name": "NVIDIA GeForce RTX 3070 Ti",
+          "utilization_gpu_pct": 0,
+          "memory_used_mib": 88,
+          "memory_free_mib": 7768,
+          "memory_total_mib": 8192,
+          "clock_gr_mhz": 210,
+          "clock_mem_mhz": 405
+        }
+      ],
+      "end_gpu": [
+        {
+          "name": "NVIDIA GeForce RTX 3070 Ti",
+          "utilization_gpu_pct": 0,
+          "memory_used_mib": 88,
+          "memory_free_mib": 7768,
+          "memory_total_mib": 8192,
+          "clock_gr_mhz": 210,
+          "clock_mem_mhz": 405
+        }
+      ]
+    }
+  ],
+  "aa_identity": {
+    "passed": true,
+    "arms_checked": 48,
+    "unique_traj_sha256": [
+      "579097eb376b09a4a56f4e64f84460de8c3ecca0e9588636c447211da4873ade"
+    ],
+    "unique_raw_traj_sha256": [
+      "579097eb376b09a4a56f4e64f84460de8c3ecca0e9588636c447211da4873ade"
+    ],
+    "unique_accepted_steps": [
+      136
+    ],
+    "unique_step_fingerprints": [
+      "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f"
+    ],
+    "mismatches": []
+  },
+  "abstain_zero_gpu": {
+    "passed": true,
+    "b_abstain_arms_checked": 24,
+    "paired_a_arms_checked": 24,
+    "paired_parity_matches": 24,
+    "gate_decisions": [
+      "CausalGateCpuAbstain"
+    ],
+    "unique_traj_sha256": [
+      "579097eb376b09a4a56f4e64f84460de8c3ecca0e9588636c447211da4873ade"
+    ],
+    "unique_accepted_steps": [
+      136
+    ],
+    "unique_step_fingerprints": [
+      "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f"
+    ],
+    "violations": []
+  },
+  "statistics": {
+    "AA": {
+      "solver": {
+        "clock": "solver",
+        "overall": {
+          "n": 12,
+          "df": 11,
+          "t_crit_95": 2.200985160091639,
+          "mean_log": -0.009919415132107442,
+          "sd_log": 0.03458036820505271,
+          "se_log": 0.00998249244593178,
+          "ci95_log": [
+            -0.03189073286633018,
+            0.012051902602115293
+          ],
+          "ratio": 0.9901296199989668,
+          "ci95_ratio": [
+            0.9686124137992208,
+            1.012124819414623
+          ],
+          "includes_zero_log": true,
+          "includes_one_ratio": true,
+          "b": 0.03189073286633018
+        },
+        "overall_bootstrap_secondary": {
+          "seed": 20270107,
+          "reps": 10000,
+          "ci95_log": [
+            -0.027873405999000928,
+            0.009588609281097048
+          ],
+          "ci95_ratio": [
+            0.972511473127222,
+            1.0096347272797024
+          ]
+        },
+        "b": 0.03189073286633018,
+        "lag1_autocorr_all_blocks": -0.17062088446808735,
+        "lag1_autocorr_within_strata": -0.005890063464292889,
+        "order_specific": {
+          "AB": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": -0.0002662273050652401,
+            "sd_log": 0.05101420500500339,
+            "se_log": 0.01472653249606673,
+            "ci95_log": [
+              -0.03267910678851539,
+              0.032146652178384916
+            ],
+            "ratio": 0.999733808130279,
+            "ci95_ratio": [
+              0.967849085964892,
+              1.0326689373501403
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03267910678851539
+          },
+          "BA": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": -0.019572602959149643,
+            "sd_log": 0.043161610259357774,
+            "se_log": 0.012459683650948962,
+            "ci95_log": [
+              -0.04699618177432472,
+              0.007850975856025434
+            ],
+            "ratio": 0.9806176968575063,
+            "ci95_ratio": [
+              0.9540910405183238,
+              1.0078818755783632
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.04699618177432472
+          },
+          "order_means_opposite_sign": false,
+          "single_order_only_effect": false,
+          "symmetric_order_bias_cancelled": false,
+          "apparent_effect_order_inconsistent": false,
+          "single_order_dependent": false
+        },
+        "per_stratum": {
+          "0": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": -0.010043251009444587,
+            "sd_log": 0.009295846073729823,
+            "se_log": 0.004647923036864911,
+            "ci95_log": [
+              -0.024835016505358354,
+              0.00474851448646918
+            ],
+            "ratio": 0.9900070140204629,
+            "ci95_ratio": [
+              0.9754708353404579,
+              1.004759806547814
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.024835016505358354
+          },
+          "1": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": -8.340720573285498e-05,
+            "sd_log": 0.02218881625139464,
+            "se_log": 0.01109440812569732,
+            "ci95_log": [
+              -0.03539076535466784,
+              0.03522395094320213
+            ],
+            "ratio": 0.9999165962725515,
+            "ci95_ratio": [
+              0.9652281648278083,
+              1.0358516627823948
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03539076535466784
+          },
+          "2": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": -0.019631587181144883,
+            "sd_log": 0.05959081825786037,
+            "se_log": 0.029795409128930184,
+            "ci95_log": [
+              -0.1144538768779252,
+              0.07519070251563544
+            ],
+            "ratio": 0.9805598575914013,
+            "ci95_ratio": [
+              0.8918530725176379,
+              1.0780897257049635
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.1144538768779252
+          }
+        },
+        "loso": [
+          {
+            "dropped_stratum": 0,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": -0.009857497193438869,
+            "sd_log": 0.04291934336227281,
+            "se_log": 0.015174279367768469,
+            "ci95_log": [
+              -0.04573896618690821,
+              0.026023971800030472
+            ],
+            "ratio": 0.9901909286820859,
+            "ci95_ratio": [
+              0.955291292976235,
+              1.0263655520083164
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.04573896618690821
+          },
+          {
+            "dropped_stratum": 1,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": -0.014837419095294735,
+            "sd_log": 0.03981440425934625,
+            "se_log": 0.014076517620343147,
+            "ci95_log": [
+              -0.04812309403833129,
+              0.018448255847741818
+            ],
+            "ratio": 0.9852721130136555,
+            "ci95_ratio": [
+              0.9530164692112965,
+              1.0186194762046266
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.04812309403833129
+          },
+          {
+            "dropped_stratum": 2,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": -0.005063329107588721,
+            "sd_log": 0.01662470596853872,
+            "se_log": 0.0058777211627931,
+            "ci95_log": [
+              -0.018961931113229424,
+              0.008835272898051982
+            ],
+            "ratio": 0.9949494679355798,
+            "ci95_ratio": [
+              0.9812167153598401,
+              1.0088744191259114
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.018961931113229424
+          }
+        ],
+        "loso_flips_inclusion": false,
+        "loso_flips_sign_of_sig": false,
+        "single_stratum_dependent": false,
+        "block_logs": [
+          {
+            "contrast_block_idx": 0,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.03039251283886113,
+              0.01002343321905208
+            ],
+            "block_log": -0.010184539809904525
+          },
+          {
+            "contrast_block_idx": 1,
+            "stratum": 0,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.06512660733239173,
+              0.040132190310170124
+            ],
+            "block_log": -0.012497208511110802
+          },
+          {
+            "contrast_block_idx": 2,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.03949719063353463,
+              0.04435895444657856
+            ],
+            "block_log": 0.0024308819065219645
+          },
+          {
+            "contrast_block_idx": 3,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.035348205887718365,
+              -0.0044960693588516065
+            ],
+            "block_log": -0.019922137623284986
+          },
+          {
+            "contrast_block_idx": 4,
+            "stratum": 1,
+            "first_order": "AB",
+            "pair_logs": [
+              0.032844250160955824,
+              -0.016025575055453878
+            ],
+            "block_log": 0.008409337552750973
+          },
+          {
+            "contrast_block_idx": 5,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.01969747027822155,
+              -0.04652857155545931
+            ],
+            "block_log": -0.03311302091684043
+          },
+          {
+            "contrast_block_idx": 6,
+            "stratum": 1,
+            "first_order": "AB",
+            "pair_logs": [
+              0.026644784433600854,
+              -0.007357964193084321
+            ],
+            "block_log": 0.009643410120258267
+          },
+          {
+            "contrast_block_idx": 7,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              0.035451309637921646,
+              -0.0059980207961221055
+            ],
+            "block_log": 0.01472664442089977
+          },
+          {
+            "contrast_block_idx": 8,
+            "stratum": 2,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.08643810896816895,
+              -0.06252523413570721
+            ],
+            "block_log": -0.07448167155193808
+          },
+          {
+            "contrast_block_idx": 9,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              0.02339022349332609,
+              -0.09746938560308482
+            ],
+            "block_log": -0.03703958105487937
+          },
+          {
+            "contrast_block_idx": 10,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.05812251429412907,
+              -0.0061555165993123495
+            ],
+            "block_log": -0.03213901544672071
+          },
+          {
+            "contrast_block_idx": 11,
+            "stratum": 2,
+            "first_order": "BA",
+            "pair_logs": [
+              0.027927194599552507,
+              0.10234064405836474
+            ],
+            "block_log": 0.06513391932895862
+          }
+        ]
+      },
+      "process": {
+        "clock": "process",
+        "overall": {
+          "n": 12,
+          "df": 11,
+          "t_crit_95": 2.200985160091639,
+          "mean_log": 0.0006134414959185763,
+          "sd_log": 0.033510814922977916,
+          "se_log": 0.009673739008272515,
+          "ci95_log": [
+            -0.020678314503888837,
+            0.02190519749572599
+          ],
+          "ratio": 1.000613629689633,
+          "ci95_ratio": [
+            0.979534015778864,
+            1.0221468777932623
+          ],
+          "includes_zero_log": true,
+          "includes_one_ratio": true,
+          "b": 0.02190519749572599
+        },
+        "overall_bootstrap_secondary": {
+          "seed": 20270107,
+          "reps": 10000,
+          "ci95_log": [
+            -0.01757643230865056,
+            0.01856345235744645
+          ],
+          "ci95_ratio": [
+            0.9825771321563045,
+            1.0187368243719224
+          ]
+        },
+        "b": 0.02190519749572599,
+        "lag1_autocorr_all_blocks": 0.08470098477913703,
+        "lag1_autocorr_within_strata": -0.21389568222585342,
+        "order_specific": {
+          "AB": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": -0.006536072395956142,
+            "sd_log": 0.05071456806373295,
+            "se_log": 0.014640034761715909,
+            "ci95_log": [
+              -0.03875857164971858,
+              0.0256864268578063
+            ],
+            "ratio": 0.9934852412640701,
+            "ci95_ratio": [
+              0.9619829310648073,
+              1.0260191659710791
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03875857164971858
+          },
+          "BA": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": 0.007762955387793295,
+            "sd_log": 0.050979766655298256,
+            "se_log": 0.014716591000830379,
+            "ci95_log": [
+              -0.024628043012172526,
+              0.040153953787759114
+            ],
+            "ratio": 1.0077931652479717,
+            "ci95_ratio": [
+              0.9756727528418138,
+              1.0409710232885767
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.040153953787759114
+          },
+          "order_means_opposite_sign": true,
+          "single_order_only_effect": false,
+          "symmetric_order_bias_cancelled": false,
+          "apparent_effect_order_inconsistent": false,
+          "single_order_dependent": false
+        },
+        "per_stratum": {
+          "0": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": 0.02069173858335238,
+            "sd_log": 0.022451390159655964,
+            "se_log": 0.011225695079827982,
+            "ci95_log": [
+              -0.015033433247687675,
+              0.05641691041439244
+            ],
+            "ratio": 1.020907296797058,
+            "ci95_ratio": [
+              0.9850790046621499,
+              1.05803869915077
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.05641691041439244
+          },
+          "1": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": -0.012031745739224275,
+            "sd_log": 0.03670116919428408,
+            "se_log": 0.01835058459714204,
+            "ci95_log": [
+              -0.07043149589019508,
+              0.04636800441174653
+            ],
+            "ratio": 0.9880403462928793,
+            "ci95_ratio": [
+              0.9319915825927303,
+              1.047459809869497
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.07043149589019508
+          },
+          "2": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": -0.006819668356372377,
+            "sd_log": 0.03797560655192573,
+            "se_log": 0.018987803275962865,
+            "ci95_log": [
+              -0.06724733273741428,
+              0.05360799602466952
+            ],
+            "ratio": 0.9932035328104923,
+            "ci95_ratio": [
+              0.934963925549829,
+              1.0550709290811773
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.06724733273741428
+          }
+        },
+        "loso": [
+          {
+            "dropped_stratum": 0,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": -0.009425707047798326,
+            "sd_log": 0.034685729961906456,
+            "se_log": 0.01226325743323473,
+            "ci95_log": [
+              -0.03842370297795065,
+              0.019572288882353996
+            ],
+            "ratio": 0.9906185756876306,
+            "ci95_ratio": [
+              0.9623051229541706,
+              1.0197650818742707
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03842370297795065
+          },
+          {
+            "dropped_stratum": 1,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.006936035113490002,
+            "sd_log": 0.0324089711188332,
+            "se_log": 0.011458301624702964,
+            "ci95_log": [
+              -0.020158542790347626,
+              0.03403061301732763
+            ],
+            "ratio": 1.0069601451154102,
+            "ci95_ratio": [
+              0.9800432821923901,
+              1.0346162789693996
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03403061301732763
+          },
+          {
+            "dropped_stratum": 2,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.004329996422064053,
+            "sd_log": 0.03315499331797664,
+            "se_log": 0.011722060302667975,
+            "ci95_log": [
+              -0.02338827164825769,
+              0.03204826449238579
+            ],
+            "ratio": 1.0043393844016535,
+            "ci95_ratio": [
+              0.9768831141119299,
+              1.0325673404410156
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03204826449238579
+          }
+        ],
+        "loso_flips_inclusion": false,
+        "loso_flips_sign_of_sig": false,
+        "single_stratum_dependent": false,
+        "block_logs": [
+          {
+            "contrast_block_idx": 0,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              0.01745715544300719,
+              0.07462251999830549
+            ],
+            "block_log": 0.04603983772065634
+          },
+          {
+            "contrast_block_idx": 1,
+            "stratum": 0,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.006720231430025869,
+              0.07236637819011627
+            ],
+            "block_log": 0.0328230733800452
+          },
+          {
+            "contrast_block_idx": 2,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              0.01787695228587438,
+              -0.0076254115190455
+            ],
+            "block_log": 0.005125770383414441
+          },
+          {
+            "contrast_block_idx": 3,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.03727824337408059,
+              0.03483478907266768
+            ],
+            "block_log": -0.001221727150706453
+          },
+          {
+            "contrast_block_idx": 4,
+            "stratum": 1,
+            "first_order": "AB",
+            "pair_logs": [
+              0.016200522432851194,
+              -0.01248428470556373
+            ],
+            "block_log": 0.0018581188636437318
+          },
+          {
+            "contrast_block_idx": 5,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.02844278529252353,
+              -0.10392975742498223
+            ],
+            "block_log": -0.06618627135875288
+          },
+          {
+            "contrast_block_idx": 6,
+            "stratum": 1,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.026896516835287265,
+              0.05756592839020058
+            ],
+            "block_log": 0.015334705777456659
+          },
+          {
+            "contrast_block_idx": 7,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              0.011789915948388519,
+              -0.010056988426877744
+            ],
+            "block_log": 0.0008664637607553871
+          },
+          {
+            "contrast_block_idx": 8,
+            "stratum": 2,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.02137741318786901,
+              -0.015102760032636553
+            ],
+            "block_log": -0.01824008661025278
+          },
+          {
+            "contrast_block_idx": 9,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              0.026127318559231227,
+              -0.101124485447321
+            ],
+            "block_log": -0.037498583444044886
+          },
+          {
+            "contrast_block_idx": 10,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.0904686183613741,
+              0.05010069389694838
+            ],
+            "block_log": -0.02018396223221286
+          },
+          {
+            "contrast_block_idx": 11,
+            "stratum": 2,
+            "first_order": "BA",
+            "pair_logs": [
+              0.06670565250634208,
+              0.030582265215699955
+            ],
+            "block_log": 0.04864395886102102
+          }
+        ]
+      }
+    },
+    "AB_abstain": {
+      "solver": {
+        "clock": "solver",
+        "overall": {
+          "n": 12,
+          "df": 11,
+          "t_crit_95": 2.200985160091639,
+          "mean_log": 0.0034568044108514253,
+          "sd_log": 0.034344648528391204,
+          "se_log": 0.009914446036544873,
+          "ci95_log": [
+            -0.018364744186113207,
+            0.02527835300781606
+          ],
+          "ratio": 1.0034627860496848,
+          "ci95_ratio": [
+            0.9818028601565061,
+            1.0256005597967832
+          ],
+          "includes_zero_log": true,
+          "includes_one_ratio": true,
+          "b": 0.02527835300781606
+        },
+        "overall_bootstrap_secondary": {
+          "seed": 20270107,
+          "reps": 10000,
+          "ci95_log": [
+            -0.014512489050581914,
+            0.02240314298997557
+          ],
+          "ci95_ratio": [
+            0.9855923095433105,
+            1.0226559779670703
+          ]
+        },
+        "b": 0.02527835300781606,
+        "lag1_autocorr_all_blocks": -0.43490170504263037,
+        "lag1_autocorr_within_strata": -0.441515674311175,
+        "order_specific": {
+          "AB": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": -0.006402198795769494,
+            "sd_log": 0.04716883097511783,
+            "se_log": 0.013616468630422119,
+            "ci95_log": [
+              -0.0363718441841819,
+              0.023567446592642913
+            ],
+            "ratio": 0.993618251613139,
+            "ci95_ratio": [
+              0.9642816642813875,
+              1.0238473534332944
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.0363718441841819
+          },
+          "BA": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": 0.013315807617472345,
+            "sd_log": 0.043662063056685844,
+            "se_log": 0.012604151929575994,
+            "ci95_log": [
+              -0.01442574373506481,
+              0.0410573589700095
+            ],
+            "ratio": 1.0134048578031176,
+            "ci95_ratio": [
+              0.985677808767448,
+              1.0419118668230622
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.0410573589700095
+          },
+          "order_means_opposite_sign": true,
+          "single_order_only_effect": false,
+          "symmetric_order_bias_cancelled": false,
+          "apparent_effect_order_inconsistent": false,
+          "single_order_dependent": false
+        },
+        "per_stratum": {
+          "0": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": 0.013253394841324706,
+            "sd_log": 0.037933299382812403,
+            "se_log": 0.018966649691406202,
+            "ci95_log": [
+              -0.04710694939270134,
+              0.07361373907535075
+            ],
+            "ratio": 1.013341610366325,
+            "ci95_ratio": [
+              0.9539853639789285,
+              1.0763909574219614
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.07361373907535075
+          },
+          "1": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": 0.00040769916083782665,
+            "sd_log": 0.043479228110736755,
+            "se_log": 0.021739614055368377,
+            "ci95_log": [
+              -0.06877745526796303,
+              0.06959285358963868
+            ],
+            "ratio": 1.0004077822814363,
+            "ci95_ratio": [
+              0.9335344101278797,
+              1.0720716022799477
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.06959285358963868
+          },
+          "2": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": -0.0032906807696082563,
+            "sd_log": 0.02818849137394431,
+            "se_log": 0.014094245686972155,
+            "ci95_log": [
+              -0.04814486088187362,
+              0.04156349934265711
+            ],
+            "ratio": 0.9967147275863381,
+            "ci95_ratio": [
+              0.9529957252766837,
+              1.04243935396361
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.04814486088187362
+          }
+        },
+        "loso": [
+          {
+            "dropped_stratum": 0,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": -0.0014414908043852148,
+            "sd_log": 0.033979949964970085,
+            "se_log": 0.012013726522304967,
+            "ci95_log": [
+              -0.029849439891030977,
+              0.026966458282260547
+            ],
+            "ratio": 0.998559547644453,
+            "ci95_ratio": [
+              0.9705916549335375,
+              1.0273333436605465
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.029849439891030977
+          },
+          {
+            "dropped_stratum": 1,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.004981357035858225,
+            "sd_log": 0.032178057340935116,
+            "se_log": 0.011376661275592392,
+            "ci95_log": [
+              -0.021920172118564042,
+              0.03188288619028049
+            ],
+            "ratio": 1.0049937846216628,
+            "ci95_ratio": [
+              0.978318329013706,
+              1.0323965903270151
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03188288619028049
+          },
+          {
+            "dropped_stratum": 2,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.006830547001081266,
+            "sd_log": 0.038393003887512836,
+            "se_log": 0.013573976699490902,
+            "ci95_log": [
+              -0.0252668074930903,
+              0.03892790149525283
+            ],
+            "ratio": 1.0068539283928304,
+            "ci95_ratio": [
+              0.9750497267469531,
+              1.039695520455406
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03892790149525283
+          }
+        ],
+        "loso_flips_inclusion": false,
+        "loso_flips_sign_of_sig": false,
+        "single_stratum_dependent": false,
+        "block_logs": [
+          {
+            "contrast_block_idx": 0,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              0.014190689599172579,
+              0.0398556803394472
+            ],
+            "block_log": 0.027023184969309888
+          },
+          {
+            "contrast_block_idx": 1,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              0.06874885626492855,
+              0.04378522095914583
+            ],
+            "block_log": 0.05626703861203719
+          },
+          {
+            "contrast_block_idx": 2,
+            "stratum": 0,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.006251878889022677,
+              -0.060489700619216435
+            ],
+            "block_log": -0.033370789754119556
+          },
+          {
+            "contrast_block_idx": 3,
+            "stratum": 0,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.0013897618463118988,
+              0.0075780529224545035
+            ],
+            "block_log": 0.0030941455380713023
+          },
+          {
+            "contrast_block_idx": 4,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.0007081269052005013,
+              -0.043264759506325134
+            ],
+            "block_log": -0.021986443205762818
+          },
+          {
+            "contrast_block_idx": 5,
+            "stratum": 1,
+            "first_order": "AB",
+            "pair_logs": [
+              0.021845235334708057,
+              -0.019744717327018435
+            ],
+            "block_log": 0.0010502590038448112
+          },
+          {
+            "contrast_block_idx": 6,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              0.07882745734419849,
+              0.04306579056762949
+            ],
+            "block_log": 0.06094662395591399
+          },
+          {
+            "contrast_block_idx": 7,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              0.010796058716561419,
+              -0.08755534493785078
+            ],
+            "block_log": -0.03837964311064468
+          },
+          {
+            "contrast_block_idx": 8,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              0.004788630280192052,
+              0.05632738087711697
+            ],
+            "block_log": 0.030558005578654512
+          },
+          {
+            "contrast_block_idx": 9,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.0397428913830149,
+              -0.03167945691935348
+            ],
+            "block_log": -0.03571117415118419
+          },
+          {
+            "contrast_block_idx": 10,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              0.03145133233942321,
+              -0.020177146978077154
+            ],
+            "block_log": 0.005637092680673028
+          },
+          {
+            "contrast_block_idx": 11,
+            "stratum": 2,
+            "first_order": "BA",
+            "pair_logs": [
+              0.05612034443410163,
+              -0.08341363880725439
+            ],
+            "block_log": -0.013646647186576377
+          }
+        ]
+      },
+      "process": {
+        "clock": "process",
+        "overall": {
+          "n": 12,
+          "df": 11,
+          "t_crit_95": 2.200985160091639,
+          "mean_log": 0.00666115317310186,
+          "sd_log": 0.027774029199812828,
+          "se_log": 0.008017671617496232,
+          "ci95_log": [
+            -0.010985623075495273,
+            0.02430792942169899
+          ],
+          "ratio": 1.0066833879963368,
+          "ci95_ratio": [
+            0.9890744985225451,
+            1.0246057755827211
+          ],
+          "includes_zero_log": true,
+          "includes_one_ratio": true,
+          "b": 0.02430792942169899
+        },
+        "overall_bootstrap_secondary": {
+          "seed": 20270107,
+          "reps": 10000,
+          "ci95_log": [
+            -0.008028034629357089,
+            0.02221363703569113
+          ],
+          "ci95_ratio": [
+            0.9920041039798532,
+            1.022462196931971
+          ]
+        },
+        "b": 0.02430792942169899,
+        "lag1_autocorr_all_blocks": -0.2533630797258815,
+        "lag1_autocorr_within_strata": -0.2518165272959294,
+        "order_specific": {
+          "AB": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": 0.007799108489143632,
+            "sd_log": 0.04003296359826301,
+            "se_log": 0.011556521154957821,
+            "ci95_log": [
+              -0.017636623075203618,
+              0.03323484005349088
+            ],
+            "ratio": 1.0078296007550394,
+            "ci95_ratio": [
+              0.98251799186539,
+              1.0337932868075366
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03323484005349088
+          },
+          "BA": {
+            "n": 12,
+            "df": 11,
+            "t_crit_95": 2.200985160091639,
+            "mean_log": 0.0055231978570600875,
+            "sd_log": 0.04070079800899621,
+            "se_log": 0.011749308343363274,
+            "ci95_log": [
+              -0.020336855448023355,
+              0.03138325116214353
+            ],
+            "ratio": 1.0055384788346782,
+            "ci95_ratio": [
+              0.9798685436496152,
+              1.0318808976673448
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.03138325116214353
+          },
+          "order_means_opposite_sign": false,
+          "single_order_only_effect": false,
+          "symmetric_order_bias_cancelled": false,
+          "apparent_effect_order_inconsistent": false,
+          "single_order_dependent": false
+        },
+        "per_stratum": {
+          "0": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": 0.012949438205842823,
+            "sd_log": 0.028106050349371716,
+            "se_log": 0.014053025174685858,
+            "ci95_log": [
+              -0.031773559839395116,
+              0.05767243625108076
+            ],
+            "ratio": 1.0130336452662334,
+            "ci95_ratio": [
+              0.9687259156972231,
+              1.0593679283399544
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.05767243625108076
+          },
+          "1": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": 0.003093863525460483,
+            "sd_log": 0.03472178136732854,
+            "se_log": 0.01736089068366427,
+            "ci95_log": [
+              -0.05215623888720122,
+              0.05834396593812219
+            ],
+            "ratio": 1.0030986544607767,
+            "ci95_ratio": [
+              0.9491805563433815,
+              1.0600795642689178
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.05834396593812219
+          },
+          "2": {
+            "n": 4,
+            "df": 3,
+            "t_crit_95": 3.1824463052837078,
+            "mean_log": 0.003940157788002274,
+            "sd_log": 0.027447037334662562,
+            "se_log": 0.013723518667331281,
+            "ci95_log": [
+              -0.039734203490338155,
+              0.0476145190663427
+            ],
+            "ratio": 1.0039479304148053,
+            "ci95_ratio": [
+              0.9610448475735996,
+              1.0487662979817203
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.0476145190663427
+          }
+        },
+        "loso": [
+          {
+            "dropped_stratum": 0,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.0035170106567313786,
+            "sd_log": 0.028978460738157116,
+            "se_log": 0.01024543304814951,
+            "ci95_log": [
+              -0.020709588796993132,
+              0.02774361011045589
+            ],
+            "ratio": 1.0035232025956216,
+            "ci95_ratio": [
+              0.9795033820239759,
+              1.0281320479637939
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.02774361011045589
+          },
+          {
+            "dropped_stratum": 1,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.008444797996922548,
+            "sd_log": 0.026164872966222448,
+            "se_log": 0.009250679551650234,
+            "ci95_log": [
+              -0.013429583214623057,
+              0.030319179208468154
+            ],
+            "ratio": 1.0084805558887098,
+            "ci95_ratio": [
+              0.9866601913105326,
+              1.0307834861105785
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.030319179208468154
+          },
+          {
+            "dropped_stratum": 2,
+            "n": 8,
+            "df": 7,
+            "t_crit_95": 2.364624251592784,
+            "mean_log": 0.008021650865651653,
+            "sd_log": 0.029715126516514232,
+            "se_log": 0.010505883731821703,
+            "ci95_log": [
+              -0.016820816591028045,
+              0.032864118322331354
+            ],
+            "ratio": 1.0080539105077935,
+            "ci95_ratio": [
+              0.9833198634555212,
+              1.0334101082012968
+            ],
+            "includes_zero_log": true,
+            "includes_one_ratio": true,
+            "b": 0.032864118322331354
+          }
+        ],
+        "loso_flips_inclusion": false,
+        "loso_flips_sign_of_sig": false,
+        "single_stratum_dependent": false,
+        "block_logs": [
+          {
+            "contrast_block_idx": 0,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              0.05236272948247045,
+              0.03794895898934669
+            ],
+            "block_log": 0.04515584423590857
+          },
+          {
+            "contrast_block_idx": 1,
+            "stratum": 0,
+            "first_order": "BA",
+            "pair_logs": [
+              0.03716333754531487,
+              0.01472543489482181
+            ],
+            "block_log": 0.02594438622006834
+          },
+          {
+            "contrast_block_idx": 2,
+            "stratum": 0,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.0206322989515213,
+              -0.015531242214544605
+            ],
+            "block_log": -0.018081770583032952
+          },
+          {
+            "contrast_block_idx": 3,
+            "stratum": 0,
+            "first_order": "AB",
+            "pair_logs": [
+              0.024884008510297484,
+              -0.027325422609442818
+            ],
+            "block_log": -0.0012207070495726668
+          },
+          {
+            "contrast_block_idx": 4,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              -0.007373579319657431,
+              -0.03363386794348333
+            ],
+            "block_log": -0.02050372363157038
+          },
+          {
+            "contrast_block_idx": 5,
+            "stratum": 1,
+            "first_order": "AB",
+            "pair_logs": [
+              0.04072258824825692,
+              -0.06941993070159036
+            ],
+            "block_log": -0.01434867122666672
+          },
+          {
+            "contrast_block_idx": 6,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              0.04161128393166447,
+              0.06748048605819701
+            ],
+            "block_log": 0.05454588499493074
+          },
+          {
+            "contrast_block_idx": 7,
+            "stratum": 1,
+            "first_order": "BA",
+            "pair_logs": [
+              0.04514213919104204,
+              -0.05977821126074545
+            ],
+            "block_log": -0.007318036034851705
+          },
+          {
+            "contrast_block_idx": 8,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              0.0458072194535859,
+              0.030668354562449984
+            ],
+            "block_log": 0.03823778700801794
+          },
+          {
+            "contrast_block_idx": 9,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              -0.013913096882216536,
+              -0.043602049192341674
+            ],
+            "block_log": -0.028757573037279105
+          },
+          {
+            "contrast_block_idx": 10,
+            "stratum": 2,
+            "first_order": "AB",
+            "pair_logs": [
+              0.02961817275600609,
+              -0.018185908007480656
+            ],
+            "block_log": 0.005716132374262717
+          },
+          {
+            "contrast_block_idx": 11,
+            "stratum": 2,
+            "first_order": "BA",
+            "pair_logs": [
+              0.04076866161683679,
+              -0.0396400920028217
+            ],
+            "block_log": 0.0005642848070075424
+          }
+        ]
+      }
+    }
+  },
+  "b_summary": {
+    "b_aa_solver": 0.03189073286633018,
+    "b_aa_process": 0.02190519749572599,
+    "b_ab_abstain_solver": 0.02527835300781606,
+    "b_ab_abstain_process": 0.02430792942169899,
+    "b_aa_max": 0.03189073286633018,
+    "b_ab_abstain_max": 0.02527835300781606,
+    "b_conservative_max": 0.03189073286633018
+  },
+  "overhead_breakdown": {
+    "a_solver_ms": {
+      "mean": 7.074432375000001,
+      "median": 7.1044160000000005,
+      "min": 6.612102,
+      "max": 7.722346,
+      "sd": 0.25333136398174866
+    },
+    "b_abstain_solver_ms": {
+      "mean": 7.0521948750000005,
+      "median": 6.980978,
+      "min": 6.555275,
+      "max": 7.970902000000001,
+      "sd": 0.31379888376035475
+    },
+    "b_minus_a_solver_ms": {
+      "mean": -0.0222374999999998,
+      "median": -0.04273999999999978,
+      "min": -0.5376479999999999,
+      "max": 0.6050250000000004,
+      "sd": 0.3218075749756975
+    },
+    "a_process_ms": {
+      "mean": 9.469869331951486,
+      "median": 9.453175487578847,
+      "min": 9.010409004986286,
+      "max": 9.9516749905888,
+      "sd": 0.30381565951883116
+    },
+    "b_abstain_process_ms": {
+      "mean": 9.407524288690183,
+      "median": 9.3267280026339,
+      "min": 8.863161987392232,
+      "max": 10.311813006410375,
+      "sd": 0.32205773691645684
+    },
+    "b_minus_a_process_ms": {
+      "mean": -0.062345043261302635,
+      "median": -0.18091898527927697,
+      "min": -0.6493869877886027,
+      "max": 0.6515919812954962,
+      "sd": 0.3751729793214782
+    },
+    "b_abstain_cpu_prefix_ms": {
+      "mean": 0.2511393333333333,
+      "median": 0.240446,
+      "min": 0.233989,
+      "max": 0.30577299999999996,
+      "sd": 0.02319015063165482
+    },
+    "a_fp_overhead_ms": {
+      "mean": 0.82899275,
+      "median": 0.8299885,
+      "min": 0.7786719999999999,
+      "max": 0.9004089999999999,
+      "sd": 0.025719065165325523
+    },
+    "b_abstain_fp_overhead_ms": {
+      "mean": 0.8270875000000001,
+      "median": 0.8250535,
+      "min": 0.778928,
+      "max": 0.929616,
+      "sd": 0.03264385948782512
+    },
+    "a_process_minus_solver_ms": {
+      "mean": 2.395436956951486,
+      "median": 2.3138904822534023,
+      "min": 2.141668980137706,
+      "max": 2.8009439981387705,
+      "sd": 0.198832125827451
+    },
+    "b_abstain_process_minus_solver_ms": {
+      "mean": 2.3553294136901832,
+      "median": 2.3277409949326664,
+      "min": 2.002545987392232,
+      "max": 2.7507099966522004,
+      "sd": 0.18446700289302626
+    }
+  },
+  "raw_out_dir": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P07",
+  "raw_result_sha256": "7e7a71815a404e03b5bd88e31be27cfa615059c7f0b9b2344adde9f1b4850c1b"
+}
