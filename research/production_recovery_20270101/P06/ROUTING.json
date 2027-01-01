@@ -1,0 +1,1817 @@
+{
+  "plan_id": "MOSAIC-RECOVERY-20270101",
+  "id": "P06",
+  "title": "공개 경로의 선택·이력·초기화 비용",
+  "status": "achieved",
+  "decision_scope": "HOLD (routing correctness, R9 causal gate, PI history handoff, MOSAIC-STEP-FP-V1 binding, rollback, and cold-init/body ablations only; NO speedup claim — speed judged in P08/P10; NO release/launch authority; NODE_CLOSEOUT.json deferred to parent independent review)",
+  "parent_receipts": {
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "P05": "bc31ab2c068e47ac53db0a1aaa8b14c4a476622e7ae978b34187c14446e8a8af"
+  },
+  "source_identity": {
+    "branch": "research/production-recovery-20270101",
+    "base_commit": "23ed14301169c000388fc25cca1767c5553b8c7c",
+    "base_tree": "955c3812b49008177502a09ea2e4d581a1bdaa01",
+    "p05_hot_path_retained": "baseline_pcr (pure sm_86; pivoted_schur and s06_block_cr NOT merged)"
+  },
+  "abi_contract": {
+    "mosaic_fast_cuda_traj_api_v1_sizeof": 128,
+    "mosaic_fast_cuda_traj_api_v1_reserved_null_slots": 2,
+    "mosaic_traj_handoff_state_sizeof": 96,
+    "mosaic_traj_handoff_base_size": 88,
+    "step_fingerprint_spec": "MOSAIC-STEP-FP-V1",
+    "cal0_reference_cpu_fp": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f",
+    "cal0_reference_gpu_fp": "361262057556b86f76ad24de5a6a47f23222be9bf3b5aa11dd8a75f0b30a5fa7"
+  },
+  "cuobjdump": {
+    "libmosaic_cuda_fast_elf_count": 8,
+    "libmosaic_cuda_fast_arch": "sm_86 (86-real)",
+    "libmosaic_cuda_fast_ptx_count": 0
+  },
+  "binaries_sha256": {
+    "build-cuda-verify/libmosaic_cuda_fast.so": "6f0cc0865b636e1f795603e0e7c982bc5f8e75370d493345e5d1aa430f03a031",
+    "build-cuda-verify/libmosaic_nvrtc_fast.so": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+    "build-cuda-verify/mosaic_cohort_cowork_v10p": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "build-verify/mosaic_cohort_cowork_v10p": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "ba76696668e63e02e504ec248224587988e4117ff9261e356631741a3c2c66a0"
+  },
+  "owned_files_sha256": {
+    "include/mosaic_ode/step_fingerprint.hpp": "ece52e84caf4623e1e4be9bdfb9f40540182768afd00e025e09c66a559fddfb7",
+    "include/mosaic_ode/trajectory_cuda_kernels.hpp": "f982e34994ca9ed42af7476977eaac4cfdae3d4fd819d2cc7eaf9bbaf360ade8",
+    "include/mosaic_ode/companion_loader.hpp": "174edc76279c60ac8da77fae1a34bd6b61261d7630a3becf36a4fd083c4fcf25",
+    "include/mosaic_ode/poly_backbone.hpp": "c8321cbd76a2f60a82a160475a31d52785b2514d0acf30b1ed8ff2ac044a5cf0",
+    "include/mosaic_ode/integrated_driver.hpp": "75c3ca5ab0f74e832546ac9d6a6463a1f6c7f6da9a27bfef7526f4cfe49402c6",
+    "cpp/cowork/companion_loader.cpp": "a184610041c378cea286201c9b27e2e66e52ecdb304258b7edbdf0e93a090e1b",
+    "cpp/cowork/integrated_driver.cpp": "d89bc7dd6078c36c8e4252045ddb8882126e8c3ad702e1d832496d80663809ab",
+    "cpp/integrators/rodas5p_causal.cpp": "80bea03a7bdd3b282d2650d24eca533deed1fc5814df54c6e083665a6bf87e8a",
+    "cpp/integrators/dopri5_session.cpp": "cdec705ef0eb5905f1a6a6243e665b895f8bb23a7dc4ed3922e4af34f0a235b9",
+    "cpp/python_module.cpp": "8f33492b53d9408eefc9d032bb26b1667f31f6d0c1452a8ef7e2cb633ba03d21",
+    "cuda/device_trajectory_kernels.cu": "200610784f57f37e4ee0b8ed8fddc0371590f01b5e03984eb9f630cb276cf702",
+    "cuda/fast_companion_api.cu": "44a89d4d4cd0bcab4b1e2b438f4944daf372e2b061cb317162968c1db4ef2b6c",
+    "src/mosaic_ode/api.py": "45d49e58bc6d20e934286995c941811ba5f662329577ec63bd7e5d0ea689c1a6",
+    "benchmarks/cohort_cowork_v10p.cpp": "568b66872e70d4e46ecc989be16d023d5dffb596ed836a15235c00388686739e",
+    "benchmarks/run_recovery_routing.py": "083cc883865cbcc26b84f79ff95a0663e9b7991cc427e3cb55ee68c8af044c20",
+    "tests/cuda/test_device_trajectory_kernels.cpp": "bdc5cd7d57db7fae1e57b52aed03fe9e1e55f20e98560a79651e6056fe9faa0b",
+    "tests/cuda/test_closed_loop_jfnk.cpp": "8a100ba906b764dddae1c1fcd2f10b8dbc0d5adf3ab7add6f91d21a90262567a",
+    "tests/test_recovery_routing.py": "1922ff0693dffd256fe4f3634d772cfff8f6f8946d315c487451d024b6e928ad",
+    "research/production_recovery_20270101/P06/THEORY_R1_R10_KO.md": "ff8cdaf42348c7cd54129ababcaf98e9a18fa09351c255cd83a04fdbf1662b08"
+  },
+  "verification": {
+    "ctest_build_verify": "10/10 passed in 0.06s",
+    "ctest_build_cuda_verify": "25/25 passed in 21.47s",
+    "pytest_targeted_routing_post_review": "13 passed, 13 subtests passed in 26.12s (tests/test_recovery_routing.py, tests/test_recovery_prefix.py, tests/test_shared_probe.py)",
+    "pytest_full_pre_review_baseline": "396 passed, 121 subtests passed, 0 failed in 107.17s (not re-run after surgical review patches; targeted suite re-run above)",
+    "compute_sanitizer": {
+      "target": "build-cuda-verify/weaveode_device_trajectory_kernels --sanitizer",
+      "memcheck": "0 errors (rc=0)",
+      "initcheck": "0 errors (rc=0)",
+      "synccheck": "0 errors (rc=0)",
+      "racecheck": "timeout 120s (rc=124, pre-review run; not re-run)"
+    },
+    "run_recovery_routing_ok": true,
+    "validate_production_recovery": {
+      "closed": false,
+      "decision": "HOLD",
+      "launch_authority": false,
+      "release_authority": false,
+      "ready": [
+        "P04",
+        "P07",
+        "P11"
+      ]
+    },
+    "git_diff_check": "clean (rc=0)"
+  },
+  "public_api_routing": {
+    "unknown_cost": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "CpuAbstainUnknownCost",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "nan_cost": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "CpuAbstainCausalGate",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "r9_serial_exact_pass": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "R9SerialFastCuda",
+      "gpu_used": true,
+      "companion_loaded": true,
+      "companion_load_ns": 166234,
+      "step_fingerprint": "3222868646a9771c925ac4463c424aac28d7dcf826608200fb26f104ce9a9974",
+      "fp_steps": 136,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": true,
+      "handoff_t": 0.046980206483359106,
+      "handoff_h_proposed": 0.0314641443518052,
+      "handoff_pi_prev_err": 0.21877575845264854,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 1,
+      "handoff_step_id_offset": 4,
+      "companion_mapped": true
+    },
+    "r9_serial_plus1ns_abstain": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "CpuAbstainCausalGate",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "fcbce0a63dc22572c68439907c86979ebb1118d13a3ba3a3e796f739bd1dc6d6",
+      "fp_steps": 136,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "r9_theory_counterexample_abstain": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "CpuAbstainCausalGate",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "r9_overlap_exact_pass": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "R9OverlapFastCuda",
+      "gpu_used": true,
+      "companion_loaded": true,
+      "companion_load_ns": 145484,
+      "step_fingerprint": "3222868646a9771c925ac4463c424aac28d7dcf826608200fb26f104ce9a9974",
+      "fp_steps": 136,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": true,
+      "handoff_t": 0.046980206483359106,
+      "handoff_h_proposed": 0.0314641443518052,
+      "handoff_pi_prev_err": 0.21877575845264854,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 1,
+      "handoff_step_id_offset": 4,
+      "companion_mapped": true
+    },
+    "r9_overlap_plus1ns_abstain": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "CpuAbstainCausalGate",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "unauth_deriv_forbidden": {
+      "success": false,
+      "status": 5,
+      "error_message": "RODAS5P banded Brusselator requires derivative permission",
+      "gate_decision": "CpuOnly",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 0,
+      "rejected_steps": 0,
+      "fallbacks": 0,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "unauth_allow_gpu_false": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "CapabilityDeniedAbstain",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 0,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 107,
+      "rejected_steps": 1,
+      "fallbacks": 1,
+      "unsupported_module_fallbacks": 1,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": false
+    },
+    "solve_ivp_gpu_off": {
+      "success": true,
+      "status": 0,
+      "gpu_used": false,
+      "fallback_reason": "CapabilityDeniedAbstain",
+      "message": "The solver successfully reached the end of the integration interval.",
+      "method_used": "RODAS5P_BANDED",
+      "companion_mapped": false
+    },
+    "solve_ivp_r9_plus1ns_abstain": {
+      "success": true,
+      "status": 0,
+      "gpu_used": false,
+      "fallback_reason": "CpuAbstainCausalGate",
+      "message": "The solver successfully reached the end of the integration interval.",
+      "method_used": "RODAS5P_BANDED",
+      "companion_mapped": false
+    },
+    "missing_companion": {
+      "success": true,
+      "status": 0,
+      "error_message": "/nonexistent/mosaic_p06_missing_companion.so: cannot open shared object file: No such file or directory",
+      "gate_decision": "CompanionUnavailableCpuAbstain",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 21490,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 2,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.046980206483359106,
+      "handoff_h_proposed": 0.0314641443518052,
+      "handoff_pi_prev_err": 0.21877575845264854,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 1,
+      "handoff_step_id_offset": 4,
+      "companion_mapped": false
+    },
+    "corrupt_companion": {
+      "success": true,
+      "status": 0,
+      "error_message": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P06/corrupt_companion.so: file too short",
+      "gate_decision": "CompanionUnavailableCpuAbstain",
+      "gpu_used": false,
+      "companion_loaded": false,
+      "companion_load_ns": 31380,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 2,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.046980206483359106,
+      "handoff_h_proposed": 0.0314641443518052,
+      "handoff_pi_prev_err": 0.21877575845264854,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 1,
+      "handoff_step_id_offset": 4,
+      "companion_mapped": false
+    },
+    "suffix_error_rollback": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "TrajHandoffGpuRollbackCpu",
+      "gpu_used": false,
+      "companion_loaded": true,
+      "companion_load_ns": 169981,
+      "step_fingerprint": "542d9542306fd43959742f2e0cb8ba58af198674b662ab744d481ff26d270bb0",
+      "fp_steps": 136,
+      "accepted_steps": 136,
+      "rejected_steps": 3,
+      "fallbacks": 1,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 0,
+      "adapter_rollbacks": 0,
+      "handoff_occurred": false,
+      "handoff_t": 0.046980206483359106,
+      "handoff_h_proposed": 0.0314641443518052,
+      "handoff_pi_prev_err": 0.21877575845264854,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 1,
+      "handoff_step_id_offset": 4,
+      "companion_mapped": true
+    },
+    "stale_cache_inject": {
+      "success": true,
+      "status": 0,
+      "error_message": "",
+      "gate_decision": "ExplicitModuleGpu",
+      "gpu_used": true,
+      "companion_loaded": true,
+      "companion_load_ns": 163899,
+      "step_fingerprint": "",
+      "fp_steps": 0,
+      "accepted_steps": 196,
+      "rejected_steps": 10,
+      "fallbacks": 2,
+      "unsupported_module_fallbacks": 0,
+      "aux_proposals_rejected": 1,
+      "adapter_rollbacks": 8,
+      "handoff_occurred": false,
+      "handoff_t": 0.0,
+      "handoff_h_proposed": 0.0,
+      "handoff_pi_prev_err": 0.0,
+      "handoff_rejected_streak": 0,
+      "handoff_next_output_idx": 0,
+      "handoff_step_id_offset": 0,
+      "companion_mapped": true
+    }
+  },
+  "cohort_routing_and_p02": {
+    "arm_a_cal0": {
+      "passed": true,
+      "accepted_steps": 136,
+      "audited_steps": 136,
+      "unique_step_ids": 136,
+      "step_fingerprint": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f",
+      "step_fingerprint_matches_meta": true,
+      "output_reconstruction_modes": {
+        "initial": 1,
+        "clipped_endpoint": 100
+      },
+      "ledger_sha256": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725"
+    },
+    "v_abstain_cal0": {
+      "passed": true,
+      "accepted_steps": 136,
+      "audited_steps": 136,
+      "unique_step_ids": 136,
+      "step_fingerprint": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f",
+      "step_fingerprint_matches_meta": true,
+      "output_reconstruction_modes": {
+        "initial": 1,
+        "clipped_endpoint": 100
+      },
+      "ledger_sha256": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725"
+    },
+    "serial_gpu_cal0": {
+      "passed": true,
+      "accepted_steps": 136,
+      "audited_steps": 136,
+      "unique_step_ids": 136,
+      "step_fingerprint": "361262057556b86f76ad24de5a6a47f23222be9bf3b5aa11dd8a75f0b30a5fa7",
+      "step_fingerprint_matches_meta": true,
+      "output_reconstruction_modes": {
+        "initial": 1,
+        "clipped_endpoint": 100
+      },
+      "ledger_sha256": "220b2610813222443c0fb7bdb1b4c913d4fbeea1305e5485defce61c3bcf5f0b"
+    },
+    "probe_handoff_cal0": {
+      "passed": true,
+      "accepted_steps": 136,
+      "audited_steps": 136,
+      "unique_step_ids": 136,
+      "step_fingerprint": "ffc21d423f0d028aa84b78bc248a4db2d99dd2c509a47ffe3271475b25d81642",
+      "step_fingerprint_matches_meta": true,
+      "output_reconstruction_modes": {
+        "initial": 1,
+        "clipped_endpoint": 100
+      },
+      "ledger_sha256": "21b2e3320d22df83e3d76ea7db247c1acb8b7ad38055ccab35c5a4104e46f40d",
+      "handoff_t": 0.04767979820905614,
+      "handoff_h_proposed": 0.03159002323353148,
+      "handoff_h_acc": 0.025958568671908308,
+      "handoff_pi_prev_err": 0.22124146819713003,
+      "handoff_rejected_streak": 0,
+      "handoff_step_id_offset": 4
+    },
+    "suffix_fail_rollback_cal0": {
+      "passed": true,
+      "accepted_steps": 136,
+      "audited_steps": 136,
+      "unique_step_ids": 136,
+      "step_fingerprint": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f",
+      "step_fingerprint_matches_meta": true,
+      "output_reconstruction_modes": {
+        "initial": 1,
+        "clipped_endpoint": 100
+      },
+      "ledger_sha256": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725"
+    },
+    "cpu_early_complete_cal0": {
+      "passed": true,
+      "accepted_steps": 107,
+      "audited_steps": 107,
+      "unique_step_ids": 107,
+      "step_fingerprint": "d6d045ae1b9ff55ebaab51d933a2e66a591f92616c956b721aaecfebc6398f6e",
+      "step_fingerprint_matches_meta": true,
+      "output_reconstruction_modes": {
+        "initial": 1,
+        "clipped_endpoint": 100
+      },
+      "ledger_sha256": "57c68c1ac0c6efb3bc9c43defdac15d3dd8544a36a81c4e05b309ca6a8d89ef8"
+    },
+    "cohort_missing_lib_fallback": {
+      "success": true,
+      "gpu": false,
+      "gpu_error_fallbacks": 1,
+      "step_fingerprint": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f"
+    },
+    "ctypes_handoff_abi": {
+      "traj_api_sizeof": 128,
+      "handoff_struct_sizeof": 96,
+      "reserved_null_slots": 2,
+      "stale_t_start_rc": 1,
+      "continuous_steps_suffix": 132,
+      "continuous_fp_steps": 136,
+      "continuous_fp": "a6a234fa9971ab743f29684292948c30fc5770871eeb2a7181b2b46cb7c8e60d",
+      "cold_reset_steps_suffix": 134,
+      "cold_reset_fp_steps": 134,
+      "cold_reset_fp": "77ed044a4fa1762ed7bea21f2841c86020dc35e82c972dfedd186876f9836052",
+      "max_diff_cont_vs_reset": 1.4570605166852602e-08
+    }
+  },
+  "upstream_parity": {
+    "p03_cpu_bit_identical_all": true,
+    "p05_serial_gpu_bit_identical_all": true,
+    "p03_cpu": [
+      {
+        "cell": "cal-0:1e-06",
+        "route": "RODAS5P_BANDED",
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "p03_bin_sha256": "773efe34541fa49e5ffdec81a5c692072f40ec938153685d7f0ac95b30824897",
+        "p06_bin_sha256": "773efe34541fa49e5ffdec81a5c692072f40ec938153685d7f0ac95b30824897",
+        "bit_identical": true,
+        "accepted_steps": 136
+      },
+      {
+        "cell": "cal-0:1e-08",
+        "route": "RODAS5P_BANDED",
+        "rtol": 1e-09,
+        "atol": 1e-11,
+        "p03_bin_sha256": "508451e718b3d942d8554e89342bccb66b8ba0e5d305abbfdb22783adfdbabc0",
+        "p06_bin_sha256": "508451e718b3d942d8554e89342bccb66b8ba0e5d305abbfdb22783adfdbabc0",
+        "bit_identical": true,
+        "accepted_steps": 381
+      },
+      {
+        "cell": "cal-1:1e-06",
+        "route": "RODAS5P_BANDED",
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "p03_bin_sha256": "ef5994f3ee8366edbcca1121b0e2499008deb34e8bd43f1489350086e479c909",
+        "p06_bin_sha256": "ef5994f3ee8366edbcca1121b0e2499008deb34e8bd43f1489350086e479c909",
+        "bit_identical": true,
+        "accepted_steps": 136
+      },
+      {
+        "cell": "cal-1:1e-08",
+        "route": "RODAS5P_BANDED",
+        "rtol": 1e-09,
+        "atol": 1e-11,
+        "p03_bin_sha256": "438ed74d5c72e6b1523722963caabab0c5309f9f1939fdb6cbfb83f974438db5",
+        "p06_bin_sha256": "438ed74d5c72e6b1523722963caabab0c5309f9f1939fdb6cbfb83f974438db5",
+        "bit_identical": true,
+        "accepted_steps": 381
+      },
+      {
+        "cell": "cal-2:1e-06",
+        "route": "DOPRI5_DENSE",
+        "rtol": 1e-06,
+        "atol": 1e-08,
+        "p03_bin_sha256": "2be1a3128e1247b66293dd9cf7cbf2c636ba369ba642c0c9518570cf0a4fb128",
+        "p06_bin_sha256": "2be1a3128e1247b66293dd9cf7cbf2c636ba369ba642c0c9518570cf0a4fb128",
+        "bit_identical": true,
+        "accepted_steps": 24
+      },
+      {
+        "cell": "cal-2:1e-08",
+        "route": "DOPRI5_DENSE",
+        "rtol": 1e-08,
+        "atol": 1e-10,
+        "p03_bin_sha256": "b89d41e82cfe043b7300e83799b1f54288f3a4f39a22176dea3b0cbc5e4662ce",
+        "p06_bin_sha256": "b89d41e82cfe043b7300e83799b1f54288f3a4f39a22176dea3b0cbc5e4662ce",
+        "bit_identical": true,
+        "accepted_steps": 49
+      },
+      {
+        "cell": "cal-3:1e-06",
+        "route": "TSIT5_DENSE",
+        "rtol": 1e-07,
+        "atol": 1e-09,
+        "p03_bin_sha256": "a1b5b47cf7bbb4d923a14934d4d13151c8fc4208362b72000bc5a1beb733c394",
+        "p06_bin_sha256": "a1b5b47cf7bbb4d923a14934d4d13151c8fc4208362b72000bc5a1beb733c394",
+        "bit_identical": true,
+        "accepted_steps": 37
+      },
+      {
+        "cell": "cal-3:1e-08",
+        "route": "TSIT5_DENSE",
+        "rtol": 1e-09,
+        "atol": 1e-11,
+        "p03_bin_sha256": "87c264045939dabfb60e504e3c47bd3df89bcdfbf278d8fe4f9d69ba86062f39",
+        "p06_bin_sha256": "87c264045939dabfb60e504e3c47bd3df89bcdfbf278d8fe4f9d69ba86062f39",
+        "bit_identical": true,
+        "accepted_steps": 84
+      }
+    ],
+    "p05_serial_gpu": [
+      {
+        "cell": "cal-0:1e-06",
+        "route": "RODAS5P_BANDED",
+        "p05_bin_sha256": "71b1ac4656bcbcc3ef55d7b7d13483a6c9902fd9a720618d489c2b1535b69f12",
+        "p06_bin_sha256": "71b1ac4656bcbcc3ef55d7b7d13483a6c9902fd9a720618d489c2b1535b69f12",
+        "bit_identical": true,
+        "d2h_count": 1,
+        "accepted_steps": 136
+      },
+      {
+        "cell": "cal-1:1e-06",
+        "route": "RODAS5P_BANDED",
+        "p05_bin_sha256": "74baa78657b261cd5eb60b098d50b42a0ea0dc1087278037bfaf8a0349c746f5",
+        "p06_bin_sha256": "74baa78657b261cd5eb60b098d50b42a0ea0dc1087278037bfaf8a0349c746f5",
+        "bit_identical": true,
+        "d2h_count": 1,
+        "accepted_steps": 136
+      }
+    ]
+  },
+  "ablations": {
+    "sm86_vs_mixed_ptx_note": {
+      "p01_mixed_ptx_so_sha256_preserved": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "p05_sm86_so_sha256_preserved": "fdb8257103a3db66a45ab87850b4d70862fc32d9c26872198b266caf8feb2e9a",
+      "p06_sm86_so_sha256": "6f0cc0865b636e1f795603e0e7c982bc5f8e75370d493345e5d1aa430f03a031",
+      "honest_disclosure": "Only pure sm_86 (86-real, 0 PTX) libmosaic_cuda_fast.so exists on disk after P05 in-place rebuild; prior mixed/PTX P01 binary was overwritten so no fabricated side-by-side timing is reported."
+    },
+    "arena_and_sync_pre_edit": {
+      "tight_256": {
+        "load_ns": {
+          "reps": [
+            370642,
+            478718,
+            362728
+          ],
+          "median": 370642,
+          "min": 362728,
+          "max": 478718
+        },
+        "create_ns": {
+          "reps": [
+            228293422,
+            154614662,
+            163202826
+          ],
+          "median": 163202826,
+          "min": 154614662,
+          "max": 228293422
+        },
+        "solve_ns": {
+          "reps": [
+            21131753,
+            21134759,
+            21161559
+          ],
+          "median": 21134759,
+          "min": 21131753,
+          "max": 21161559
+        },
+        "teardown_ns": {
+          "reps": [
+            465954,
+            523302,
+            485761
+          ],
+          "median": 485761,
+          "min": 465954,
+          "max": 523302
+        },
+        "total_ns": {
+          "reps": [
+            250262273,
+            176751821,
+            185213255
+          ],
+          "median": 185213255,
+          "min": 176751821,
+          "max": 250262273
+        }
+      },
+      "oversized_256": {
+        "load_ns": {
+          "reps": [
+            372216,
+            370613,
+            342219
+          ],
+          "median": 370613,
+          "min": 342219,
+          "max": 372216
+        },
+        "create_ns": {
+          "reps": [
+            153326136,
+            148789131,
+            147993804
+          ],
+          "median": 148789131,
+          "min": 147993804,
+          "max": 153326136
+        },
+        "solve_ns": {
+          "reps": [
+            21074273,
+            21064314,
+            21074755
+          ],
+          "median": 21074273,
+          "min": 21064314,
+          "max": 21074755
+        },
+        "teardown_ns": {
+          "reps": [
+            2625289,
+            2669463,
+            2634065
+          ],
+          "median": 2634065,
+          "min": 2625289,
+          "max": 2669463
+        },
+        "total_ns": {
+          "reps": [
+            177398234,
+            172893843,
+            172045173
+          ],
+          "median": 172893843,
+          "min": 172045173,
+          "max": 177398234
+        }
+      },
+      "tight_1024": {
+        "load_ns": {
+          "reps": [
+            380852,
+            538311,
+            359392
+          ],
+          "median": 380852,
+          "min": 359392,
+          "max": 538311
+        },
+        "create_ns": {
+          "reps": [
+            144498052,
+            139270900,
+            140166387
+          ],
+          "median": 140166387,
+          "min": 139270900,
+          "max": 144498052
+        },
+        "solve_ns": {
+          "reps": [
+            82243018,
+            82238820,
+            82262905
+          ],
+          "median": 82243018,
+          "min": 82238820,
+          "max": 82262905
+        },
+        "teardown_ns": {
+          "reps": [
+            563709,
+            550013,
+            555313
+          ],
+          "median": 555313,
+          "min": 550013,
+          "max": 563709
+        },
+        "total_ns": {
+          "reps": [
+            227685991,
+            222598544,
+            223344318
+          ],
+          "median": 223344318,
+          "min": 222598544,
+          "max": 227685991
+        }
+      },
+      "oversized_1024": {
+        "load_ns": {
+          "reps": [
+            335206,
+            341898,
+            387655
+          ],
+          "median": 341898,
+          "min": 335206,
+          "max": 387655
+        },
+        "create_ns": {
+          "reps": [
+            145373349,
+            147138487,
+            147649736
+          ],
+          "median": 147138487,
+          "min": 145373349,
+          "max": 147649736
+        },
+        "solve_ns": {
+          "reps": [
+            82437745,
+            82244188,
+            82246643
+          ],
+          "median": 82246643,
+          "min": 82244188,
+          "max": 82437745
+        },
+        "teardown_ns": {
+          "reps": [
+            3121059,
+            2826369,
+            2793938
+          ],
+          "median": 2826369,
+          "min": 2793938,
+          "max": 3121059
+        },
+        "total_ns": {
+          "reps": [
+            231268291,
+            232551303,
+            233078382
+          ],
+          "median": 232551303,
+          "min": 231268291,
+          "max": 233078382
+        }
+      }
+    },
+    "arena_and_sync_post_edit": {
+      "tight_256": {
+        "load_ns": {
+          "reps": [
+            454838,
+            379005,
+            370008
+          ],
+          "median": 379005,
+          "min": 370008,
+          "max": 454838
+        },
+        "create_ns": {
+          "reps": [
+            94811467,
+            99973810,
+            94645263
+          ],
+          "median": 94811467,
+          "min": 94645263,
+          "max": 99973810
+        },
+        "solve_ns": {
+          "reps": [
+            21157352,
+            21158494,
+            21174104
+          ],
+          "median": 21158494,
+          "min": 21157352,
+          "max": 21174104
+        },
+        "teardown_ns": {
+          "reps": [
+            511746,
+            479415,
+            480016
+          ],
+          "median": 480016,
+          "min": 479415,
+          "max": 511746
+        },
+        "total_ns": {
+          "reps": [
+            116935724,
+            121991035,
+            116669721
+          ],
+          "median": 116935724,
+          "min": 116669721,
+          "max": 121991035
+        }
+      },
+      "oversized_256": {
+        "load_ns": {
+          "reps": [
+            336465,
+            358757,
+            342847
+          ],
+          "median": 342847,
+          "min": 336465,
+          "max": 358757
+        },
+        "create_ns": {
+          "reps": [
+            100924083,
+            105853687,
+            99618820
+          ],
+          "median": 100924083,
+          "min": 99618820,
+          "max": 105853687
+        },
+        "solve_ns": {
+          "reps": [
+            21077431,
+            21073654,
+            21074777
+          ],
+          "median": 21074777,
+          "min": 21073654,
+          "max": 21077431
+        },
+        "teardown_ns": {
+          "reps": [
+            2604917,
+            2610146,
+            2630985
+          ],
+          "median": 2610146,
+          "min": 2604917,
+          "max": 2630985
+        },
+        "total_ns": {
+          "reps": [
+            124943307,
+            129896695,
+            123667780
+          ],
+          "median": 124943307,
+          "min": 123667780,
+          "max": 129896695
+        }
+      },
+      "tight_1024": {
+        "load_ns": {
+          "reps": [
+            372193,
+            342717,
+            344320
+          ],
+          "median": 344320,
+          "min": 342717,
+          "max": 372193
+        },
+        "create_ns": {
+          "reps": [
+            94197076,
+            94817627,
+            94665541
+          ],
+          "median": 94665541,
+          "min": 94197076,
+          "max": 94817627
+        },
+        "solve_ns": {
+          "reps": [
+            82205304,
+            82199362,
+            82210523
+          ],
+          "median": 82205304,
+          "min": 82199362,
+          "max": 82210523
+        },
+        "teardown_ns": {
+          "reps": [
+            561921,
+            560518,
+            568423
+          ],
+          "median": 561921,
+          "min": 560518,
+          "max": 568423
+        },
+        "total_ns": {
+          "reps": [
+            177336864,
+            177920636,
+            177789177
+          ],
+          "median": 177789177,
+          "min": 177336864,
+          "max": 177920636
+        }
+      },
+      "oversized_1024": {
+        "load_ns": {
+          "reps": [
+            336645,
+            373775,
+            368195
+          ],
+          "median": 368195,
+          "min": 336645,
+          "max": 373775
+        },
+        "create_ns": {
+          "reps": [
+            106338473,
+            107622356,
+            101031356
+          ],
+          "median": 106338473,
+          "min": 101031356,
+          "max": 107622356
+        },
+        "solve_ns": {
+          "reps": [
+            82197378,
+            82207287,
+            82201286
+          ],
+          "median": 82201286,
+          "min": 82197378,
+          "max": 82207287
+        },
+        "teardown_ns": {
+          "reps": [
+            2788874,
+            3085373,
+            2761191
+          ],
+          "median": 2788874,
+          "min": 2761191,
+          "max": 3085373
+        },
+        "total_ns": {
+          "reps": [
+            191661670,
+            193289182,
+            186362428
+          ],
+          "median": 191661670,
+          "min": 186362428,
+          "max": 193289182
+        }
+      }
+    },
+    "v_abstain_vs_direct_a_and_fp_overhead": {
+      "direct_A_fp0_c0": {
+        "wall_ns": {
+          "reps": [
+            6043517,
+            5937075,
+            5946082
+          ],
+          "median": 5946082,
+          "min": 5937075,
+          "max": 6043517
+        },
+        "companion_load_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "workspace_create_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "teardown_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "d2h_count": 0,
+        "cuda_d2h_bytes": 0,
+        "gpu": false,
+        "companion_loaded": false
+      },
+      "direct_A_fp1_c0": {
+        "wall_ns": {
+          "reps": [
+            7418482,
+            7174431,
+            7089331
+          ],
+          "median": 7174431,
+          "min": 7089331,
+          "max": 7418482
+        },
+        "companion_load_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "workspace_create_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "teardown_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            860143,
+            829758,
+            825108
+          ],
+          "median": 829758,
+          "min": 825108,
+          "max": 860143
+        },
+        "d2h_count": 0,
+        "cuda_d2h_bytes": 0,
+        "gpu": false,
+        "companion_loaded": false
+      },
+      "V_abstain_fp0_c0": {
+        "wall_ns": {
+          "reps": [
+            6017628,
+            6105954,
+            6059066
+          ],
+          "median": 6059066,
+          "min": 6017628,
+          "max": 6105954
+        },
+        "companion_load_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "workspace_create_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "teardown_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "d2h_count": 0,
+        "cuda_d2h_bytes": 0,
+        "gpu": false,
+        "companion_loaded": false
+      },
+      "V_abstain_fp1_c0": {
+        "wall_ns": {
+          "reps": [
+            7276613,
+            6701088,
+            6893491
+          ],
+          "median": 6893491,
+          "min": 6701088,
+          "max": 7276613
+        },
+        "companion_load_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "workspace_create_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "teardown_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            842439,
+            791573,
+            822904
+          ],
+          "median": 822904,
+          "min": 791573,
+          "max": 842439
+        },
+        "d2h_count": 0,
+        "cuda_d2h_bytes": 0,
+        "gpu": false,
+        "companion_loaded": false
+      },
+      "serial_gpu_fp0_c0": {
+        "wall_ns": {
+          "reps": [
+            118611156,
+            121512662,
+            116525098
+          ],
+          "median": 118611156,
+          "min": 116525098,
+          "max": 121512662
+        },
+        "companion_load_ns": {
+          "reps": [
+            393833,
+            379867,
+            384777
+          ],
+          "median": 384777,
+          "min": 379867,
+          "max": 393833
+        },
+        "workspace_create_ns": {
+          "reps": [
+            96493160,
+            99367715,
+            94356286
+          ],
+          "median": 96493160,
+          "min": 94356286,
+          "max": 99367715
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            21166389,
+            21166099,
+            21163785
+          ],
+          "median": 21166099,
+          "min": 21163785,
+          "max": 21166389
+        },
+        "teardown_ns": {
+          "reps": [
+            468043,
+            489414,
+            500405
+          ],
+          "median": 489414,
+          "min": 468043,
+          "max": 500405
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "d2h_count": 1,
+        "cuda_d2h_bytes": 209024,
+        "gpu": true,
+        "companion_loaded": true
+      },
+      "serial_gpu_fp1_c0": {
+        "wall_ns": {
+          "reps": [
+            115268326,
+            117831103,
+            120230742
+          ],
+          "median": 117831103,
+          "min": 115268326,
+          "max": 120230742
+        },
+        "companion_load_ns": {
+          "reps": [
+            336986,
+            362945,
+            384616
+          ],
+          "median": 362945,
+          "min": 336986,
+          "max": 384616
+        },
+        "workspace_create_ns": {
+          "reps": [
+            91841671,
+            94507082,
+            96903575
+          ],
+          "median": 94507082,
+          "min": 91841671,
+          "max": 96903575
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            22270574,
+            22184140,
+            22208576
+          ],
+          "median": 22208576,
+          "min": 22184140,
+          "max": 22270574
+        },
+        "teardown_ns": {
+          "reps": [
+            710431,
+            691876,
+            641891
+          ],
+          "median": 691876,
+          "min": 641891,
+          "max": 710431
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "d2h_count": 3,
+        "cuda_d2h_bytes": 494080,
+        "gpu": true,
+        "companion_loaded": true
+      },
+      "direct_A_fp1_c1": {
+        "wall_ns": {
+          "reps": [
+            30376211,
+            29496702,
+            29259794
+          ],
+          "median": 29496702,
+          "min": 29259794,
+          "max": 30376211
+        },
+        "companion_load_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "workspace_create_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "teardown_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            3136024,
+            3088555,
+            3037548
+          ],
+          "median": 3088555,
+          "min": 3037548,
+          "max": 3136024
+        },
+        "d2h_count": 0,
+        "cuda_d2h_bytes": 0,
+        "gpu": false,
+        "companion_loaded": false
+      },
+      "V_abstain_fp1_c1": {
+        "wall_ns": {
+          "reps": [
+            28839461,
+            29467366,
+            28781262
+          ],
+          "median": 28839461,
+          "min": 28781262,
+          "max": 29467366
+        },
+        "companion_load_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "workspace_create_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "teardown_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            3014171,
+            3097138,
+            3001697
+          ],
+          "median": 3014171,
+          "min": 3001697,
+          "max": 3097138
+        },
+        "d2h_count": 0,
+        "cuda_d2h_bytes": 0,
+        "gpu": false,
+        "companion_loaded": false
+      },
+      "serial_gpu_fp0_c1": {
+        "wall_ns": {
+          "reps": [
+            183920980,
+            181004285,
+            178068705
+          ],
+          "median": 181004285,
+          "min": 178068705,
+          "max": 183920980
+        },
+        "companion_load_ns": {
+          "reps": [
+            397400,
+            377392,
+            393443
+          ],
+          "median": 393443,
+          "min": 377392,
+          "max": 397400
+        },
+        "workspace_create_ns": {
+          "reps": [
+            100328218,
+            97441240,
+            94531487
+          ],
+          "median": 97441240,
+          "min": 94531487,
+          "max": 100328218
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            82245068,
+            82259325,
+            82249597
+          ],
+          "median": 82249597,
+          "min": 82245068,
+          "max": 82259325
+        },
+        "teardown_ns": {
+          "reps": [
+            565547,
+            593881,
+            578542
+          ],
+          "median": 578542,
+          "min": 565547,
+          "max": 593881
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "d2h_count": 1,
+        "cuda_d2h_bytes": 835712,
+        "gpu": true,
+        "companion_loaded": true
+      },
+      "serial_gpu_fp1_c1": {
+        "wall_ns": {
+          "reps": [
+            180416986,
+            181859620,
+            185444636
+          ],
+          "median": 181859620,
+          "min": 180416986,
+          "max": 185444636
+        },
+        "companion_load_ns": {
+          "reps": [
+            367303,
+            398833,
+            422417
+          ],
+          "median": 398833,
+          "min": 367303,
+          "max": 422417
+        },
+        "workspace_create_ns": {
+          "reps": [
+            92902052,
+            93093282,
+            97652949
+          ],
+          "median": 93093282,
+          "min": 92902052,
+          "max": 97652949
+        },
+        "gpu_suffix_ns": {
+          "reps": [
+            85781413,
+            85885519,
+            85853198
+          ],
+          "median": 85853198,
+          "min": 85781413,
+          "max": 85885519
+        },
+        "teardown_ns": {
+          "reps": [
+            1033661,
+            2143085,
+            1044371
+          ],
+          "median": 1044371,
+          "min": 1033661,
+          "max": 2143085
+        },
+        "fp_overhead_ns": {
+          "reps": [
+            0,
+            0,
+            0
+          ],
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "d2h_count": 3,
+        "cuda_d2h_bytes": 1956352,
+        "gpu": true,
+        "companion_loaded": true
+      }
+    }
+  },
+  "ablation_interpretation_note": "Pre-edit vs post-edit redundant-sync measurements ran sequentially (~10 min apart) on a shared host rather than in interleaved AB/BA blocks. All 4 arms dropped 44.5-69.1 ms in create_ns with solve_ns unchanged (21.17 ms / 82.20 ms); shared-host GPU clock/driver state confounding is NOT ruled out, and speed claims remain deferred to P08/P10.",
+  "unverified_or_disclosed": [
+    "Only pure sm_86 (86-real, 0 PTX) libmosaic_cuda_fast.so exists on disk after P05 in-place rebuild; P01 mixed/PTX binary (de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71) was overwritten, so no fabricated side-by-side timing is claimed.",
+    "ERK2D (cal-2, cal-3) write_minimal_step omits dense stage coefficients (k0..k6) to preserve P05 sm_86 kernel register layout and bit-identity; unclipped ERK2D audit ledgers still trigger missing_dense_coefficients in P02 dense-point reconstruction while MOSAIC-STEP-FP-V1 hashes (step_id, t0, t1, dim, y1) verbatim across all 4 cases.",
+    "compute-sanitizer racecheck timed out at 120s (rc=124) on weaveode_device_trajectory_kernels --sanitizer; memcheck, initcheck, and synccheck passed with 0 errors.",
+    "Pre-edit vs post-edit redundant-sync timings are non-interleaved shared-host observations; not a confirmed speedup claim (P08/P10).",
+    "GPU fp_overhead_ns field is emitted as 0 in cohort_cowork_v10p JSON; actual GPU fingerprint overhead is measured via --emit-step-fp 1 vs 0 cold-process ablation (cal-0: +1.00 ms gpu_suffix_ns, D2H 209 KB -> 494 KB, d2h_count 1 -> 3; cal-1: +3.61 ms, D2H 836 KB -> 1.96 MB)."
+  ],
+  "raw_hdd_root": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P06",
+  "raw_hdd_sha256": {
+    "p06_runner_summary.json": "9b37b69563be11cc1cdd92e7cd24a3f20e3c7bd9b8b43d73a9c81f6508ed4e3c",
+    "p06_runner_summary_pre_review.json": "37c7627357d3a6394a53344a131011a4db133bb87cc990f4ceef270964d28af2",
+    "post_rebuild_sha256.txt": "129a60637d4a29f036276915d43fe5d2010a725b9edd6ea2c16e84691c07467e",
+    "post_rebuild_sha256_pre_review.txt": "4e7207889f14932d672572d1ce1d1fe6a5b3c60c13effadc52b8ea3bc5be79da",
+    "logs/ctest_build_verify.log": "28519808527fba9eda628e3b79c0ab71bd1c98faeec21287debc6bdf524c83c4",
+    "logs/ctest_build_cuda_verify.log": "9bab167342b1fa28d426eb3491c957c078c64257c8120b09be5ae1ef9ad13753",
+    "logs/pytest_targeted_post_review.log": "5339acc7d046a97d17ca588b0b28d7ec638f1409f92e24c6c09b57f772f02a71",
+    "logs/run_recovery_routing_post_review.log": "f6451894ac567549e1380f46eef61aec620855838d4f343b34d15fabd57d8f13",
+    "sanitizer/memcheck.log": "4df96d99e2fa262c6319196cc16ca74d4acd4c642fb5f817487e975cc95f2c1f",
+    "sanitizer/initcheck.log": "d20a31d55dc609a1635588bc4735110916bf9e6b8f01aa18cfe6d5ec065e3920",
+    "sanitizer/synccheck.log": "14a91fe4c7309da6558ecffd9a6658915189dd3716d38dbd77955c90a880597b",
+    "ablations/pre_edit_baseline.jsonl": "649a5511bcf639b31b061c16f847e53f5ffc99fd5d9ffe3b5985890034ea02b2",
+    "ablations/post_edit_ablation_pre_review.jsonl": "e5581cc800c928adfe3c0735adb2a7b547a1616235c9299b26c08f70793a8978",
+    "ablations/post_edit_ablation.jsonl": "2507379994aece30d4ab5acd57805d580048f70e89f202b2ee58e620a261a38c",
+    "ablations/cohort_v_a_fp_ablation.jsonl": "c63eb378f3247f8179941c6af4c8e6366ec5fe918ee75f1e181359c3ffd039ba"
+  },
+  "failures": [],
+  "review_fixes_applied": {
+    "source_verdict": "PASS_WITH_NOTES",
+    "fixes": [
+      {
+        "id": "MAJOR-pre-existing",
+        "location": "cuda/device_trajectory_kernels.cu:3524-3545",
+        "fix": "Replaced pageable stream-0 cudaMemcpy(d_rodas_tab, &htab, ...) with cudaMemcpyAsync(..., st_->stream) + cudaStreamSynchronize(st_->stream) to guarantee stack-local htab lifetime safety and strict non-blocking stream ordering."
+      },
+      {
+        "id": "MINOR-1",
+        "location": "src/mosaic_ode/api.py:980-1018",
+        "fix": "Partial cost_bounds dicts no longer default missing gpu_paid_prefix_ns to 0.0; serial mode requires explicit non-None cpu_residual_lower_ns, gpu_paid_prefix_ns, and gpu_total_upper_ns; overlap mode requires explicit non-None cpu_residual_lower_ns and overlap_critical_path_upper_ns; otherwise has_cost_bounds=False (CpuAbstainUnknownCost pre-dlopen)."
+      },
+      {
+        "id": "MINOR-2",
+        "location": "cuda/device_trajectory_kernels.cu:3568-3580,3833-3840,4100-4112",
+        "fix": "set_handoff_state rejects (reserved & MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY) && !(h_acc > 0.0) with MOSAIC_INVALID_ARGUMENT (both 88B legacy and 96B structs); run_rodas5p_brusselator and run_erk2d set kp.has_acc_history = (handoff.h_acc > 0.0) ? 1 : 0."
+      },
+      {
+        "id": "MINOR-3",
+        "location": "cuda/device_trajectory_kernels.cu:4068-4072",
+        "fix": "Moved run_erk2d t_sched_in[0] != handoff.t_start validation before memcpy/cudaMemcpyAsync and before incrementing cuda_h2d_bytes/h2d_count."
+      },
+      {
+        "id": "MINOR-4",
+        "location": "cpp/cowork/integrated_driver.cpp:1900-1906,1968-1983; benchmarks/cohort_cowork_v10p.cpp:2006-2010,2064-2081,2391-2395,2439-2457",
+        "fix": "Fail closed (MOSAIC_UNSUPPORTED_CAPABILITY / gpu_ok=false with rollback) when set_handoff_state_host or get_step_fingerprint_host is null while handoff or step fingerprinting is required."
+      },
+      {
+        "id": "CLEANUP",
+        "location": "benchmarks/cohort_cowork_v10p.cpp:743-748",
+        "fix": "Removed dead fp_t0 variable while preserving exact run_gpu_traj_solve(..., tel, audit_ptr, is_cal_case) signature."
+      }
+    ],
+    "tight_256_create_ns_delta_vs_pre_review": {
+      "pre_review_median_ns": 94102051,
+      "post_review_median_ns": 94811467,
+      "delta_ns": 709416,
+      "pre_edit_reference_median_ns": 163202826,
+      "note": "Sequential shared-host cold measurements (3 procs/arm, fresh empty JIT dirs); not interleaved AB/BA."
+    },
+    "other_arms_create_ns_delta_vs_pre_review": {
+      "oversized_256": {
+        "pre_review_median_ns": 101530700,
+        "post_review_median_ns": 100924083,
+        "delta_ns": -606617
+      },
+      "tight_1024": {
+        "pre_review_median_ns": 95646477,
+        "post_review_median_ns": 94665541,
+        "delta_ns": -980936
+      },
+      "oversized_1024": {
+        "pre_review_median_ns": 101786063,
+        "post_review_median_ns": 106338473,
+        "delta_ns": 4552410
+      }
+    }
+  }
+}

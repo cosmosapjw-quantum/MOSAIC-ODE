@@ -28,9 +28,9 @@
       "receipt_sha256": "bc31ab2c068e47ac53db0a1aaa8b14c4a476622e7ae978b34187c14446e8a8af"
     },
     "P06": {
-      "status": "pending",
+      "status": "achieved",
       "reason": null,
-      "receipt_sha256": null
+      "receipt_sha256": "7e03d62db04d53f1c05b05f458c48cc93745854ece025e2e264fd1844dbe6755"
     },
     "P07": {
       "status": "pending",

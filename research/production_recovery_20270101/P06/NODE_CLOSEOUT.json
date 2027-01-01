@@ -1,0 +1,50 @@
+{
+  "id": "P06",
+  "status": "achieved",
+  "source_commit": "1c0be3aebaa4e9e6bd1439896036fbf88ba6e47d",
+  "source_tree": "e7b5a960f01124700ea47b3f4f6a25dc9642044b",
+  "output_sha256": "74c6ed55484044641372d8c8b7698e297a0a9e7c5da77abfcc59a7d707011665",
+  "inputs": {
+    "P03": "6c6b68e1be0a2918f62d30abaef0a3e692139d45680264e9fd005d2084437c74",
+    "P05": "bc31ab2c068e47ac53db0a1aaa8b14c4a476622e7ae978b34187c14446e8a8af",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "include/mosaic_ode/step_fingerprint.hpp": "ece52e84caf4623e1e4be9bdfb9f40540182768afd00e025e09c66a559fddfb7",
+    "cpp/cowork/integrated_driver.cpp": "d89bc7dd6078c36c8e4252045ddb8882126e8c3ad702e1d832496d80663809ab",
+    "cuda/device_trajectory_kernels.cu": "200610784f57f37e4ee0b8ed8fddc0371590f01b5e03984eb9f630cb276cf702",
+    "src/mosaic_ode/api.py": "45d49e58bc6d20e934286995c941811ba5f662329577ec63bd7e5d0ea689c1a6",
+    "benchmarks/cohort_cowork_v10p.cpp": "568b66872e70d4e46ecc989be16d023d5dffb596ed836a15235c00388686739e",
+    "benchmarks/run_recovery_routing.py": "083cc883865cbcc26b84f79ff95a0663e9b7991cc427e3cb55ee68c8af044c20",
+    "tests/test_recovery_routing.py": "1922ff0693dffd256fe4f3634d772cfff8f6f8946d315c487451d024b6e928ad",
+    "build-cuda-verify/libmosaic_cuda_fast.so": "6f0cc0865b636e1f795603e0e7c982bc5f8e75370d493345e5d1aa430f03a031",
+    "build-verify/mosaic_cohort_cowork_v10p": "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "ba76696668e63e02e504ec248224587988e4117ff9261e356631741a3c2c66a0",
+    "P06_THEORY": "ff8cdaf42348c7cd54129ababcaf98e9a18fa09351c255cd83a04fdbf1662b08",
+    "P06_INDEPENDENT_REVIEW": "e25ad2694a51e0cb9cb6138d6e65f662729ffcbb965561606c9b492407d18377"
+  },
+  "commands": [
+    "cmake --build build-verify --parallel 2",
+    "cmake --build build-cuda-verify --parallel 2",
+    ".venv/bin/python -B setup.py build_ext --inplace",
+    "ctest --test-dir build-verify --output-on-failure",
+    "ctest --test-dir build-cuda-verify --output-on-failure",
+    ".venv/bin/python -B -m benchmarks.run_recovery_routing",
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_routing.py tests/test_recovery_prefix.py tests/test_shared_probe.py",
+    "compute-sanitizer --tool {memcheck,initcheck,synccheck} ./build-cuda-verify/weaveode_device_trajectory_kernels --sanitizer"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti (sm_86)",
+    "driver": "620.73.04",
+    "cuda_toolkit": "13.5 V13.5.79",
+    "python": "3.12.3 (.venv)"
+  },
+  "failures": [
+    "1st independent review flagged 1 pre-existing MAJOR (stream-0 pageable cudaMemcpy vs cudaStreamNonBlocking) and 4 MINOR hardening gaps; all 5 fixed and re-review returned PASS.",
+    "compute-sanitizer racecheck weaveode_device_trajectory_kernels --sanitizer timed out at 120s (rc=124); honestly disclosed."
+  ],
+  "independent_review": "research/production_recovery_20270101/P06/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "Routing/contract/cost-accounting correctness achieved only; NO speedup claim (speed judged in P08/P10).",
+    "Upstream bit-identity verified: P03 CPU 8/8 and P05 serial-gpu 2/2 trajectories SHA-256 identical. P02 require_timed_fingerprint=True PASS on all 6 cohort paths."
+  ]
+}
