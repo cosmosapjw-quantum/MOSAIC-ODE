@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/ssot/production-recovery-20270101/DAG.json"
 STATE = ROOT / "research/production_recovery_20270101/EXECUTION_STATE.json"
-PLAN_SHA = "8fbad0850ace04f1e7d5d3300650c020dc45d6e8b1e456d315a346defee2609b"
+PLAN_SHA = "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc"
 DONE = {"achieved", "qualified_limited", "refuted_within_scope"}
 TERMINAL = DONE | {"blocked"}
 
@@ -42,7 +42,15 @@ def hexid(x, length=64):
     return isinstance(x, str) and len(x) == length and re.fullmatch("[a-f0-9]+", x)
 
 
-def check_files(n, row):
+def input_digest(row):
+    if row["status"] == "blocked":
+        # Blocked nodes have no receipt. Bind their reason and terminal state.
+        data = json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(data.encode()).hexdigest()
+    return row["receipt_sha256"]
+
+
+def check_files(n, row, rows):
     path = ROOT / n["output"]
     record = path.with_name("NODE_CLOSEOUT.json")
     require(digest(record) == row["receipt_sha256"], "receipt digest")
@@ -54,6 +62,9 @@ def check_files(n, row):
             and isinstance(c["commands"], list) and c["commands"] and all(map(nonempty, c["commands"]))
             and isinstance(c["failures"], list) and nonempty(c["independent_review"])
             and isinstance(c["environment"], dict) and c["environment"], "receipt provenance")
+    for parent in n["needs"]:
+        require(c["inputs"].get(parent) == input_digest(rows[parent]),
+                n["id"] + " stale input " + parent)
     out = read(path)
     require(out["id"] == n["id"] and out["status"] == row["status"], "output identity")
     if n["id"] == "P12":
@@ -81,7 +92,7 @@ def inspect(graph, state, verify=check_files):
             require(eligible, k + " prerequisite")
         if s in DONE:
             require(hexid(row["receipt_sha256"]), k + " missing receipt")
-            verify(n, row)
+            verify(n, row, rows)
         else:
             require(row["receipt_sha256"] is None, k + " premature receipt")
         if s == "blocked":

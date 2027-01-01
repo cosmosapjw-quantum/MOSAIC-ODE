@@ -75,6 +75,13 @@ class RecoveryPlan(unittest.TestCase):
                 commands=["test"], failures=[], environment={"host": "test"}, output_sha256=v.digest(p))))
             self.s["nodes"]["P01"]["receipt_sha256"] = v.digest(c)
             self.assertEqual(v.inspect(self.g, self.s)["ready"], ["P02"])
+            self.mark("P02", "blocked")
+            other = v.input_digest(self.s["nodes"]["P02"])
+            self.s["nodes"]["P02"]["reason"] = "new failure"
+            self.assertNotEqual(other, v.input_digest(self.s["nodes"]["P02"]))
+            fake = dict(self.g["nodes"][0], needs=["P02"])
+            with self.assertRaisesRegex(ValueError, "stale input P02"):
+                v.check_files(fake, self.s["nodes"]["P01"], self.s["nodes"])
             p.write_text("{}")
             with self.assertRaises(ValueError):
                 v.inspect(self.g, self.s)

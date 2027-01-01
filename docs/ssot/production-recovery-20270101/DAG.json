@@ -130,7 +130,7 @@
       "output": "research/production_recovery_20270101/P06/ROUTING.json",
       "locations": "cpp/cowork/integrated_driver.cpp, cpp/cowork/companion_loader.cpp, include/mosaic_ode/companion_loader.hpp, benchmarks/cohort_cowork_v10p.cpp",
       "inputs": "P03·P05 대상, 진단 PROBE, R9, CPU 전용 기권과 실제 장치 인계",
-      "work": "공개 진입점의 capability 덮어쓰기와 고정 5/8 비용을 추적해 제거한다. 불명확하면 동적 로딩 전 기권하고 CPU 경로의 복사와 제어비를 측정한다. AOT 대상 SM, 크기별 지연 할당, 중복 동기화 제거를 단독 절제한다. 실제 인계에는 t,y,h,출력 인덱스와 PI 오차·거절 이력을 전달한다. 중첩은 전체 임계경로를 직접 잰다.",
+      "work": "공개 진입점의 capability 덮어쓰기와 고정 CPU 하한 5 ms 및 GPU 상한 8 ms을 추적해 제거한다. 불명확하면 동적 로딩 전 기권하고 CPU 경로의 복사와 제어비를 측정한다. AOT 대상 SM, 크기별 지연 할당, 중복 동기화 제거를 단독 절제한다. 실제 인계에는 t,y,h,출력 인덱스와 PI 오차·거절 이력을 전달한다. 중첩은 전체 임계경로를 직접 잰다.",
       "tests": "실제 제품과 측정기 양쪽에서 예산 ±1 ns, 무권한, 라이브러리 부재, suffix 오류, CPU 선완료, stale 캐시 및 재시작 대비 연속 제어를 시험한다. V 기권은 A와 별도 측정한다. PROBE와 강제 플래그는 적격 집계에서 배제한다.",
       "acceptance": "미지 비용과 무권한 진입 0, 이력·원장·작업량 결속, 실패 시 중복 수락 0. B 하한 비교식은 R9. 이 노드는 경로·비용 산정의 정확성만 판정한다. 기권만 가능해도 기록하고 속도 평가는 P08에서 한다.",
       "failure": "실패한 경로를 끄고 CPU로 회복한다. 비용 상한 부재를 임의 상수로 메우지 않는다. 재진입 시험 1회 뒤 결론을 기록한다.",
