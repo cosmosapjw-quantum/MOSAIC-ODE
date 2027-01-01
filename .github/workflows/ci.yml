@@ -22,6 +22,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Provide CVODE headers and static libraries for the analytic test
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update -qq
+          apt-get download libsundials-dev
+          dpkg-deb -x libsundials-dev_*.deb sundials
+          libdir="$PWD/sundials/usr/lib/$(gcc -print-multiarch)"
+          test -f "$libdir/libsundials_cvode.a"
+          echo "C_INCLUDE_PATH=$PWD/sundials/usr/include" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=$libdir" >> "$GITHUB_ENV"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install numpy scipy torch pytest setuptools
       - run: python setup.py build_ext --inplace

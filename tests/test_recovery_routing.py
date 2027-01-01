@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -18,6 +19,7 @@ BIN_CUDA = ROOT / "build-cuda-verify/mosaic_cohort_cowork_v10p"
 BIN_CPU = ROOT / "build-verify/mosaic_cohort_cowork_v10p"
 CUDA_LIB = ROOT / "build-cuda-verify/libmosaic_cuda_fast.so"
 CAL_REF_DIR = ROOT / "build-verify/references-v10r-cal"
+CAL0_REF_CPU_BINARY = "2548abf526beaa00a97b79bb93e8028a8040209216be32c480e56f149bc57310"
 CAL0_REF_CPU_FP = "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f"
 CAL0_REF_GPU_FP = "361262057556b86f76ad24de5a6a47f23222be9bf3b5aa11dd8a75f0b30a5fa7"
 
@@ -168,16 +170,55 @@ class TestRecoveryRouting(unittest.TestCase):
 
     @unittest.skipUnless(BIN_CPU.exists(), "requires build-verify/mosaic_cohort_cowork_v10p")
     def test_cohort_cpu_fingerprint_matches_reference(self):
-        p = subprocess.run(
-            [str(BIN_CPU), "--arm", "A", "--phase", "cold", "--cal-case", "0",
-             "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8",
-             "--emit-step-fp", "1", "--no-stdout-traj"],
-            capture_output=True, text=True, timeout=120, check=True,
+        import numpy as np
+        from benchmarks import step_oracle as oracle
+        from tools.replay_recovery_evidence import compute_step_fingerprint
+
+        # Bind byte identity to the archived P06 executable. On every build
+        # verify both the ordinary arm and its shadow against an independent
+        # fingerprint and all accepted equations, including the 101 outputs.
+        binary = hashlib.sha256(BIN_CPU.read_bytes()).hexdigest()
+        cmd = [str(BIN_CPU), "--arm", "A", "--phase", "cold", "--cal-case", "0",
+               "--route", "RODAS5P_BANDED", "--rtol", "1e-6", "--atol", "1e-8",
+               "--emit-step-fp", "1"]
+        plain = subprocess.run(cmd, capture_output=True, timeout=120, check=True)
+        with tempfile.TemporaryDirectory() as td:
+            ledger = Path(td) / "cal0.jsonl"
+            shadow = subprocess.run(cmd + ["--audit-ledger", str(ledger)],
+                                    capture_output=True, timeout=120, check=True)
+            records = oracle.load_step_ledger(ledger)
+        self.assertEqual(hashlib.sha256(BIN_CPU.read_bytes()).hexdigest(), binary)
+        self.assertEqual(plain.stdout, shadow.stdout)
+        self.assertEqual(len(records), 136)
+        fp = compute_step_fingerprint(records)
+        if binary == CAL0_REF_CPU_BINARY:
+            self.assertEqual(fp, CAL0_REF_CPU_FP)
+        traj = np.frombuffer(plain.stdout, dtype="<f8").reshape(101, 256)
+        traj_sha = oracle.compute_traj_sha256(256, 101, 136, traj)
+        for run in (plain, shadow):
+            meta = json.loads(run.stderr.strip().splitlines()[-1])
+            self.assertTrue(meta["success"] and meta["natural_selection_eligible"])
+            self.assertFalse(meta["gpu"])
+            self.assertEqual(meta["fp_steps"], 136)
+            self.assertEqual(meta["counters"]["accepted_steps"], 136)
+            self.assertEqual(meta["step_fingerprint"], fp)
+            self.assertEqual(meta["traj_sha256"], traj_sha)
+        report = oracle.replay_step_ledger(
+            records, rhs=oracle.brusselator_1d_rhs, rodas_W_banded=oracle.brusselator_1d_jac_ab,
+            expected_accept_count=136, expected_rtol=1e-6, expected_atol=1e-8,
+            require_wrms_match=True, state_atol=1e-11, state_rtol=1e-11, traj_sha256=traj_sha,
         )
-        meta = json.loads(p.stderr.strip().splitlines()[-1])
-        self.assertEqual(meta["step_fingerprint"], CAL0_REF_CPU_FP)
-        self.assertEqual(meta["fp_steps"], 136)
-        self.assertTrue(meta["natural_selection_eligible"])
+        self.assertTrue(report["passed"], report["violations"])
+        self.assertEqual(report["false_acceptances"], 0)
+        self.assertEqual(report["audited_accept_count"], 136)
+        self.assertTrue(report["step_id_order_exact_match"])
+        np.testing.assert_array_equal(traj[0], records[0]["y0"])
+        np.testing.assert_allclose(traj[0, ::2], 1 + np.sin(2*np.pi*(np.arange(1,129)/129)),
+                                   rtol=0, atol=2e-15)
+        np.testing.assert_array_equal(traj[0, 1::2], np.full(128, 3.))
+        endpoints = {r["t1"]: r["y1"] for r in records}
+        for j in range(1, 101):
+            np.testing.assert_array_equal(traj[j], endpoints[0.1*j])
 
     @unittest.skipUnless(BIN_CUDA.exists() and CUDA_LIB.exists(), "requires CUDA cohort binary and .so")
     def test_cohort_serial_gpu_fp_and_probe_exclusion_and_early_cpu(self):

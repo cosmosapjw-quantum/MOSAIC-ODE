@@ -51,14 +51,21 @@ def test_analytic_exponential_cvode_library_smoke(tmp_path: Path) -> None:
 #include <sundials/sundials_context.h>
 #include <sunlinsol/sunlinsol_dense.h>
 #include <sunmatrix/sunmatrix_dense.h>
-static int rhs(realtype t, N_Vector y, N_Vector ydot, void *ud) {
+#if SUNDIALS_VERSION_MAJOR >= 7
+typedef sunrealtype test_real;
+#define TEST_COMM SUN_COMM_NULL
+#else
+typedef realtype test_real;
+#define TEST_COMM NULL
+#endif
+static int rhs(test_real t, N_Vector y, N_Vector ydot, void *ud) {
     (void)t; (void)ud;
     NV_Ith_S(ydot, 0) = -NV_Ith_S(y, 0);
     return 0;
 }
 int main(void) {
     SUNContext ctx = NULL;
-    if (SUNContext_Create(NULL, &ctx) != 0) return 1;
+    if (SUNContext_Create(TEST_COMM, &ctx) != 0) return 1;
     N_Vector y = N_VNew_Serial(1, ctx);
     NV_Ith_S(y, 0) = 1.0;
     void *mem = CVodeCreate(CV_BDF, ctx);
@@ -68,7 +75,7 @@ int main(void) {
     SUNMatrix A = SUNDenseMatrix(1, 1, ctx);
     SUNLinearSolver LS = SUNLinSol_Dense(y, A, ctx);
     if (!A || !LS || CVodeSetLinearSolver(mem, LS, A) != CV_SUCCESS) return 5;
-    realtype tret = 0.0;
+    test_real tret = 0.0;
     if (CVode(mem, 1.0, y, &tret, CV_NORMAL) < 0) return 6;
     double err = fabs(NV_Ith_S(y, 0) - exp(-1.0));
     CVodeFree(&mem); SUNLinSolFree(LS); SUNMatDestroy(A); N_VDestroy(y); SUNContext_Free(&ctx);
@@ -78,11 +85,15 @@ int main(void) {
 """,
         encoding="utf-8",
     )
+    # SUNDIALS 7 splits context management into the core library.
+    core = any(subprocess.check_output(["gcc", "-print-file-name=" + lib], text=True).strip() != lib
+               for lib in ("libsundials_core.a", "libsundials_core.so"))
     cp = subprocess.run(
         [
             "gcc", "-O2", str(src), "-o", str(exe),
             "-lsundials_cvode", "-lsundials_nvecserial",
-            "-lsundials_sunmatrixdense", "-lsundials_sunlinsoldense", "-lm",
+            "-lsundials_sunmatrixdense", "-lsundials_sunlinsoldense",
+            *(["-lsundials_core"] if core else []), "-lm",
         ],
         capture_output=True, text=True, check=False,
     )
@@ -254,11 +265,21 @@ def test_p04_external_json_invariants_when_present() -> None:
         assert isinstance(meta["adapter_implemented"], bool)
         assert isinstance(meta["dependency_installed"], bool)
     raw_path = Path(d["raw_log_path"])
-    assert raw_path.is_file()
-    assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == d["raw_log_sha256"]
+    # The producer writes the whole document, then adds its path and digest.
+    # Recreate that exact byte stream on any host. Check the HDD when present.
+    original = {k: v for k, v in d.items() if k not in ("raw_log_path", "raw_log_sha256")}
+    encoded = (json.dumps(original, indent=2, allow_nan=False) + "\n").encode()
+    assert hashlib.sha256(encoded).hexdigest() == d["raw_log_sha256"]
+    if raw_path.exists():
+        assert raw_path.read_bytes() == encoded
+    fixture = ROOT / "tests/fixtures/recovery/external_logs.json"
+    logs = json.loads(fixture.read_text(encoding="utf-8"))
+    assert len(logs) == 72 and set(logs) == {c["key"] for c in d["cells"]}
     for c in d["cells"]:
-        assert Path(c["raw_log_path"]).is_file()
-        assert hashlib.sha256(Path(c["raw_log_path"]).read_bytes()).hexdigest() == c["raw_log_sha256"]
+        saved = logs[c["key"]].encode("utf-8")
+        assert hashlib.sha256(saved).hexdigest() == c["raw_log_sha256"]
+        if raw_path.exists() or Path(c["raw_log_path"]).exists():
+            assert Path(c["raw_log_path"]).read_bytes() == saved
         if c["status"] == "matched":
             pt = c["paired_timing"]
             assert c["speed_ratio"] is not None and pt["pairs"] == 15

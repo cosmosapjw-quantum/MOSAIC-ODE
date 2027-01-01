@@ -163,9 +163,11 @@ def test_package_json_invariants_and_no_cross_runtime_pooling() -> None:
 
     # Confirm package_manifest.json on disk matches recorded file & receipt digests.
     mp = Path(data["package_manifest_path"])
-    assert mp.is_file()
-    assert sha256_file(mp) == data["package_manifest_file_sha256"]
-    assert _strict_load(mp)["receipt_sha256"] == data["package_manifest_receipt_sha256"]
+    archived = ROOT / "tests/fixtures/recovery/package_manifest.json"
+    assert sha256_file(archived) == data["package_manifest_file_sha256"]
+    assert _strict_load(archived)["receipt_sha256"] == data["package_manifest_receipt_sha256"]
+    if mp.exists():
+        assert mp.read_bytes() == archived.read_bytes()
 
     # Confirm S01 rollback SHA match and exact numeric parity.
     rb = data["rollback_rehearsal"]
