@@ -1,0 +1,417 @@
+{
+  "plan_id": "MOSAIC-RECOVERY-20270101",
+  "id": "P01",
+  "title": "후보의 출처와 지원 범위",
+  "status": "achieved",
+  "decision_scope": "HOLD (candidate A frozen for downstream P03/P05/P06/P11; no release/launch authority; NODE_CLOSEOUT.json deferred to parent independent review)",
+  "candidate_id": "A",
+  "source_identity": {
+    "branch": "research/production-recovery-20270101",
+    "head_commit": "877a16d7b2c4413a9e2263780d4467ab40c1ae61",
+    "head_tree": "df44627152d479e79826a863c1d51aa311dd9b7e",
+    "s10_base_commit": "db020119df53de7cacfe2f21b216c5c034a89744",
+    "s10_base_tree": "57e5a0bdd7557bf09341cc577c4dd1a1cb76cf0d",
+    "pcr_reference_commit": "fcb714a34cb4d27d52b6bd5374f6b66313657cd6",
+    "pcr_reference_tree": "667ca441b4e6f044f062f40e940292d53b2fb1a5",
+    "common_merge_base_commit": "56c7211db6dcdbc6ab5108feb6dbf6e4ad83eceb",
+    "source_files_modified_in_p01": []
+  },
+  "dirty_file_isolation": {
+    "dirty_files_vs_head": [
+      {
+        "path": "AGENTS.md",
+        "reason": "Pre-existing uncommitted local workstation 200 GB reserve policy block (BEGIN WORKSTATION RESERVE 20261226); preserved untouched."
+      },
+      {
+        "path": "research/production_recovery_20270101/EXECUTION_STATE.json",
+        "reason": "Parent orchestrator set P01 and P02 to running; untouched by Subagent A."
+      }
+    ],
+    "source_files_dirty": false,
+    "concurrent_subagent_b_owned_excluded": [
+      "tools/replay_recovery_evidence.py",
+      "tests/test_recovery_attest.py",
+      "research/production_recovery_20270101/P02/"
+    ]
+  },
+  "inputs_sha256": {
+    "docs/ssot/production-recovery-20270101/DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "docs/ssot/production-recovery-20270101/DEVELOPMENT_PLAN_KO.md": "3706a671bad64883df8b4d601867f790703ef572416d926a1041cf6bece3f05d",
+    "docs/ssot/production-recovery-20270101/HANDOFF_KO.md": "523c6951bc0d5f1ff8f4d463e172a7b3c0045d7e59879e2a75cc004a0688c784",
+    "docs/ssot/mosaic-v1.0q-qualification-20261226/SHA256SUMS": "ca71c6bf16976a1b995482392575945b75da7cc0dc5444bcf70285a90676945c",
+    "docs/ssot/mosaic-shared-20261230/SHA256SUMS": "a2e487862976495b9a24dd304f46d43f6a6766a6ad8351d17672ec1a86ffb0b5",
+    "research/mosaic_shared_20261230/S01/BUILD.json": "0a5ea2380d36d592a37f7cf880f72b4dbdf8e1533d4026564a72032626a8d971",
+    "research/mosaic_shared_20261230/S10/RELEASE_DECISION.json": "54191cc72a7964c80214ced8d52fee9fdba69486ccb894bad41b03596cd2c7fb",
+    "research/production_recovery_20270101/PROBE.json": "572d060d292bf00ce277027e897d0725676e807ebd0bb7b1f2d98c3b81a713b1",
+    "research/production_recovery_20270101/RESULTS.json": "986163d838491594bbb3c6fba83e3d6301907e5149f0607f3fa3d2eed72a56a7",
+    "research/production_recovery_20270101/THEORY_KO.md": "90fff10ab72f9743909922bd1012488bd52485f1ea71506e9201bdf0e2616069",
+    "CMakeLists.txt": "a579b83b28601515cb797863c1d4c246a203313d789d4e3e81ca6d81b195665d",
+    "setup.py": "c9fb7827ac34ea65bdf09ca4bb0eafde0d1327177347df46033b449937953406",
+    "pyproject.toml": "2d4505022d9cd6973f0f5fbb9f1fe9f6d3e4af26c99b32c0edfa4e0ea02d9f5a",
+    "scripts/verify_preproduct.sh": "48b37acfad221012684313a9e5790c119e3da58615b39fded19fef8f6e0d457b",
+    "cpp/cowork/integrated_driver.cpp": "de37fb0f7e0f18bcdccaf8affa4c83fa81ba91955032aaa68648ebadf5778ef5",
+    "cpp/cowork/companion_loader.cpp": "40ee2caef6a70a789b3867b4024f90b381e7025377f4a896473b59560ee21ac1",
+    "cpp/python_module.cpp": "3385e58e07ec95f71fe95f77607a9946589f16d9d18d474ab1d3f8a7d81b5a1f",
+    "src/mosaic_ode/api.py": "91d923a1cf4975e8e6ff665a65ef311df90ec4392812cc436ec12fcc5f011fe6",
+    "benchmarks/cohort_cowork_v10p.cpp": "dbf7995e28ddeb133b2723fac767c7f5dceca8ccc083187f4e0b60186761cce8"
+  },
+  "three_tree_mapping": {
+    "ancestry_note": "db020119 (S10) and fcb714a3 (PCR/orbit) are sibling branches from merge-base 56c7211db6dcdbc6ab5108feb6dbf6e4ad83eceb; 877a16d7 descends from db020119.",
+    "diff_counts": {
+      "56c7211_to_db020119": 51,
+      "db020119_to_877a16d7": 23,
+      "56c7211_to_fcb714a3": 71,
+      "db020119_to_fcb714a3": 118,
+      "877a16d7_to_fcb714a3": 136
+    },
+    "overlaps": {
+      "56c7211_to_db020119_and_fcb714a3": [
+        "benchmarks/cohort_cowork_v10p.cpp",
+        "benchmarks/shared_probe.py",
+        "benchmarks/step_oracle.py",
+        "cuda/device_trajectory_kernels.cu"
+      ],
+      "db020119_to_877a16d7_and_56c7211_to_fcb714a3": [
+        "benchmarks/cohort_cowork_v10p.cpp"
+      ],
+      "56c7211_to_db020119_and_db020119_to_877a16d7": [
+        "benchmarks/cohort_cowork_v10p.cpp",
+        "benchmarks/run_shared_cost.py",
+        "tests/test_shared_cost_runner.py",
+        "tests/test_shared_release.py",
+        "tools/validate_mosaic_shared.py"
+      ]
+    },
+    "selection_decision": "Keep 877a16d7 untouched as Candidate A. Do NOT cherry-pick or merge fcb714a3 into P01: all S01-S10 safety/audit/test/ledger diffs would regress if replaced wholesale, Block-CR/Warp-PCR belongs to P05 comparison, and D4 orbit reduction requires formal boundary/IC invariance proof before any optional adoption.",
+    "categories": [
+      {
+        "category": "selected",
+        "origin": "877a16d7 (on top of db020119)",
+        "rationale": "Preserves all S01-S10 audit/error/test contracts plus recovery DAG, prefix-budget probe guards, Schur reference, LOCO interval checks, and hardened release validators.",
+        "files": [
+          "benchmarks/cohort_cowork_v10p.cpp",
+          "benchmarks/recovery_experiment.py",
+          "benchmarks/recovery_loco.py",
+          "benchmarks/recovery_probe.py",
+          "benchmarks/recovery_schur.py",
+          "benchmarks/run_shared_cost.py",
+          "docs/ssot/production-recovery-20270101/DAG.json",
+          "docs/ssot/production-recovery-20270101/DEVELOPMENT_PLAN_KO.md",
+          "docs/ssot/production-recovery-20270101/HANDOFF_KO.md",
+          "research/production_recovery_20270101/{EXECUTION_STATE.json,PROBE.json,README.md,RESULTS.json,THEORY_KO.md,verify_theory.py}",
+          "tests/test_recovery_experiment.py",
+          "tests/test_recovery_plan.py",
+          "tests/test_recovery_prefix.py",
+          "tests/test_recovery_schur.py",
+          "tests/test_shared_cost_runner.py",
+          "tests/test_shared_release.py",
+          "tools/validate_mosaic_shared.py",
+          "tools/validate_production_recovery.py"
+        ]
+      },
+      {
+        "category": "unchanged_base_safety_contracts",
+        "origin": "db020119 (kept intact in 877a16d7)",
+        "rationale": "S01-S10 audit I/O error checks, PolyAutoSession step-index relay, BDF non-finite RHS failures, step_audit_jsonl finite/error checks, CUDA pytest marker, verify_preproduct.sh bounds, and single-slab ArenaSlabPlanner.",
+        "files": [
+          "cpp/cowork/integrated_driver.cpp",
+          "cpp/integrators/bdf_nordsieck.cpp",
+          "cpp/integrators/poly_session.cpp",
+          "cpp/python_module.cpp",
+          "cuda/device_trajectory_kernels.cu",
+          "include/mosaic_ode/poly_session.hpp",
+          "include/mosaic_ode/step_audit_jsonl.hpp",
+          "pyproject.toml",
+          "scripts/verify_preproduct.sh",
+          "benchmarks/cvode_shared_driver.c",
+          "benchmarks/run_shared_external.py",
+          "benchmarks/run_shared_numerics.py",
+          "benchmarks/run_v10q_campaign.py",
+          "benchmarks/shared_probe.py",
+          "benchmarks/step_oracle.py",
+          "tests/test_shared_external.py",
+          "tests/test_shared_numerics.py",
+          "tests/test_shared_oracle.py",
+          "tests/test_v10p_factorial.py",
+          "tests/test_v10q_build_identity.py",
+          "tests/test_v10q_step_oracle.py",
+          "research/mosaic_shared_20261230/ (25 files touched by db020119..fcb714a3; 35 total files in db020119)"
+        ]
+      },
+      {
+        "category": "rejected_unsafe",
+        "origin": "db020119..fcb714a3 direct diff (reversions caused by branching at 56c7211)",
+        "rationale": "Applying fcb714a3 directly over db020119/877a16d7 would silently strip safety checks, audit error propagation, non-finite RHS rejection, build/test guards, and historical S01-S10/recovery ledgers.",
+        "items": [
+          "cpp/cowork/integrated_driver.cpp: removes audit_writer.close() and audit_writer.has_io_error() failure check (line 2687-2692)",
+          "cpp/integrators/bdf_nordsieck.cpp: removes non-finite/error RHS fail-closed return MOSAIC_NUMERICAL_FAILURE (lines 833-837, 1020-1024)",
+          "cpp/integrators/poly_session.cpp & include/mosaic_ode/poly_session.hpp: removes PolyAutoSession::audit_relay step-index continuity across method switches",
+          "cpp/python_module.cpp: removes audit_writer.has_io_error() PyExc_OSError check (lines 2114-2121)",
+          "include/mosaic_ode/step_audit_jsonl.hpp: removes io_error_ tracking, isfinite checks, true rec.step_index emission, and order parameter",
+          "pyproject.toml: deletes pytest 'cuda' marker definition",
+          "scripts/verify_preproduct.sh: drops BUILD_JOBS=2, MOSAIC_REQUIRE_CUDA/MOSAIC_SKIP_CUDA_VERIFY, and unified run_static_checks",
+          "research/mosaic_shared_20261230/ (S01-S10 ledgers & RELEASE_DECISION.json) and 877a16d7 recovery files/tests/validators: deleted by direct diff"
+        ]
+      },
+      {
+        "category": "deferred_to_P05",
+        "origin": "56c7211..fcb714a3",
+        "rationale": "Single-CTA Block-CR/Warp-PCR, lean-init workspace, and host init phase tracing are experimental GPU comparison candidates requiring P05 equal-W, sanitizer, noncommuting/unaligned, and failure-recovery testing without dropping db020119 ArenaSlabPlanner.",
+        "files": [
+          "CMakeLists.txt (MOSAIC_S06_LEAN_INIT, MOSAIC_S06_HYBRID, MOSAIC_S06_PROFILE_INIT options)",
+          "cuda/s06_block_cr.cuh",
+          "cuda/s06init_trace.cuh",
+          "cuda/device_trajectory_kernels.cu (s06_cr / lean_init / PhaseTrace hunks)",
+          "tests/cuda/test_s06_block_cr.cu",
+          "tests/cpp/s06_failure_companion.cpp",
+          "tests/cpp/test_s06_wrms.cpp",
+          "benchmarks/s06_block_cr.py",
+          "benchmarks/s06_pcr8_control.py",
+          "benchmarks/s06_primary_context.cpp",
+          "tests/test_s06_block_cr.py"
+        ]
+      },
+      {
+        "category": "reference_only",
+        "origin": "56c7211..fcb714a3",
+        "rationale": "D4 orbit multiplicity reduction is deferred/optional and only allowed when boundary and IC group invariance are formally proven (R4/P05). Remaining s06 harness/evidence files are read-only cross-reference inputs; step_oracle.py hunk is already superseded by db020119 lines 674-679.",
+        "files": [
+          "cpp/integrators/dopri5_session.cpp (advance_one_orbit_step / multiplicity weights - deferred_optional_patch)",
+          "include/mosaic_ode/poly_backbone.hpp (advance_one_orbit_step declaration - deferred_optional_patch)",
+          "benchmarks/s06_orbits.hpp (SquareOrbits/StageLog - deferred_optional_patch)",
+          "benchmarks/step_oracle.py (superseded_by_base: db020119 already enforces _strict_float and bwd_rep < 0.0)",
+          "benchmarks/shared_probe.py (P07 reference only)",
+          "benchmarks/calibrate_v10q_cost.py",
+          "benchmarks/s06_{cold_floor,context,controls,cpu_science,device,independent,ledger,overlap,pairs,results}.py",
+          "tests/cpp/test_s06_orbits.cpp",
+          "tests/test_s06_{archive,cold_floor,cuda_evidence,independent,native}.py",
+          "tests/test_shared_probe.py",
+          "research/s06_cold_ivp_20261230/ & research/s06_cuda_20261230/ (36 files)"
+        ]
+      }
+    ]
+  },
+  "runtime_entrypoint_trace": {
+    "public_product_path": [
+      "src/mosaic_ode/api.py (Path 1 lines 936-1021 for case_id; line 1025 is the following module_flags guard; Path 2 rhs_expr; Path 3 LAWSON; Path 4 Python callable)",
+      "weaveode._native.solve_ivp_mosaic (src/weaveode/_native.cpython-312-x86_64-linux-gnu.so)",
+      "cpp/python_module.cpp:1031-1347 (py_solve_ivp_mosaic, releases GIL via Py_BEGIN_ALLOW_THREADS at lines 1293-1295)",
+      "cpp/cowork/integrated_driver.cpp:1565-3248 (mosaic_ode::solve_ivp_mosaic)"
+    ],
+    "benchmark_driver_path": "benchmarks/cohort_cowork_v10p.cpp (standalone C++ executable build-verify/mosaic_cohort_cowork_v10p)",
+    "exact_divergences_to_resolve_in_p06": [
+      {
+        "location": "cpp/cowork/integrated_driver.cpp:1688-1689",
+        "finding": "Unconditionally overrides mosaic_query_capabilities_v2 output with caps.gpu_cowork_eligible = 1u; caps.shadow_probe_eligible = 1u.",
+        "cohort_behavior": "benchmarks/cohort_cowork_v10p.cpp:1695-1699 preserves queried caps without override.",
+        "owner_node": "P06"
+      },
+      {
+        "location": "cpp/cowork/integrated_driver.cpp:1694-1698",
+        "finding": "Passes hardcoded TimeRange{5.0e6, 2.0e7} (CPU 5-20 ms) and TimeRange{2.0e6, 8.0e6} (GPU 2-8 ms) to WorkModelColdGate::decide_cold_tier.",
+        "cohort_behavior": "benchmarks/cohort_cowork_v10p.cpp uses explicit CLI bounds; causal-gate --probe-prefix-budget requires 5*(paid+u+init) <= 4*a and abstains on missing/invalid bounds.",
+        "owner_node": "P06"
+      },
+      {
+        "location": "cpp/cowork/integrated_driver.cpp:1935,2158,2418,2492,3006",
+        "finding": "Public driver calls pde_api()->window_bdf1_solve_host, pde_api()->rodas5p_brusselator_pcr_step_host, vector_api(), api()->probe_create, and traj_api()->jfnk_bdf_solve_host; it does NOT invoke whole-trajectory rodas5p_brusselator_trajectory_host or erk2d_trajectory_host.",
+        "cohort_behavior": "benchmarks/cohort_cowork_v10p.cpp invokes whole-trajectory traj_api()->rodas5p_brusselator_trajectory_host and traj_api()->erk2d_trajectory_host.",
+        "owner_node": "P06"
+      }
+    ]
+  },
+  "support_contract": {
+    "required_cpu_profile": {
+      "os": "Linux cosmosapjw 7.0.0-56-generic #56~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC x86_64",
+      "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 (-std=c++20 -O3 -Wall -Wextra -Wpedantic)",
+      "cmake": "3.28.3 (Release, WEAVEODE_ENABLE_CUDA=OFF, WEAVEODE_ENABLE_NVRTC=OFF, WEAVEODE_ENABLE_LIBTORCH=OFF, MOSAIC_PACKAGE_GPU=OFF)",
+      "python_requires": ">=3.11",
+      "python_verified_runtimes": {
+        "3.12.3": {"venv": ".venv", "numpy": "2.5.4", "scipy": "1.18.1", "torch": "2.15.0+cu132", "pytest": "9.2.0", "scope": "full mosaic_ode + weaveode._native + Suite A/B"},
+        "3.11.18": {"path": "/usr/bin/python3.11", "torch_installed": false, "scope": "S01 rollback wheel ABI only (not re-imported with torch in P01)"},
+        "3.13.7": {"path": "/home/cosmosapjw/.local/bin/python3.13", "torch_installed": false, "scope": "S01 rollback wheel ABI only (not re-imported with torch in P01)"}
+      },
+      "c_abi_version": 2,
+      "derivative_policies": {
+        "MOSAIC_DERIV_FORBIDDEN": 0,
+        "MOSAIC_DERIV_PROVIDED_ONLY": 1,
+        "MOSAIC_DERIV_ALLOW_FD": 2
+      },
+      "status_codes": {
+        "MOSAIC_OK": 0,
+        "MOSAIC_INVALID_ARGUMENT": 1,
+        "MOSAIC_NUMERICAL_FAILURE": 2,
+        "MOSAIC_INTERNAL_ERROR": 3,
+        "MOSAIC_UNSUPPORTED_CAPABILITY": 4,
+        "MOSAIC_PERMISSION_DENIED": 5,
+        "MOSAIC_CALLBACK_FAILURE": 6,
+        "MOSAIC_RESOURCE_EXHAUSTED": 7,
+        "MOSAIC_GUARD_OVERLAP": 8
+      },
+      "refusal_code_range": "0..16 (MOSAIC_REFUSAL_NONE..MOSAIC_REFUSAL_EVENTS_REQUIRE_DENSE_OUTPUT)"
+    },
+    "optional_cuda_companion_profile": {
+      "inherits_prior_companion_qualification": false,
+      "gpu": "NVIDIA GeForce RTX 3070 Ti",
+      "compute_capability": "8.6 (sm_86)",
+      "driver_version": "620.73.04",
+      "cuda_toolkit": "13.5 (V13.5.79)",
+      "vram_observed": "7768 MiB free / 8192 MiB total (instantaneous snapshot)",
+      "companion_sub_abi_versions": {
+        "MOSAIC_FAST_CUDA_ABI_VERSION": 1,
+        "MOSAIC_FAST_CUDA_PDE_ABI_VERSION": 1,
+        "MOSAIC_FAST_CUDA_VECTOR_ABI_VERSION": 1,
+        "MOSAIC_FAST_CUDA_TRAJ_ABI_VERSION": 1,
+        "MOSAIC_FAST_CUDA_NVRTC_ABI_VERSION": 1
+      },
+      "dlopen_flags": "RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE",
+      "existing_cache_cmake_cuda_architectures": "75",
+      "existing_libmosaic_cuda_fast_fatbin_contents": "8 sm_86 cubin, 8 sm_75 cubin, 8 sm_75 ptx (inspected via cuobjdump; pre-existing Dec 30 binary, NOT rebuilt or qualified in P01)",
+      "existing_libmosaic_nvrtc_fast_fatbin_contents": "0 embedded cubin/ptx (host C++ + NVRTC JIT compiler)",
+      "qualification_owner": "P05"
+    }
+  },
+  "rollback_wheels_s01": {
+    "directory": "/media/cosmosapjw/backup/mosaic_shared_20261230_runs/s01/wheels",
+    "manifest": "research/mosaic_shared_20261230/S01/BUILD.json",
+    "all_match_build_json": true,
+    "companion_libs_bundled": 0,
+    "wheels": [
+      {
+        "wheel": "mosaic_ode-0.2.0a0-cp311-cp311-linux_x86_64.whl",
+        "sha256": "e8980c69a4bd4d43a2e8b17cd369941246a6170e321feaaf73c901ecabd40126",
+        "size": 2101354,
+        "native": ["weaveode/_native.cpython-311-x86_64-linux-gnu.so"]
+      },
+      {
+        "wheel": "mosaic_ode-0.2.0a0-cp312-cp312-linux_x86_64.whl",
+        "sha256": "66d35064c2f0655b850760f7da4e5da8578614d65d828cb279a336369f9533dc",
+        "size": 2086291,
+        "native": ["weaveode/_native.cpython-312-x86_64-linux-gnu.so"]
+      },
+      {
+        "wheel": "mosaic_ode-0.2.0a0-cp313-cp313-linux_x86_64.whl",
+        "sha256": "231656c7e9703ad8e4e263ec4c3dd5be1c4538ee4bf89496fcdba5e297137eaf",
+        "size": 2091853,
+        "native": ["weaveode/_native.cpython-313-x86_64-linux-gnu.so"]
+      }
+    ]
+  },
+  "immutability_checks": {
+    "q_ssot_checksums": "11/11 OK",
+    "q_node_checksums": "105/105 OK (research/mosaic_v10q_qualification/N01..N10/SHA256SUMS)",
+    "shared_lock_checksums": "28/28 OK",
+    "prior_execution_states_unchanged_vs_db020119": {
+      "research/mosaic_v10/EXECUTION_STATE.json": true,
+      "research/mosaic_v10p_prodgrade/EXECUTION_STATE.json": true,
+      "research/mosaic_v10r_promote/EXECUTION_STATE.json": true,
+      "research/mosaic_v10q_qualification/EXECUTION_STATE.json": true,
+      "research/mosaic_shared_20261230/EXECUTION_STATE.json": true
+    }
+  },
+  "artifacts_sha256": {
+    "build-verify/libweaveode_core.a": {
+      "sha256": "a280687e0c2ac5612d67cbab8c1109a5938192ac3c90125caa8f6f403ef5e555",
+      "size": 637172,
+      "rebuilt_in_p01": false,
+      "build_action": "reused_up_to_date_incremental",
+      "pre_build_sha256": "a280687e0c2ac5612d67cbab8c1109a5938192ac3c90125caa8f6f403ef5e555"
+    },
+    "build-verify/mosaic_cohort_cowork_v10p": {
+      "sha256": "f67d788c3a18d54eb2aa59678f5c2c8b293dca734dcbe24f7016aa534f42527e",
+      "size": 350864,
+      "rebuilt_in_p01": true,
+      "build_action": "compiled_and_relinked",
+      "pre_build_sha256": "5deee7154e7ca0053b01c2a6d8b9cf72891c21248d7e8a1e822444ce624198c6"
+    },
+    "build-verify/mosaic_native_factorial_driver": {
+      "sha256": "7aff2cde0468fb0330b1591513dd88806a9fd0b9789c1f6722225c682bb0868a",
+      "size": 261312,
+      "rebuilt_in_p01": false,
+      "build_action": "reused_up_to_date_incremental"
+    },
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": {
+      "sha256": "f14a8a4d1e9ea9e4512df8fcd0b20f349ff85c6ede905d89d3013ae27eb275d0",
+      "size": 5446712,
+      "rebuilt_in_p01": false,
+      "build_action": "reused_up_to_date_incremental",
+      "pre_build_sha256": "f14a8a4d1e9ea9e4512df8fcd0b20f349ff85c6ede905d89d3013ae27eb275d0"
+    },
+    "build-cuda-verify/libmosaic_cuda_fast.so": {
+      "sha256": "de6e9349431dd55e59c51ecbb8db54bfe6e272faad8ed95e0960b63698bade71",
+      "size": 4869288,
+      "rebuilt_in_p01": false,
+      "inherits_qualification": false
+    },
+    "build-cuda-verify/libmosaic_nvrtc_fast.so": {
+      "sha256": "62030e0d1ed2b69ec56e865e730bed3e50e985d316df06edee9997ac8ca46e2e",
+      "size": 186904,
+      "rebuilt_in_p01": false,
+      "inherits_qualification": false
+    },
+    "build-cuda-verify/libmosaic_gpu.a": {
+      "sha256": "0126e1d5012e3d17444f49ec274f4e96498e135a55fec6aebcd4f4f9d542ae3a",
+      "size": 475682,
+      "rebuilt_in_p01": false,
+      "inherits_qualification": false
+    }
+  },
+  "commands": [
+    "export PATH=\"/usr/local/cuda-13.5/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1",
+    "git research admit 500000000",
+    ".venv/bin/python -B setup.py build_ext --inplace",
+    "cmake -S . -B build-verify -DCMAKE_BUILD_TYPE=Release",
+    "cmake --build build-verify --parallel 2",
+    "cmake --build build-verify --target mosaic_cohort_cowork_v10p --parallel 2",
+    "ctest --test-dir build-verify --output-on-failure",
+    ".venv/bin/python -B -m pytest -p no:cacheprovider -q --ignore=tests/test_recovery_attest.py",
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_*.py --ignore=tests/test_recovery_attest.py tests/test_shared_cost_runner.py tests/test_shared_release.py",
+    ".venv/bin/python -B -m pytest -v -p no:cacheprovider tests/test_recovery_prefix.py",
+    ".venv/bin/python -B harness/tools/validate_harness.py",
+    ".venv/bin/python -B tools/validate_mosaic_v10q.py",
+    ".venv/bin/python -B tools/validate_mosaic_shared.py --self-test",
+    ".venv/bin/python -B tools/validate_production_recovery.py",
+    ".venv/bin/python -B -m benchmarks.recovery_experiment",
+    ".venv/bin/python -B research/production_recovery_20270101/verify_theory.py",
+    "git diff --check"
+  ],
+  "verification": {
+    "build_rc": 0,
+    "ctest_build_verify": "10/10 passed in 0.07s (RC=0)",
+    "pytest_full_excluding_attest": "353 passed, 112 subtests passed in 81.00s (RC=0)",
+    "pytest_suite_b_excluding_attest": "41 passed, 112 subtests passed in 1.85s (RC=0)",
+    "pytest_recovery_prefix_isolated": "2 passed in 0.07s (0 skipped, RC=0)",
+    "validate_harness": "PASS (41 required files + v1.0/v1.0r/v1.0p DAGs, RC=0)",
+    "validate_mosaic_v10q": "PASS (10 nodes, RC=0)",
+    "validate_mosaic_shared_self_test": "PASS (locked=28, negative_tests=7, RC=0)",
+    "validate_production_recovery": "PASS (decision=HOLD, launch_authority=false, release_authority=false, RC=0)",
+    "recovery_experiment": "PASS (RC=0, CPU diagnostic only)",
+    "verify_theory": "PASS (RC=0)",
+    "git_diff_check": "PASS (RC=0)",
+    "excluded_due_to_concurrent_p02": "tests/test_recovery_attest.py (owned by Subagent B)"
+  },
+  "raw_logs_hdd": {
+    "directory": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P01",
+    "files": {
+      "build.log": {"sha256": "43e30d8d6226fdd668157008813fb049e76a5027c001c2938a90f3be2c352418", "size": 1217},
+      "pytest_full.log": {"sha256": "99d07d2b49b6d7c5f8f02b88ff11abdb802b4925fe425b41e6f7104e2678919b", "size": 476},
+      "pytest_suite_b.log": {"sha256": "f544fc9a03d71b1465c3435253ec81d490b9ffede17122397f209a364472be3e", "size": 160},
+      "suite_static_ctest.log": {"sha256": "fa67d708ce743c096898750b07e37e1c921b3f44d7799c763c1b6a101d6390aa", "size": 6696}
+    }
+  },
+  "storage": {
+    "admit_peak_bytes": 500000000,
+    "admit_rc": 0,
+    "nvme_free_before_bytes": 216306585600,
+    "nvme_free_after_bytes": 216238649344,
+    "nvme_reserve_target_bytes": 200000000000,
+    "hdd_free_before_bytes": 490976419840,
+    "hdd_free_after_bytes": 490914934784
+  },
+  "failures": [],
+  "notes": [
+    "No CUDA companion rebuild or compute-sanitizer run performed in P01 (assigned to P05).",
+    "integrated_driver.cpp capability override and hardcoded TimeRange{5e6,2e7}/{2e6,8e6} documented without modification (assigned to P06).",
+    "NODE_CLOSEOUT.json intentionally omitted pending parent independent review and commit SHA lock."
+  ]
+}

@@ -3,14 +3,14 @@
   "decision": "HOLD",
   "nodes": {
     "P01": {
-      "status": "pending",
+      "status": "achieved",
       "reason": null,
-      "receipt_sha256": null
+      "receipt_sha256": "958bba45bc33b6c7e0e6c00aecb656fe60d1b20bc22e1057d60b4d8c8721ad7f"
     },
     "P02": {
-      "status": "pending",
+      "status": "achieved",
       "reason": null,
-      "receipt_sha256": null
+      "receipt_sha256": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81"
     },
     "P03": {
       "status": "pending",

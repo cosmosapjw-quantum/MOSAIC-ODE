@@ -1,0 +1,228 @@
+{
+  "id": "P02",
+  "plan_id": "MOSAIC-RECOVERY-20270101",
+  "status": "achieved",
+  "decision_context": "HOLD",
+  "release_eligible": false,
+  "release_authority": false,
+  "launch_authority": false,
+  "base_commit": "877a16d7b2c4413a9e2263780d4467ab40c1ae61",
+  "base_tree": "df44627152d479e79826a863c1d51aa311dd9b7e",
+  "artifacts": {
+    "verifier": {
+      "path": "tools/replay_recovery_evidence.py",
+      "sha256": "5f6b051b10e22b5ffa1312635d28a4de0cc0d6d3db063ecf8a61e74c11705181"
+    },
+    "test_suite": {
+      "path": "tests/test_recovery_attest.py",
+      "sha256": "42fe46ea2f56fa11c2167caf32ff33e4933c6471fae78f707a56e43ae73607eb"
+    },
+    "theory_ko": "research/production_recovery_20270101/P02/THEORY_R1_R10_KO.md",
+    "hdd_logs_dir": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P02",
+    "hdd_s10_replay_log": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P02/s10_replay.json",
+    "hdd_cal0_replay_log": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P02/cal0_replay.json",
+    "hdd_pytest_attest_log": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P02/pytest_attest.log",
+    "hdd_pytest_b_suite_log": "/media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P02/pytest_b_suite.log"
+  },
+  "independence": {
+    "zero_imports_from_benchmarks": true,
+    "zero_imports_from_existing_validators": true,
+    "enforced_by_ast_test": true,
+    "read_only_on_evidence_directories": true,
+    "cal0_directory_mtime_size_unchanged": true
+  },
+  "step_fingerprint_spec": {
+    "version": "MOSAIC-STEP-FP-V1",
+    "algorithm": "SHA-256 rolling chain over little-endian binary frames",
+    "init_digest": "SHA256(b'MOSAIC-STEP-FP-V1\\x00')",
+    "step_frame": "h_k (32B) || uint64_le(step_id) || float64_le(t0) || float64_le(t1) || uint64_le(dim) || float64_le[dim](y1)",
+    "update": "h_{k+1} = SHA256(step_frame)",
+    "frame_bytes_formula": "64 + 8 * dim",
+    "output": "lowercase 64-hex digest of h_N",
+    "measured_python_overhead_cal0_cpu_abstain": {
+      "step_count": 136,
+      "dim": 256,
+      "repeats": 20,
+      "total_hashed_bytes": 287232,
+      "fingerprint": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f",
+      "python_preparsed_bytes_total_us": 198.99705,
+      "python_preparsed_bytes_per_step_us": 1.4632136029411764,
+      "python_record_total_us": 10354.14985,
+      "python_record_per_step_us": 76.13345477941176,
+      "note": "Preparsed float64-byte hashing proxies native C++ byte-level cost (~3.36% of 5.92 ms CPU baseline even in Python hashlib); full JSON-dict parsing path runs offline."
+    }
+  },
+  "test_matrix": {
+    "pytest_attest_total": 30,
+    "pytest_attest_passed": 30,
+    "pytest_attest_failed": 0,
+    "pytest_attest_skipped": 0,
+    "tamper_detection_rate": 1.0,
+    "false_positive_rate_on_positive_fixtures": 0.0,
+    "review_fixes_verified": {
+      "major_findings_fixed": 5,
+      "minor_findings_fixed": 5,
+      "items": [
+        "MAJOR-1: timed_internal_step_count/timed_false_acceptances remain null unless meta.step_fingerprint itself is present, valid 64-hex, and matches computed (and expected) fingerprint; added require_timed_fingerprint.",
+        "MAJOR-2: strict 64-hex validation on binary_sha256, traj_sha256, and reference_sha256; required meta.binary_sha256 when binary_path given; cross-check meta.reference_sha256 vs disk; required meta.traj_sha256 by default; added require_binary_bytes and binary_bytes_hashed.",
+        "MAJOR-3: time_band bound to blk // 5 or SHA-256-locked preregistered_band_map; blocks intra-cell relabeling.",
+        "MAJOR-4: NFKC + Cf/Cc/Cs-stripped casefolded issuer canonicalization recursively across issuer/publisher/signer/author/org; reject rep.receipt_sha256 == pkg_file_sha; require package_file_sha256 binding for files; require non-empty 64-hex replay.outputs.",
+        "MAJOR-5: near-duplicate LOCO covariate (rel_tol<=1e-6) and target vector (rel_tol<=1e-9) clone rejection; explicit calibration_rows param for calibration_frozen PI95 recomputation with pi95_recomputed flag and require_pi95_recomputation option.",
+        "MINOR-1: reject negative launch_count/gpu_suffix_steps and non-bool cpu_fallback/companion_loaded; enforce declared meta.derivative_policy even when expected_derivative_policy=None; check both meta & counters and both derivative_mode_used & deriv_mode without masking.",
+        "MINOR-2: exact uint64 bit-equality on every initial/clipped endpoint (even in mixed dense trajectories, catches -0.0 vs +0.0); reject trailing steps past meta.t_end; default continuity_tol=0.0 bit-exact y0==prev_y1.",
+        "MINOR-3: verify_cal0_archive validates plain_meta.step_fingerprint == shadow step_fingerprint whenever emitted.",
+        "MINOR-4: verify_confirmation_stats requires explicit GPU non-fallback fields (companion_loaded=True, launch_count>0, fallback_count=0, cpu_fallback=False), strict int outputs/PIDs, and cross-checks claimed overall_ratio and ratio_ci95.",
+        "MINOR-5: partial oracle (rhs with rodas_W_banded=None) reports ode_equations_replayed=False and null wrms/bwd; Python NaN/Inf in frozen_folds caught as nonfinite_frozen_fold; verify_loco_design returns synthetic_only and release_eligible=False."
+      ]
+    },
+    "negative_injection_categories_passed": 13,
+    "negative_injection_categories_total": 13,
+    "negative_cases": [
+      {"id": 1, "name": "tiny_internal_step_mutation_1e-12_y1_t1_endpoint", "detected": true, "error_codes": ["step_fingerprint_mismatch", "output_reconstruction_mismatch"]},
+      {"id": 2, "name": "duplicate_step_id", "detected": true, "error_codes": ["duplicate_step_id", "step_count_mismatch"]},
+      {"id": 3, "name": "duplicate_json_keys_meta_and_ledger", "detected": true, "error_codes": ["duplicate_json_key"]},
+      {"id": 4, "name": "nan_infinity_neg_infinity_1e500_injection", "detected": true, "error_codes": ["nonfinite_json_constant", "nonfinite_number", "nonfinite_or_nonpositive_target", "invalid_seconds"]},
+      {"id": 5, "name": "wrong_device_id_name_uuid_sm_and_cpu_label", "detected": true, "error_codes": ["wrong_device"]},
+      {"id": 6, "name": "duplicated_loco_fold_rows_clones_self_leakage_post_holdout_refit", "detected": true, "error_codes": ["duplicate_cell_id", "duplicate_loco_design", "cloned_covariate", "duplicate_cell_route", "post_holdout_refit", "self_leakage"]},
+      {"id": 7, "name": "disguised_cpu_fallback_as_gpu", "detected": true, "error_codes": ["disguised_cpu_fallback"]},
+      {"id": 8, "name": "wrong_denominator_confirmation_and_loco", "detected": true, "error_codes": ["wrong_denominator"]},
+      {"id": 9, "name": "package_self_attestation_issuer_hash_file_unbound_artifact", "detected": true, "error_codes": ["self_attestation", "unbound_package_receipt", "artifact_sha256_mismatch"]},
+      {"id": 10, "name": "confirmation_launched_after_failed_gate", "detected": true, "error_codes": ["confirmation_after_failed_gate", "missing_gate_attestation"]},
+      {"id": 11, "name": "missing_q_29900_rows_must_stay_null_unverified", "detected": true, "error_codes": ["fabricated_historical_rows"]},
+      {"id": 12, "name": "reused_pid_and_jit_cache_dir_alias_in_cold_confirmation", "detected": true, "error_codes": ["reused_pid", "reused_jit_cache_dir"]},
+      {"id": 13, "name": "unauthorized_derivative_mode_fd_jvp_jac_tderiv", "detected": true, "error_codes": ["unauthorized_derivative_usage", "unauthorized_derivative_mode"]}
+    ],
+    "additional_negative_and_reconstruction_cases": [
+      "lying_summary_booleans_ignored",
+      "non_zero_step_id_offset_sequence_accepted",
+      "confirmation_log_lcb_below_clock_bound_rejected",
+      "dense_reconstruction_dopri5_tsit5_rodas5p_bdf_monomial_poly",
+      "missing_dense_coefficients_rejected_explicitly",
+      "verifier_ast_zero_shared_imports"
+    ],
+    "positive_synthetic_fixture": {
+      "synthetic": true,
+      "passed": true,
+      "false_positives": 0,
+      "synthetic_only": true,
+      "release_eligible": false,
+      "release_authority": false,
+      "launch_authority": false,
+      "cross_checked_against_qualification_py": true,
+      "cross_checked_against_recovery_loco_py": true,
+      "confirmation_pairs": 180,
+      "unique_pids": 360,
+      "unique_jit_caches": 360,
+      "stratum_resamples": 27
+    },
+    "b_suite_regression": {
+      "validate_production_recovery": "PASS (HOLD, launch_authority=false, release_authority=false)",
+      "pytest_recovery_and_shared_suite": "71 passed, 112 subtests passed in 4.27s"
+    }
+  },
+  "real_preserved_replays": {
+    "s10_hold": {
+      "passed": true,
+      "s10_path": "research/mosaic_shared_20261230/S10/RELEASE_DECISION.json",
+      "s10_sha256": "54191cc72a7964c80214ced8d52fee9fdba69486ccb894bad41b03596cd2c7fb",
+      "s06_path": "research/mosaic_shared_20261230/S06/COST.json",
+      "s06_sha256": "81d6f8de371fb586db1ee87cee35cb63ed520c88132aaed7ab16220600ed97ff",
+      "decision": "HOLD",
+      "promotion_refused": true,
+      "s06_outcome": "refuted_within_scope",
+      "s06_admissible_any_both": [],
+      "s06_cal_audited_steps_declared": 4371,
+      "s06_holdout_audited_steps_declared": 4371,
+      "raw_step_ledgers_replayed": false,
+      "cold_confirmation_processes_launched": 0,
+      "historical_missing_raw_ledger_rows": 29900,
+      "historical_missing_false_acceptances": null,
+      "historical_status": "unverified",
+      "release_eligible": false,
+      "release_authority": false
+    },
+    "cal0_hdd_archive": {
+      "passed": true,
+      "cal0_dir": "/media/cosmosapjw/backup/mosaic_recovery_20270101_cfd84103/cal0",
+      "refs_dir": "build-verify/references-v10r-cal",
+      "probe_json_sha256": "572d060d292bf00ce277027e897d0725676e807ebd0bb7b1f2d98c3b81a713b1",
+      "reference_sha256": {
+        "cal-0-Radau.npy": "1e88a9a051317e732766d4b4a295769b72dcf62ba8b447084b1f3cb0e34c32ff",
+        "cal-0-BDF.npy": "5561bbe6a414c9d7a66b2d76d28bf41b79a525875bb17669c5ee43448046d1d9"
+      },
+      "ode_equations_replayed": true,
+      "total_shadow_steps_replayed": 408,
+      "total_outputs_reconstructed": 303,
+      "total_false_acceptances": 0,
+      "elapsed_wall_s": 2.069,
+      "modes": {
+        "cpu-abstain": {
+          "ledger_sha256": "7f683b27885e5484dad38f44b1f7f33e0172bdac62056ef31aff5d08dc447725",
+          "traj_sha256": "579097eb376b09a4a56f4e64f84460de8c3ecca0e9588636c447211da4873ade",
+          "accepted_steps": 136,
+          "audited_steps": 136,
+          "unique_step_ids": 136,
+          "false_acceptances": 0,
+          "shadow_step_fingerprint": "ba7dce1704cf13f169986947145da47d7fd85db0d2d69a96ff580ffd2dcf915f",
+          "outputs_reconstructed": 101,
+          "output_reconstruction_modes": {"initial": 1, "clipped_endpoint": 100},
+          "max_replayed_wrms": 0.6514328386685074,
+          "max_replayed_bwd_err": 2.28625923439006e-16,
+          "plain_shadow_bytes_equal": true,
+          "plain_emits_step_fingerprint": false,
+          "plain_step_fingerprint_matches_shadow": null,
+          "timed_internal_step_count": null,
+          "timed_false_acceptances": null
+        },
+        "serial-gpu": {
+          "ledger_sha256": "220b2610813222443c0fb7bdb1b4c913d4fbeea1305e5485defce61c3bcf5f0b",
+          "traj_sha256": "3c65205b6a1c10fb0c18c8516f615fc804e8b67ce1dbf3949bc9c271b64123e0",
+          "accepted_steps": 136,
+          "audited_steps": 136,
+          "unique_step_ids": 136,
+          "false_acceptances": 0,
+          "shadow_step_fingerprint": "361262057556b86f76ad24de5a6a47f23222be9bf3b5aa11dd8a75f0b30a5fa7",
+          "outputs_reconstructed": 101,
+          "output_reconstruction_modes": {"initial": 1, "clipped_endpoint": 100},
+          "max_replayed_wrms": 0.6514328391471087,
+          "max_replayed_bwd_err": 2.262270943730056e-16,
+          "plain_shadow_bytes_equal": true,
+          "plain_emits_step_fingerprint": false,
+          "plain_step_fingerprint_matches_shadow": null,
+          "timed_internal_step_count": null,
+          "timed_false_acceptances": null
+        },
+        "probe": {
+          "ledger_sha256": "21b2e3320d22df83e3d76ea7db247c1acb8b7ad38055ccab35c5a4104e46f40d",
+          "traj_sha256": "07d12dc1182d4e9685abe0b2631a4bb517b3bd2788f4a4916cf85dca36a9ff6a",
+          "accepted_steps": 136,
+          "audited_steps": 136,
+          "unique_step_ids": 136,
+          "false_acceptances": 0,
+          "shadow_step_fingerprint": "ffc21d423f0d028aa84b78bc248a4db2d99dd2c509a47ffe3271475b25d81642",
+          "outputs_reconstructed": 101,
+          "output_reconstruction_modes": {"initial": 1, "clipped_endpoint": 100},
+          "max_replayed_wrms": 0.6514328385745188,
+          "max_replayed_bwd_err": 2.495071721247276e-16,
+          "plain_shadow_bytes_equal": true,
+          "plain_emits_step_fingerprint": false,
+          "plain_step_fingerprint_matches_shadow": null,
+          "timed_internal_step_count": null,
+          "timed_false_acceptances": null,
+          "handoff_continuity_ok": true
+        }
+      },
+      "note": "Original cfd84103 timed runs did not emit MOSAIC-STEP-FP-V1, so timed_internal_step_count and timed_false_acceptances remain strictly null."
+    }
+  },
+  "historical_q_missing": {
+    "missing_raw_ledger_rows": 29900,
+    "false_acceptances": null,
+    "status": "unverified"
+  },
+  "unverified_or_deferred_to_downstream": [
+    "C++/CUDA runtime emission of MOSAIC-STEP-FP-V1 inside timed runs (deferred to P03/P05/P06).",
+    "Raw step ledger replay of historical S06 runs (only summary JSON stored in Git).",
+    "Independent diff review and NODE_CLOSEOUT.json commit-SHA binding (performed by parent)."
+  ]
+}

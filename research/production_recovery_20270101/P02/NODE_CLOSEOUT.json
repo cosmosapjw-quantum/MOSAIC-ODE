@@ -1,0 +1,38 @@
+{
+  "id": "P02",
+  "status": "achieved",
+  "source_commit": "7153eda584aedfcdbe6963df175c727523e5191e",
+  "source_tree": "5f16858c723fc53b8773d79615515dd8b7f1a30f",
+  "output_sha256": "e62b879c545177d0a21e903b1636f0ba3922e740c613ddedfdd7ce400ab5b143",
+  "inputs": {
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "tools/replay_recovery_evidence.py": "5f6b051b10e22b5ffa1312635d28a4de0cc0d6d3db063ecf8a61e74c11705181",
+    "tests/test_recovery_attest.py": "42fe46ea2f56fa11c2167caf32ff33e4933c6471fae78f707a56e43ae73607eb",
+    "research/mosaic_shared_20261230/S10/RELEASE_DECISION.json": "54191cc72a7964c80214ced8d52fee9fdba69486ccb894bad41b03596cd2c7fb",
+    "research/mosaic_shared_20261230/S06/COST.json": "81d6f8de371fb586db1ee87cee35cb63ed520c88132aaed7ab16220600ed97ff",
+    "research/production_recovery_20270101/PROBE.json": "572d060d292bf00ce277027e897d0725676e807ebd0bb7b1f2d98c3b81a713b1",
+    "P02_THEORY": "9d21dabc4cb23b25b4556f3fec93114d04e12367aa199832134f30a1fd25de9d",
+    "P02_INDEPENDENT_REVIEW": "afa9d51ecc04c65f2091d0c53422e002e7dc53e8557cb3356e4c7a210cdc33fb"
+  },
+  "commands": [
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_attest.py",
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_*.py tests/test_shared_cost_runner.py tests/test_shared_release.py",
+    ".venv/bin/python -B tools/replay_recovery_evidence.py verify-s10 --s10 research/mosaic_shared_20261230/S10/RELEASE_DECISION.json --s06 research/mosaic_shared_20261230/S06/COST.json",
+    ".venv/bin/python -B tools/replay_recovery_evidence.py verify-cal0 --cal0-dir /media/cosmosapjw/backup/mosaic_recovery_20270101_cfd84103/cal0 --refs-dir build-verify/references-v10r-cal"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "python": "3.12.3 (.venv)",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "pytest": "9.2.0"
+  },
+  "failures": [
+    "Initial independent review returned FAIL (5 MAJOR, 5 MINOR tamper-detection bypasses in 908fbe06...); all 10 findings fixed in 5f6b051b... and re-review returned PASS_WITH_NOTES (0 BLOCKER, 0 MAJOR)."
+  ],
+  "independent_review": "research/production_recovery_20270101/P02/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "Downstream callers in P03-P12 must explicitly pass require_timed_fingerprint=True, require_binary_bytes=True, require_pi95_recomputation=True (+calibration_rows), require_package_file_sha256=True (dict mode), expected_source_tree, expected_device, and expected_derivative_policy.",
+    "Preserved Q 29,900 missing rows remain null / unverified. Timed internal step counts on legacy cal0 remain null."
+  ]
+}
