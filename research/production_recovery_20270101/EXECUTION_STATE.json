@@ -1,0 +1,66 @@
+{
+  "plan_id": "MOSAIC-RECOVERY-20270101",
+  "decision": "HOLD",
+  "nodes": {
+    "P01": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P02": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P03": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P04": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P05": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P06": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P07": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P08": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P09": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P10": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P11": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    },
+    "P12": {
+      "status": "pending",
+      "reason": null,
+      "receipt_sha256": null
+    }
+  }
+}
