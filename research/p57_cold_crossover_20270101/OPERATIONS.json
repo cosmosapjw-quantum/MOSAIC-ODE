@@ -1,0 +1,374 @@
+{
+  "init": {
+    "returncode": 0,
+    "sha256": "a95be496d9a2620f6236da33c2b7d710f5c792adc4216546679012da68f01fe5",
+    "driver_ms": [
+      [
+        0.0,
+        51.7155,
+        0.0109,
+        86.3287,
+        0.0065,
+        0.1181,
+        0.0804,
+        240.523084
+      ],
+      [
+        1.0,
+        52.965,
+        0.0092,
+        93.1478,
+        0.0112,
+        0.2688,
+        0.1047,
+        288.586138
+      ],
+      [
+        2.0,
+        55.4544,
+        0.0096,
+        98.2132,
+        0.005,
+        0.1717,
+        0.0764,
+        294.156561
+      ],
+      [
+        3.0,
+        52.7224,
+        0.0082,
+        50.0337,
+        0.0128,
+        0.216,
+        0.087,
+        217.060608
+      ],
+      [
+        4.0,
+        52.6008,
+        0.0119,
+        50.5884,
+        0.0058,
+        0.185,
+        0.0862,
+        207.027018
+      ],
+      [
+        4.0,
+        51.2635,
+        0.0077,
+        59.3781,
+        0.0063,
+        0.1715,
+        0.0796,
+        192.182423
+      ],
+      [
+        3.0,
+        54.3003,
+        0.0154,
+        58.903,
+        0.0032,
+        0.1146,
+        0.0956,
+        212.163655
+      ],
+      [
+        2.0,
+        49.9833,
+        0.0081,
+        83.2216,
+        0.0056,
+        0.0946,
+        0.0865,
+        265.704205
+      ],
+      [
+        1.0,
+        50.9239,
+        0.0109,
+        89.3489,
+        0.007,
+        0.1644,
+        0.0928,
+        287.794476
+      ],
+      [
+        0.0,
+        53.8162,
+        0.0088,
+        96.6201,
+        0.0053,
+        0.1765,
+        0.0869,
+        251.857022
+      ]
+    ]
+  },
+  "ablate": {
+    "returncode": 0,
+    "sha256": "b271c636f6145f2e69389091aa31f6065d79fb1ad6dfa17de1a4134c54d7fc56",
+    "driver_ms": [
+      [
+        0.0,
+        137.2331,
+        0.0089,
+        123.2482,
+        0.0095,
+        0.2662,
+        0.1026,
+        389.902723
+      ],
+      [
+        1.0,
+        60.043,
+        0.0115,
+        67.6734,
+        0.0071,
+        0.2178,
+        0.0789,
+        218.576099
+      ],
+      [
+        2.0,
+        57.5173,
+        0.0188,
+        70.8409,
+        0.0074,
+        0.2166,
+        0.0898,
+        223.972805
+      ],
+      [
+        3.0,
+        55.0306,
+        0.0088,
+        67.0913,
+        0.0062,
+        0.173,
+        0.0896,
+        227.827827
+      ],
+      [
+        3.0,
+        56.3496,
+        0.0089,
+        59.9696,
+        0.0097,
+        0.2575,
+        0.0953,
+        192.402521
+      ],
+      [
+        2.0,
+        53.8856,
+        0.0084,
+        61.2085,
+        0.0194,
+        0.4615,
+        0.0792,
+        188.93058
+      ],
+      [
+        1.0,
+        60.2051,
+        0.0136,
+        59.5727,
+        0.0126,
+        0.3449,
+        0.1153,
+        226.246617
+      ],
+      [
+        0.0,
+        55.9467,
+        0.0168,
+        101.2429,
+        0.0078,
+        0.3018,
+        0.1499,
+        270.514612
+      ],
+      [
+        1.0,
+        59.7976,
+        0.0209,
+        69.3216,
+        0.0275,
+        0.6604,
+        0.2987,
+        238.106184
+      ],
+      [
+        0.0,
+        57.4832,
+        0.0113,
+        102.0451,
+        0.0078,
+        0.1982,
+        0.0805,
+        264.38467
+      ],
+      [
+        3.0,
+        55.4773,
+        0.0108,
+        99.5978,
+        0.0108,
+        0.2401,
+        0.0806,
+        265.132735
+      ],
+      [
+        2.0,
+        54.9655,
+        0.0124,
+        58.0525,
+        0.0127,
+        0.2703,
+        0.1051,
+        175.936956
+      ],
+      [
+        2.0,
+        54.2353,
+        0.0105,
+        62.0481,
+        0.0104,
+        0.3055,
+        0.1043,
+        234.619917
+      ],
+      [
+        3.0,
+        56.6501,
+        0.0128,
+        62.3803,
+        0.0099,
+        0.2729,
+        0.0972,
+        212.551518
+      ],
+      [
+        0.0,
+        56.5437,
+        0.0134,
+        105.9517,
+        0.0114,
+        0.3063,
+        0.1075,
+        294.58787
+      ],
+      [
+        1.0,
+        53.5283,
+        0.0132,
+        58.4118,
+        0.011,
+        0.1955,
+        0.103,
+        197.551926
+      ]
+    ]
+  },
+  "build": {
+    "returncode": 0,
+    "sha256": "09fc8a653a3334db0b367d4f38bc16d0796f2b1278630a097e6db28462929f3d",
+    "compiler": [
+      "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads",
+      "ptxas info    : Used 138 registers, used 1 barriers, 48960 bytes smem, 440 bytes cmem[0], 264 bytes cmem[2]",
+      "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads",
+      "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads",
+      "ptxas info    : Used 137 registers, used 1 barriers, 18768 bytes smem, 440 bytes cmem[0], 264 bytes cmem[2]",
+      "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads",
+      "ELF file    1: p57.1.sm_86.cubin",
+      "ELF file    2: p57.2.sm_86.cubin",
+      "cuobjdump info    : No PTX file found to extract from '/media/cosmosapjw/backup/mosaic_p57_20270101_8b2bbf7/bin/p57.so'. You may try with -all option."
+    ]
+  },
+  "check": {
+    "returncode": 0,
+    "sha256": "bcf88d6bf81b8e81767724cbb6e6a0852c29e0816af37c1155fd587612b4a552",
+    "sanitizers": [
+      "1/1 Test #18: p57_cached_schur .................   Passed    0.18 sec",
+      "{\"solves\":176,\"veto\":8,\"max_error\":5.5377924468302808e-13,\"max_eta\":2.0187515634605584e-16}",
+      "memcheck",
+      "{\"solves\":176,\"veto\":8,\"max_error\":5.5377924468302808e-13,\"max_eta\":2.0187515634605584e-16}",
+      "========= ERROR SUMMARY: 0 errors",
+      "synccheck",
+      "{\"solves\":176,\"veto\":8,\"max_error\":5.5377924468302808e-13,\"max_eta\":2.0187515634605584e-16}",
+      "========= ERROR SUMMARY: 0 errors",
+      "racecheck",
+      "{\"solves\":176,\"veto\":8,\"max_error\":5.5377924468302808e-13,\"max_eta\":2.0187515634605584e-16}",
+      "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "initcheck",
+      "{\"solves\":176,\"veto\":8,\"max_error\":5.5377924468302808e-13,\"max_eta\":2.0187515634605584e-16}",
+      "========= ERROR SUMMARY: 0 errors"
+    ]
+  },
+  "asyncsan": {
+    "returncode": 0,
+    "sha256": "f7b6d09ed72125ebbf86232c183aa288fc91602939db145e0c6d6be844814856",
+    "output_sha": [
+      "ce7887f954559cf55ebc91c4179f2ac3d87708c2daba2c5e33544f29bc90b0b5",
+      "ce7887f954559cf55ebc91c4179f2ac3d87708c2daba2c5e33544f29bc90b0b5",
+      "ce7887f954559cf55ebc91c4179f2ac3d87708c2daba2c5e33544f29bc90b0b5"
+    ]
+  },
+  "bench": {
+    "returncode": 0,
+    "sha256": "42387f73f2e2170407189f00a803d3c8c2d5e736334b72a042d8005dd07ae260",
+    "pilot": [
+      "p56 1 481 488.863574 72.799507 324.614996 144 851b930708f4c3c8354bc04ee6c3bbc7a3a5ba89134a1fbbb6baca77a808c358",
+      "p57 1 481 478.530583 77.888101 310.470201 96 851b930708f4c3c8354bc04ee6c3bbc7a3a5ba89134a1fbbb6baca77a808c358",
+      "p57 1 481 442.978057 66.189302 307.275025 96 851b930708f4c3c8354bc04ee6c3bbc7a3a5ba89134a1fbbb6baca77a808c358",
+      "p56 1 481 471.81951 84.474351 322.089081 144 851b930708f4c3c8354bc04ee6c3bbc7a3a5ba89134a1fbbb6baca77a808c358"
+    ]
+  },
+  "replay": {
+    "returncode": 0,
+    "sha256": "1b6ce223f3dca7368ef1773e521f34684559c4ccbc6ee7c4f9bc20580e383d73"
+  },
+  "reviewed": {
+    "returncode": 0,
+    "sha256": "5f8a6a60906522ad2ed464068cbcb8e3227ccf4bbc40fa8e27b5fa34be99ce7b"
+  },
+  "extra": {
+    "returncode": 0,
+    "sha256": "549fef3826676feab62b59ca5ad14e4efce6145c91b1686ed8281aaeafcd4561"
+  },
+  "valfixed": {
+    "returncode": 0,
+    "sha256": "06b323aa9a1cf5734421d9df2266685a4d61b4e7cc155d93d813aac50e832a9e"
+  },
+  "strict": {
+    "returncode": 0,
+    "sha256": "f5a141f8dc354735a501ce33249ed46a544e0147fc263f9bb039ac7270289b11"
+  },
+  "probe": {
+    "returncode": 75,
+    "sha256": "c41d878cdbdca3ff61fb138d004c8de7b4b76cd5d93c3f2995f9d25dfb7a45dd",
+    "deferred": {
+      "schema": "ctxc.resources/1",
+      "ok": false,
+      "state": "DEFER",
+      "reason": "unmanaged",
+      "execution_authorized": false
+    }
+  },
+  "trial": {
+    "returncode": 75,
+    "sha256": "c41d878cdbdca3ff61fb138d004c8de7b4b76cd5d93c3f2995f9d25dfb7a45dd",
+    "deferred": {
+      "schema": "ctxc.resources/1",
+      "ok": false,
+      "state": "DEFER",
+      "reason": "unmanaged",
+      "execution_authorized": false
+    }
+  },
+  "valextra": {
+    "returncode": 1,
+    "sha256": "6a6ec1f8482cc25439e28480ab2afe93abfdf417a7fa828ed665fe49087e9586"
+  }
+}

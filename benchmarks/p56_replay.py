@@ -1,4 +1,4 @@
-"""Independent P56 numerical replay. No routing or release authority."""
+"""Independent P56/P57 numerical replay. No routing or release authority."""
 import math
 from pathlib import Path
 import struct
@@ -26,8 +26,30 @@ def _fold(seed, fields, counts):
     return seed
 
 
-def _routing(m, r):
+def _process_gate(m):
+    """Validate the P57 clock and allowed split before reading a checkpoint."""
+    for k in ("gate_num", "gate_den", "gate_hash", "join_after", "outer_ns",
+              "start_ns", "end_ns"):
+        _require(type(m[k]) is int and m[k] >= 0, "bad P57 field " + k)
+    _require(m["gate_den"] == 5 and m["gate_num"] in (4, 5), "gate ratio")
+    _require(0 < m["ns"] < m["outer_ns"] == m["end_ns"]-m["start_ns"]
+             <= 120_000_000_000, "process clock")
+    mode, split = m["mode"], m["join_after"]
+    _require(split == m["prefix_accepted"], "join disagrees with checkpoint")
+    if mode == "cpu":
+        _require(m["gate_hash"] == 0 and split == 0, "CPU has gate")
+    elif mode == "reject-test":
+        _require(split == 0 and m["prefix_rejected"] == 1, "rejection split")
+    elif mode == "discard-test" or not m["selected"]:
+        _require(split == 4, "abstention or discard split")
+    else:
+        _require(4 <= split <= 160, "delayed split outside range")
+
+
+def _routing(m, r, p57=False):
     mode = m["mode"]
+    if p57:
+        _process_gate(m)
     paid, lo, hi = m["paid_ns"], m["cpu_lo"], m["gpu_hi"]
     _require(m["ns"] > 0 and (0 < m["prefix_ns"] <= m["ns"] if mode != "cpu"
                              else m["prefix_ns"] == 0), "prefix cost")
@@ -41,7 +63,8 @@ def _routing(m, r):
             _require(m["prefix_ns"] <= paid <= min(120_000_000_000, m["ns"])
                      and 0 < lo <= 120_000_000_000 and 0 < hi <= 120_000_000_000,
                      "invalid automatic bounds")
-            _require(m["selected"] == int(5*(paid+hi) <= 4*lo), "automatic inequality")
+            num = m["gate_num"] if p57 else 4
+            _require(m["selected"] == int(5*(paid+hi) <= num*lo), "automatic inequality")
             r["route"] = "auto_selected" if m["selected"] else "auto_abstention"
     else:
         _require((paid, lo, hi) == (0, 0, 0), "unexpected automatic bounds")
@@ -102,7 +125,7 @@ def _trial(y, h, rtol, atol):
     return trial, err, eta
 
 
-def _replay(y0, trajectory, path, m, rtol, atol, r):
+def _replay(y0, trajectory, path, m, rtol, atol, r, p57=False):
     y = np.asarray(y0, dtype=np.float64)
     out = np.asarray(trajectory, dtype=np.float64)
     n = y.size
@@ -132,7 +155,7 @@ def _replay(y0, trajectory, path, m, rtol, atol, r):
                  and m["blocks"] == (m["cells"]+127)//128 <= m["capacity"], "device route")
     _require(m["gpu_accepted"] == (m["accepted"]-m["prefix_accepted"] if m["gpu"] else 0),
              "suffix counts")
-    _routing(m, r)
+    _routing(m, r, p57)
     fingerprint = 14695981039346656037
     t, proposal, prev = 0., (.1 if mode == "reject-test" else .001), -1.
     prior_reject, pos = 0, 1
@@ -162,8 +185,8 @@ def _replay(y0, trajectory, path, m, rtol, atol, r):
             after = ys[i]
             delta = float(abs(z-after).max())
             scale = max(1e-15, float(abs(y).max()), float(abs(z).max()))
-            _require(delta <= min(1e-10, max(1e-15, 1e-8*scale))+1e-9*scale,
-                     "accepted state mismatch")
+            bound = 1e-11 if p57 else min(1e-10, max(1e-15, 1e-8*scale))+1e-9*scale
+            _require(delta <= bound, "accepted state mismatch")
             r["max_state_delta"] = max(r["max_state_delta"], delta)
             r["audited_accept_count"] += 1
             r["max_accepted_wrms"] = max(r["max_accepted_wrms"], wrms)
@@ -186,6 +209,12 @@ def _replay(y0, trajectory, path, m, rtol, atol, r):
             r["audited_reject_count"] += 1
             proposal = h*min(.5, max(.2, .9*err**(-.2)))
             prior_reject = 1
+        # The cost decision is made at the fourth acceptance, even when
+        # additional CPU steps run in parallel with device initialization.
+        if p57 and mode != "cpu" and (i == 0 if mode == "reject-test"
+                                     else accept and r["audited_accept_count"] == 4):
+            _require(m["gate_hash"] == fingerprint, "gate fingerprint")
+            r["gate_verified"] = True
         if i+1 == join:
             _require(m["prefix_accepted"] == r["audited_accept_count"] and
                      m["prefix_rejected"] == r["audited_reject_count"] and
@@ -194,7 +223,9 @@ def _replay(y0, trajectory, path, m, rtol, atol, r):
                      m["prefix_prev_rejected"] == prior_reject and
                      math.isclose(m["prefix_h"], proposal, rel_tol=2e-13), "checkpoint mismatch")
             _require((join == 1 and prior_reject) if mode == "reject-test"
-                     else (m["prefix_accepted"] == 4 and accept), "prefix boundary")
+                     else ((p57 or m["prefix_accepted"] == 4) and accept), "prefix boundary")
+            if p57:
+                _require(r.get("gate_verified"), "missing gate before checkpoint")
             # The independent libm calculation may round the last bit differently.
             # After checking its value, use the exact proposal carried on the wire.
             proposal = m["prefix_h"]
@@ -213,15 +244,24 @@ def _replay(y0, trajectory, path, m, rtol, atol, r):
     r.update(passed=True, outputs=pos, fingerprint=fingerprint, attempt_index=None)
 
 
-def replay(y0, trajectory, path, meta, rtol, atol):
-    """Replay through the first violation. Counts cover checked attempts only."""
+def _checked(y0, trajectory, path, meta, rtol, atol, p57):
     result = dict(passed=False, false_acceptances=0, violations_count=0, examples=[],
                   max_wrms_delta=0., max_state_delta=0., max_eta=0., max_reported_eta=0.,
                   max_accepted_wrms=0., audited_accept_count=0, audited_reject_count=0,
                   outputs=0, checkpoint_verified=False, echo_verified=False, attempt_index=None)
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
-            _replay(y0, trajectory, path, meta, rtol, atol, result)
+            _replay(y0, trajectory, path, meta, rtol, atol, result, p57)
     except (OSError, ArithmeticError, ValueError, TypeError, KeyError, IndexError) as exc:
         result.update(violations_count=1, examples=[str(exc)])
     return result
+
+
+def replay(y0, trajectory, path, meta, rtol, atol):
+    """P56 fixed split. Counts cover checked attempts only."""
+    return _checked(y0, trajectory, path, meta, rtol, atol, False)
+
+
+def replay57(y0, trajectory, path, meta, rtol, atol):
+    """P57 process clock, early policy gate and separately bound PI handoff."""
+    return _checked(y0, trajectory, path, meta, rtol, atol, True)
