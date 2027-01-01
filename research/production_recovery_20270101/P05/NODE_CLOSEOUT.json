@@ -1,0 +1,45 @@
+{
+  "id": "P05",
+  "status": "achieved",
+  "source_commit": "b3ee230ff0720606c81d62a65814a6b8d3fdd778",
+  "source_tree": "070b9c6d357b2d28c0736dc3fcb0b79f37fe583a",
+  "output_sha256": "60fc289e13af2e752cea605214fb8d4c87dc7d936e4b3a237523191533a455a8",
+  "inputs": {
+    "P01": "958bba45bc33b6c7e0e6c00aecb656fe60d1b20bc22e1057d60b4d8c8721ad7f",
+    "P02": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "cuda/recovery_pivoted_schur.cuh": "897e4a91eb57ecf0ec2acfe36bd8535d3bf410be797534be1432115e67272b69",
+    "cuda/s06_block_cr.cuh": "f7a354c6673762099e02b6c567df999bcdb32d38da55c21cab68ea5de4821e44",
+    "cuda/device_trajectory_kernels.cu": "db71590868cc20db12ef4c48af14c1df623ab7e12cabec1ceb0c0428dd9a037f",
+    "tests/cuda/test_recovery_pivoted_schur.cu": "3531d9167d8909b7fe4b783b2849a76070775a56d8f4532f286865a6eba8900d",
+    "benchmarks/run_recovery_device.py": "39e70617b002cd134738fd8876a395b44dbeffa6da8b3b75a2d1fb08bac4e7ea",
+    "CMakeLists.txt": "866f4611551bb4b142b234eb172db4abe7f40b94c22fff3708d520f274211e13",
+    "build-cuda-verify/libmosaic_cuda_fast.so": "fdb8257103a3db66a45ab87850b4d70862fc32d9c26872198b266caf8feb2e9a",
+    "build-cuda-verify/weaveode_recovery_pivoted_schur": "b00da243d8fb870ce9c21e1ff9282d23b0d97dc290ad0c5c3c51079f044ce07c",
+    "P05_THEORY": "b22ab0fe1939392998c73ee939b9d7c81145c4b6c7dc6ca8299d05c0e63a7935",
+    "P05_INDEPENDENT_REVIEW": "3bf4dfa54ed739312306a49d51c2a7af0f25703ce3da35c58d178c53583ca9f4"
+  },
+  "commands": [
+    "cmake -S . -B build-cuda-verify -DCMAKE_BUILD_TYPE=Release -DWEAVEODE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86-real",
+    "cmake --build build-cuda-verify --parallel 2",
+    "ctest --test-dir build-cuda-verify --output-on-failure",
+    "compute-sanitizer --tool {memcheck,racecheck,synccheck,initcheck} ./build-cuda-verify/weaveode_recovery_pivoted_schur --sanitizer",
+    ".venv/bin/python -B -m benchmarks.run_recovery_device"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti (sm_86)",
+    "driver": "620.73.04",
+    "cuda_toolkit": "13.5 V13.5.79",
+    "python": "3.12.3 (.venv)"
+  },
+  "failures": [
+    "racecheck weaveode_device_trajectory_kernels --sanitizer exceeded 300s timeout and is explicitly deferred (source .cu byte-identical to db020119 S05 where it passed); not claimed freshly re-passed.",
+    "pivoted_schur serial tid==0 banded LU/rcond/S-LU/backsub is 5.09x-11.96x slower than baseline_pcr on RTX 3070 Ti 1/64 FP64; retained as verified reference/fallback only, keeping baseline_pcr as primary hot path."
+  ],
+  "independent_review": "research/production_recovery_20270101/P05/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "PASS_WITH_NOTES independent review: 0 BLOCKER, 0 MAJOR, 4 MINOR (MINOR-1 prose/timings fixed before sealing).",
+    "Pure sm_86 libmosaic_cuda_fast.so (8 sm_86 cubins, 0 sm_75, 0 PTX). 25/25 CTest passed, 11/11 compute-sanitizer passed, 12/12 calibration device cells Criterion E passed (1,457 GPU steps, 0 false acceptances)."
+  ]
+}
