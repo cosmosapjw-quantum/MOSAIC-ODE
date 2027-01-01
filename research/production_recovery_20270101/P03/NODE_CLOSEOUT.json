@@ -1,0 +1,39 @@
+{
+  "id": "P03",
+  "status": "achieved",
+  "source_commit": "1694a82013a06bbda29df07b3c537d9b086f12d0",
+  "source_tree": "28c18da401657b6ffd980960adbe91995a7adde4",
+  "output_sha256": "f5fd4ac0e71ee8bcdf671a6b45934fc872b9529f993882be38b74c09f5149ab9",
+  "inputs": {
+    "P01": "958bba45bc33b6c7e0e6c00aecb656fe60d1b20bc22e1057d60b4d8c8721ad7f",
+    "P02": "58eaaa6c8751acecb4f989349ddbe2292824dc752fed3aa7eb76883d48bcbc81",
+    "DAG.json": "14dc8f8bfacca6c094bb556c08f2ab24f40b752226ed4654fae51d0d2a3096bc",
+    "benchmarks/run_recovery_cpu.py": "873387472df0a807f4085e8e9e540e4bed0ce1f6e154755c2ec5e77c39200371",
+    "tests/test_recovery_cpu.py": "9ebe0924b1cd70d13ff7b0f67e145cbe7abb0f08d4bda94a7d0c96a738393e5d",
+    "P03_THEORY": "09b771e015caa31a4db44f379251c95df7e633ba646c38d5f8949fd92c09b7c5",
+    "P03_INDEPENDENT_REVIEW": "acd3336b53e7eb3fbe6750ea416eb8247e4112f4837be6f123fd11c424e0525b",
+    "build-verify/mosaic_cohort_cowork_v10p": "f67d788c3a18d54eb2aa59678f5c2c8b293dca734dcbe24f7016aa534f42527e",
+    "build-verify/mosaic_native_factorial_driver": "7aff2cde0468fb0330b1591513dd88806a9fd0b9789c1f6722225c682bb0868a",
+    "build-verify/weaveode_poly_cpu_backbone_test": "ac0dacc10fabe88594aa4def1e39d270d2494331137e88e25104196318bf407a",
+    "src/weaveode/_native.cpython-312-x86_64-linux-gnu.so": "f14a8a4d1e9ea9e4512df8fcd0b20f349ff85c6ede905d89d3013ae27eb275d0"
+  },
+  "commands": [
+    ".venv/bin/python -B -m benchmarks.run_recovery_cpu --out-dir /media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P03 --summary research/production_recovery_20270101/P03/CPU.json",
+    ".venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_recovery_cpu.py tests/test_shared_numerics.py",
+    ".venv/bin/python -B tools/replay_recovery_evidence.py fingerprint --ledger /media/cosmosapjw/backup/mosaic_recovery_20270101_runs/P03/ledgers/cal_c0_1e-06.jsonl"
+  ],
+  "environment": {
+    "os": "Linux 7.0.0-56-generic x86_64",
+    "python": "3.12.3 (.venv)",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "pytest": "9.2.0"
+  },
+  "failures": [],
+  "independent_review": "research/production_recovery_20270101/P03/INDEPENDENT_REVIEW.md",
+  "notes": [
+    "PASS_WITH_NOTES independent review: 0 BLOCKER, 0 MAJOR, 4 MINOR, 2 INFO.",
+    "23,911 audited steps, 0 false acceptances, 0 derivative permission violations; cal 12/12, S04 confirm 12/12 (selector_run=false, used_for_policy_tuning=false), API 21/21, smooth 5th-order >= 4.94, negative API 6/6.",
+    "Candidate A plain timed runs do not emit MOSAIC-STEP-FP-V1 (timed_internal_step_count=null, timed_false_acceptances=null). Unclipped *_DENSE raw ledgers omit inline RK stages; clipped DOPRI5/TSIT5 routes passed P02 CLI verify-ledger cleanly."
+  ]
+}
