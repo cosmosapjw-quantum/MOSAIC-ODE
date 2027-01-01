@@ -578,6 +578,13 @@ mosaic_status traj_copy_audit_steps_impl(
     double *y0_out,
     double *y1_out,
     uint64_t max_steps) noexcept;
+mosaic_status traj_set_handoff_state_impl(
+    void *handle,
+    const mosaic_traj_handoff_state *state) noexcept;
+mosaic_status traj_get_step_fingerprint_impl(
+    void *handle,
+    char out_hex65[65],
+    uint64_t *out_fp_steps) noexcept;
 mosaic_status jfnk_workspace_create_impl(
     std::size_t max_dim,
     std::size_t max_krylov,
@@ -697,6 +704,19 @@ mosaic_status fast_cuda_traj_copy_audit_steps(
         handle, out_total_steps, out_copied_steps, out_dim, meta_out, y0_out, y1_out, max_steps);
 }
 
+mosaic_status fast_cuda_traj_set_handoff_state(
+    void *handle,
+    const mosaic_traj_handoff_state *state) {
+    return mosaic_ode::gpu::traj_set_handoff_state_impl(handle, state);
+}
+
+mosaic_status fast_cuda_traj_get_step_fingerprint(
+    void *handle,
+    char out_hex65[65],
+    uint64_t *out_fp_steps) {
+    return mosaic_ode::gpu::traj_get_step_fingerprint_impl(handle, out_hex65, out_fp_steps);
+}
+
 }  // namespace
 
 extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
@@ -720,5 +740,7 @@ extern "C" MOSAIC_ODE_API mosaic_status mosaic_get_fast_cuda_traj_api_v1(
     out->jfnk_workspace_destroy = &fast_cuda_jfnk_workspace_destroy;
     out->jfnk_bdf_solve_host = &fast_cuda_jfnk_bdf_solve_host;
     out->copy_audit_steps_host = &fast_cuda_traj_copy_audit_steps;
+    out->set_handoff_state_host = &fast_cuda_traj_set_handoff_state;
+    out->get_step_fingerprint_host = &fast_cuda_traj_get_step_fingerprint;
     return MOSAIC_OK;
 }

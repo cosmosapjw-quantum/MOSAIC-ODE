@@ -32,6 +32,7 @@
 #include "mosaic_ode/integrated_driver.hpp"
 #include "mosaic_ode/poly_backbone.hpp"
 #include "mosaic_ode/step_audit_jsonl.hpp"
+#include "mosaic_ode/step_fingerprint.hpp"
 #include "mosaic_ode/trajectory_cuda_kernels.hpp"
 
 #include <unistd.h>
@@ -350,12 +351,21 @@ struct ArmTelemetry {
     std::uint64_t handoff_output_idx{0};
     double handoff_t{0.0};
     double handoff_h_proposed{0.0};
+    double handoff_pi_prev_err{0.0};
+    double handoff_h_acc{0.0};
+    std::uint32_t handoff_rejected_streak{0};
+    std::uint64_t handoff_step_id_offset{0};
     bool handoff_occurred{false};
+    bool natural_selection_eligible{true};
     bool is_cal_case{false};
     int test_init_delay_us{0};
     int test_cpu_step_delay_us{0};
     int test_inject_gpu_suffix_fail{0};
     std::string cold_mode{"gate"};
+    std::string step_fingerprint;
+    std::uint64_t fp_steps{0};
+    std::uint64_t fp_overhead_ns{0};
+    bool emit_step_fp{false};
     // This timing driver has no independent replay of accepted steps.
     double max_backward_error{0.0};
     int32_t fallback_triggered{0};
@@ -373,6 +383,10 @@ struct ArmTelemetry {
 
 void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     const auto &c = r.counters;
+    const std::string fp_json =
+        r.step_fingerprint.empty()
+            ? std::string("null")
+            : (std::string("\"") + json_escape(r.step_fingerprint) + "\"");
     std::fprintf(
         fp,
         "{"
@@ -405,6 +419,11 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"handoff_t\":%.17g,"
         "\"handoff_output_idx\":%llu,"
         "\"handoff_h_proposed\":%.17g,"
+        "\"handoff_pi_prev_err\":%.17g,"
+        "\"handoff_h_acc\":%.17g,"
+        "\"handoff_rejected_streak\":%u,"
+        "\"handoff_step_id_offset\":%llu,"
+        "\"natural_selection_eligible\":%s,"
         "\"cpu_prefix_ns\":%llu,"
         "\"cpu_prefix_steps\":%llu,"
         "\"gpu_suffix_ns\":%llu,"
@@ -413,6 +432,9 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         "\"test_init_delay_us\":%d,"
         "\"test_cpu_step_delay_us\":%d,"
         "\"test_inject_gpu_suffix_fail\":%d,"
+        "\"step_fingerprint\":%s,"
+        "\"fp_steps\":%llu,"
+        "\"fp_overhead_ns\":%llu,"
         "\"false_acceptances\":null,\"audited_accept_count\":0,\"audit_kind\":\"not_run\","
         "\"traj_sha256\":\"%s\","
         "\"max_backward_error\":%.17g,"
@@ -468,6 +490,11 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         r.handoff_t,
         static_cast<unsigned long long>(r.handoff_output_idx),
         r.handoff_h_proposed,
+        r.handoff_pi_prev_err,
+        r.handoff_h_acc,
+        static_cast<unsigned int>(r.handoff_rejected_streak),
+        static_cast<unsigned long long>(r.handoff_step_id_offset),
+        r.natural_selection_eligible ? "true" : "false",
         static_cast<unsigned long long>(r.cpu_prefix_ns),
         static_cast<unsigned long long>(r.cpu_prefix_steps),
         static_cast<unsigned long long>(r.gpu_suffix_ns),
@@ -476,6 +503,9 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
         r.test_init_delay_us,
         r.test_cpu_step_delay_us,
         r.test_inject_gpu_suffix_fail,
+        fp_json.c_str(),
+        static_cast<unsigned long long>(r.fp_steps),
+        static_cast<unsigned long long>(r.fp_overhead_ns),
         json_escape(r.traj_sha256).c_str(),
         r.max_backward_error,
         static_cast<unsigned long long>(c.cuda_sync_ns),
@@ -524,13 +554,23 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     mosaic_work_counters &counters_out,
     double &max_bwd_out,
     std::string &err_out,
-    StepAuditJsonlWriter *audit_writer = nullptr) {
+    StepAuditJsonlWriter *audit_writer = nullptr,
+    StepFingerprintAuditBridge *fp_bridge = nullptr) {
     std::memcpy(traj_out, y0, n * sizeof(double));
     AdaptiveStepConfig cfg{};
     cfg.rtol = rtol;
     cfg.atol = atol;
     cfg.max_attempts = kMaxAttempts;
-    if (audit_writer != nullptr && audit_writer->is_open()) {
+    if (fp_bridge != nullptr) {
+        fp_bridge->inner_cb = (audit_writer != nullptr && audit_writer->is_open())
+                                  ? StepAuditJsonlWriter::callback
+                                  : nullptr;
+        fp_bridge->inner_ctx = (audit_writer != nullptr && audit_writer->is_open())
+                                   ? audit_writer
+                                   : nullptr;
+        cfg.audit_cb = StepFingerprintAuditBridge::callback;
+        cfg.audit_ctx = fp_bridge;
+    } else if (audit_writer != nullptr && audit_writer->is_open()) {
         cfg.audit_cb = StepAuditJsonlWriter::callback;
         cfg.audit_ctx = audit_writer;
     }
@@ -692,13 +732,17 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     mosaic_work_counters wc{};
     mosaic_status rc = MOSAIC_INTERNAL_ERROR;
     const bool want_audit = (audit_writer != nullptr && audit_writer->is_open());
+    const bool want_fp = tel.emit_step_fp && (tapi->get_step_fingerprint_host != nullptr);
 
     if (case_id < 2) {
         tel.kernel_family = "brusselator_1d_rodas5p_pcr";
         auto cfg = make_rodas_traj_cfg(n, kOutputs, rtol, atol);
-        cfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS | (want_audit ? MOSAIC_TRAJ_FLAG_AUDIT_STEPS : 0u);
+        cfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS |
+                    (want_audit ? MOSAIC_TRAJ_FLAG_AUDIT_STEPS : 0u) |
+                    (want_fp ? MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS : 0u);
         rc = tapi->rodas5p_brusselator_trajectory_host(
             traj_ws, &cfg, y0, t_grid.data(), traj_out, &st, &wc);
+        if (want_fp) tel.fp_overhead_ns = 0u;
     } else {
         const int model_id = (case_id == 2)
                                  ? MOSAIC_TRAJ_MODEL_GRAY_SCOTT_2D
@@ -716,6 +760,7 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
                                        : "allen_cahn_2d_dopri5_halo");
         auto cfg = make_erk_traj_cfg(model_id, method_id, side, n, kOutputs, rtol, atol);
         if (want_audit) cfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+        if (want_fp) cfg.flags |= MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS;
         rc = tapi->erk2d_trajectory_host(
             traj_ws, &cfg, y0, t_grid.data(), traj_out, &st, &wc);
     }
@@ -742,6 +787,19 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     if (traj_ok) {
         tel.gpu = true;
         tel.status = 0;
+        if (want_fp) {
+            char hex65[65]{};
+            uint64_t fp_steps = 0u;
+            if (tapi->get_step_fingerprint_host(traj_ws, hex65, &fp_steps) == MOSAIC_OK &&
+                fp_steps == st.accepted_steps) {
+                tel.step_fingerprint.assign(hex65, 64u);
+                tel.fp_steps = fp_steps;
+            } else {
+                tel.error = "GPU step fingerprint retrieval failed or step count mismatch";
+                tel.status = 3;
+                return false;
+            }
+        }
         if (want_audit) {
             if (tapi->copy_audit_steps_host == nullptr) {
                 tel.error = "GPU companion lacks copy_audit_steps_host";
@@ -786,10 +844,17 @@ void write_arm_json(FILE *fp, const ArmTelemetry &r) {
     mosaic_work_counters fb_wc{};
     double fb_bwd = 0.0;
     std::string fb_err;
+    StepFingerprintAuditBridge fb_fp{};
+    if (want_fp) fb_fp.reset(true);
     const bool fb_ok = run_cpu_solve(
         case_id, n, route, rtol, atol, y0, t_grid,
         bctx, side_mut, sys, rodas_fb_ws, exp_fb_ws,
-        traj_out, fb_wc, fb_bwd, fb_err, audit_writer);
+        traj_out, fb_wc, fb_bwd, fb_err, audit_writer, want_fp ? &fb_fp : nullptr);
+    if (want_fp && fb_ok && fb_fp.chain.is_valid()) {
+        tel.step_fingerprint = fb_fp.chain.hex_string();
+        tel.fp_steps = fb_fp.chain.step_count();
+        tel.fp_overhead_ns = fb_fp.overhead_ns;
+    }
     mosaic_work_counters_accumulate(&tel.counters, &fb_wc);
     tel.counters.fallbacks += 1u;
     tel.cpu_fallback_steps += fb_wc.accepted_steps;
@@ -1475,6 +1540,7 @@ int main(int argc, char **argv) {
     double gpu_est_ns = 0.0;
     bool ic_builtin = false;
     bool no_stdout_traj = false;
+    int emit_step_fp = 1;
 
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--high-dim-pcr") == 0) {
@@ -1537,6 +1603,8 @@ int main(int argc, char **argv) {
             ic_builtin = true;
         } else if (std::strcmp(argv[i], "--no-stdout-traj") == 0) {
             no_stdout_traj = true;
+        } else if (std::strcmp(argv[i], "--emit-step-fp") == 0 && i + 1 < argc) {
+            if (!parse_int(argv[++i], emit_step_fp) || (emit_step_fp != 0 && emit_step_fp != 1)) return 2;
         } else {
             std::fprintf(stderr, "{\"error\":\"unknown or incomplete CLI argument: %s\"}\n", argv[i]);
             return 2;
@@ -1652,12 +1720,17 @@ int main(int argc, char **argv) {
     tel.route = route;
     tel.is_cal_case = is_cal_case;
     tel.cold_mode = probe_budget ? "prefix-budget-probe" : cold_mode;
+    tel.natural_selection_eligible =
+        !probe_budget && !saw_test_delay_or_fault &&
+        (std::strcmp(cold_mode, "serial-gpu") != 0) &&
+        (std::strcmp(cold_mode, "overlap-cowork") != 0);
     tel.test_init_delay_us = test_init_delay_us;
     tel.test_cpu_step_delay_us = test_cpu_step_delay_us;
     tel.test_inject_gpu_suffix_fail = test_inject_gpu_suffix_fail;
     const bool is_arm_b = (std::strcmp(arm, "B") == 0);
     const bool is_cold = (std::strcmp(phase, "cold") == 0);
     const bool is_bruss = (case_id < 2);
+    const bool want_fp = (emit_step_fp != 0);
 
     if (!is_arm_b) {
         Rodas5pWorkspace rodas_ws;
@@ -1676,12 +1749,20 @@ int main(int argc, char **argv) {
                 }
             }
         }
+        StepFingerprintAuditBridge fp_bridge{};
+        if (want_fp) fp_bridge.reset(true);
         const auto t0 = is_cold ? cold_start : SteadyClock::now();
         tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                     bctx, side_mut, sys, rodas_ws, exp_ws,
-                                    traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
+                                    traj.data(), tel.counters, tel.max_backward_error, tel.error,
+                                    audit_ptr, want_fp ? &fp_bridge : nullptr);
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
         tel.status = tel.success ? 0 : 3;
+        if (want_fp && tel.success && fp_bridge.chain.is_valid()) {
+            tel.step_fingerprint = fp_bridge.chain.hex_string();
+            tel.fp_steps = fp_bridge.chain.step_count();
+            tel.fp_overhead_ns = fp_bridge.overhead_ns;
+        }
     } else if (is_cold) {
         // Arm B cold: clock starts BEFORE WorkModelColdGate, CompanionLoader, and CUDA init.
         const auto t0 = cold_start;
@@ -1723,7 +1804,12 @@ int main(int argc, char **argv) {
             acfg.atol = atol;
             acfg.max_attempts = kMaxAttempts;
             acfg.unclipped_dense_schedule = dense_sched;
-            if (audit_ptr != nullptr) {
+            StepFingerprintAuditBridge fp_bridge{};
+            if (want_fp) {
+                fp_bridge.reset(true, audit_ptr ? StepAuditJsonlWriter::callback : nullptr, audit_ptr, 0u);
+                acfg.audit_cb = StepFingerprintAuditBridge::callback;
+                acfg.audit_ctx = &fp_bridge;
+            } else if (audit_ptr != nullptr) {
                 acfg.audit_cb = StepAuditJsonlWriter::callback;
                 acfg.audit_ctx = audit_ptr;
             }
@@ -1862,12 +1948,36 @@ int main(int argc, char **argv) {
                 }
                 tel.success = cpu_ok && (out_j == kOutputs) && all_finite(traj.data(), kOutputs * n);
                 tel.status = tel.success ? 0 : 3;
+                if (want_fp && tel.success && fp_bridge.chain.is_valid()) {
+                    tel.step_fingerprint = fp_bridge.chain.hex_string();
+                    tel.fp_steps = fp_bridge.chain.step_count();
+                    tel.fp_overhead_ns = fp_bridge.overhead_ns;
+                }
             } else if (cpu_ok) {
                 // Only an explicitly injected diagnostic bound reaches this branch.
                 tel.gate_decision = "PrefixProbeGpuAttempt";
                 tel.enabled_flags = "BA";
                 tel.counters = is_bruss ? rodas_ws.counters() : exp_ws.counters();
                 const auto ck = is_bruss ? rodas_ws.checkpoint() : exp_ws.checkpoint();
+                const StepFingerprintChain saved_fp_chain = fp_bridge.chain;
+                mosaic_traj_handoff_state hs{};
+                hs.struct_size = static_cast<uint32_t>(sizeof(mosaic_traj_handoff_state));
+                hs.handoff_active = 1u;
+                hs.t_start = ck.t;
+                hs.next_output_idx = static_cast<uint64_t>(out_j);
+                hs.step_id_offset = ck.accepted_steps;
+                hs.proposed_h = ck.proposed_h;
+                hs.pi_prev_err = is_bruss ? rodas_ws.last_acc_err() : exp_ws.last_acc_err();
+                hs.rejected_streak = is_bruss ? rodas_ws.rejected_streak() : exp_ws.rejected_streak();
+                hs.reserved = (is_bruss ? rodas_ws.has_acc_history() : exp_ws.has_acc_history())
+                                  ? MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY
+                                  : 0u;
+                hs.h_acc = is_bruss ? rodas_ws.last_acc_h() : exp_ws.last_acc_h();
+                saved_fp_chain.snapshot_state(hs.rolling_fp_state);
+                tel.handoff_pi_prev_err = hs.pi_prev_err;
+                tel.handoff_h_acc = hs.h_acc;
+                tel.handoff_rejected_streak = hs.rejected_streak;
+                tel.handoff_step_id_offset = hs.step_id_offset;
                 const auto before_attempt = tel.counters.fallbacks;
                 CompanionSession cs;
                 const auto tl0 = SteadyClock::now();
@@ -1892,20 +2002,27 @@ int main(int argc, char **argv) {
                         mosaic_traj_stats st{};
                         mosaic_work_counters gwc{};
                         const bool want_audit = (audit_ptr != nullptr);
+                        mosaic_status hrc = MOSAIC_UNSUPPORTED_CAPABILITY;
+                        if (cs.loader.traj_api()->set_handoff_state_host != nullptr) {
+                            hrc = cs.loader.traj_api()->set_handoff_state_host(cs.traj_ws, &hs);
+                        }
                         const auto gs0 = SteadyClock::now();
-                        mosaic_status grc = MOSAIC_INTERNAL_ERROR;
-                        if (is_bruss) {
+                        mosaic_status grc = (hrc == MOSAIC_OK) ? MOSAIC_INTERNAL_ERROR : hrc;
+                        if (hrc == MOSAIC_OK && is_bruss) {
                             auto gcfg = make_rodas_traj_cfg(n, t_sub.size(), rtol, atol);
                             gcfg.initial_step = (ck.proposed_h > 0.0 && std::isfinite(ck.proposed_h)) ? ck.proposed_h : 0.0;
-                            gcfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS | (want_audit ? MOSAIC_TRAJ_FLAG_AUDIT_STEPS : 0u);
+                            gcfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS |
+                                         (want_audit ? MOSAIC_TRAJ_FLAG_AUDIT_STEPS : 0u) |
+                                         (want_fp ? MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS : 0u);
                             grc = cs.loader.traj_api()->rodas5p_brusselator_trajectory_host(
                                 cs.traj_ws, &gcfg, ck.y, t_sub.data(), traj_sub.data(), &st, &gwc);
-                        } else {
+                        } else if (hrc == MOSAIC_OK) {
                             const int model_id = (case_id == 2) ? MOSAIC_TRAJ_MODEL_GRAY_SCOTT_2D : MOSAIC_TRAJ_MODEL_ALLEN_CAHN_2D;
                             const int method_id = is_tsit5_route(route) ? MOSAIC_TRAJ_METHOD_TSIT5 : MOSAIC_TRAJ_METHOD_DOPRI5;
                             auto gcfg = make_erk_traj_cfg(model_id, method_id, erk_side_for(case_id, is_cal_case), n, t_sub.size(), rtol, atol);
                             gcfg.initial_step = (ck.proposed_h > 0.0 && std::isfinite(ck.proposed_h)) ? ck.proposed_h : 0.0;
                             if (want_audit) gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+                            if (want_fp) gcfg.flags |= MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS;
                             grc = cs.loader.traj_api()->erk2d_trajectory_host(
                                 cs.traj_ws, &gcfg, ck.y, t_sub.data(), traj_sub.data(), &st, &gwc);
                         }
@@ -1920,7 +2037,7 @@ int main(int argc, char **argv) {
                         tel.grid_blocks = st.grid_blocks;
                         tel.cpu_fallback_steps = st.cpu_fallback_steps;
                         tel.cpu_fallback_rejected_steps = st.cpu_fallback_rejected_steps;
-                        const bool gpu_ok = (grc == MOSAIC_OK && st.status == MOSAIC_OK &&
+                        bool gpu_ok = (grc == MOSAIC_OK && st.status == MOSAIC_OK &&
                                              !st.fallback_triggered && !st.fallback_reason &&
                                              !st.cpu_fallback_steps && !st.cpu_fallback_rejected_steps &&
                                              !gwc.fallbacks && gwc.accepted_steps == st.accepted_steps &&
@@ -1944,6 +2061,23 @@ int main(int argc, char **argv) {
                             tel.gpu_suffix_steps = st.accepted_steps;
                             tel.kernel_family = is_bruss ? "brusselator_1d_causal_gate_gpu" : "erk2d_causal_gate_gpu";
                             const std::uint64_t cpu_acc = ck.accepted_steps;
+                            if (want_fp) {
+                                if (cs.loader.traj_api()->get_step_fingerprint_host == nullptr) {
+                                    gpu_ok = false;
+                                } else {
+                                    char hex65[65]{};
+                                    uint64_t fp_steps = 0u;
+                                    if (cs.loader.traj_api()->get_step_fingerprint_host(cs.traj_ws, hex65, &fp_steps) == MOSAIC_OK &&
+                                        fp_steps == hs.step_id_offset + st.accepted_steps) {
+                                        tel.step_fingerprint.assign(hex65, 64u);
+                                        tel.fp_steps = fp_steps;
+                                        tel.fp_overhead_ns = fp_bridge.overhead_ns;
+                                    } else {
+                                        gpu_ok = false;
+                                    }
+                                }
+                            }
+                            if (gpu_ok) {
                             mosaic_work_counters_accumulate(&tel.counters, &gwc);
                             const std::size_t need = kOutputs - out_j;
                             std::memcpy(traj.data() + out_j * n,
@@ -1985,17 +2119,24 @@ int main(int argc, char **argv) {
                                 tel.success = true;
                                 tel.status = 0;
                             }
-                        } else {
+                            }
+                        }
+                        if (!gpu_ok) {
                             // Preserve wasted GPU telemetry without double-counting accepted_steps.
                             mosaic_work_counters wasted = gwc;
                             wasted.accepted_steps = 0u;
                             mosaic_work_counters_accumulate(&tel.counters, &wasted);
+                            tel.gpu = false;
+                            tel.handoff_occurred = false;
+                            tel.step_fingerprint.clear();
+                            tel.fp_steps = 0u;
                         }
                     }
                     cs.destroy(tel.teardown_ns, tel.counters);
                 }
                 if (!tel.success && tel.error.empty()) {
-                    // Fail-closed CPU fallback from exact checkpoint.
+                    // Fail-closed CPU fallback from exact checkpoint (restore saved fp chain).
+                    fp_bridge.chain = saved_fp_chain;
                     tel.gpu_error_fallbacks += 1u;
                     if (tel.counters.fallbacks == before_attempt) ++tel.counters.fallbacks;
                     tel.fallback_triggered = 1;
@@ -2032,6 +2173,11 @@ int main(int argc, char **argv) {
                     tel.cpu_fallback_rejected_steps += (post.rejected_steps - pre.rejected_steps);
                     tel.success = cpu_ok && (out_j == kOutputs) && all_finite(traj.data(), kOutputs * n);
                     tel.status = tel.success ? 0 : 3;
+                    if (want_fp && tel.success && fp_bridge.chain.is_valid()) {
+                        tel.step_fingerprint = fp_bridge.chain.hex_string();
+                        tel.fp_steps = fp_bridge.chain.step_count();
+                        tel.fp_overhead_ns = fp_bridge.overhead_ns;
+                    }
                 }
             } else {
                 tel.error = "causal-gate CPU prefix failed";
@@ -2081,7 +2227,12 @@ int main(int argc, char **argv) {
             acfg.atol = atol;
             acfg.max_attempts = kMaxAttempts;
             acfg.unclipped_dense_schedule = dense_sched;
-            if (audit_ptr != nullptr) {
+            StepFingerprintAuditBridge fp_bridge{};
+            if (want_fp) {
+                fp_bridge.reset(true, audit_ptr ? StepAuditJsonlWriter::callback : nullptr, audit_ptr, 0u);
+                acfg.audit_cb = StepFingerprintAuditBridge::callback;
+                acfg.audit_ctx = &fp_bridge;
+            } else if (audit_ptr != nullptr) {
                 acfg.audit_cb = StepAuditJsonlWriter::callback;
                 acfg.audit_ctx = audit_ptr;
             }
@@ -2090,7 +2241,11 @@ int main(int argc, char **argv) {
             std::size_t out_j = 1u;
             bool handoff = false;
             double t_ho = 0.0, h_prop = 0.0;
+            double ho_pi_err = 1.0, ho_h_acc = 0.0;
+            bool ho_has_acc = false;
+            std::uint32_t ho_rej_streak = 0u;
             std::uint64_t cpu_acc = 0u;
+            StepFingerprintChain saved_fp_chain;
             std::vector<double> y_ho;
 
             auto advance_cpu_loop = [&](bool stop_on_gpu_ready) -> bool {
@@ -2119,6 +2274,11 @@ int main(int argc, char **argv) {
                                 t_ho = ck.t;
                                 h_prop = ck.proposed_h;
                                 cpu_acc = ck.accepted_steps;
+                                ho_pi_err = rodas_ws.last_acc_err();
+                                ho_h_acc = rodas_ws.last_acc_h();
+                                ho_has_acc = rodas_ws.has_acc_history();
+                                ho_rej_streak = rodas_ws.rejected_streak();
+                                saved_fp_chain = fp_bridge.chain;
                                 y_ho.assign(ck.y, ck.y + n);
                                 break;
                             }
@@ -2163,6 +2323,11 @@ int main(int argc, char **argv) {
                             t_ho = ck.t;
                             h_prop = ck.proposed_h;
                             cpu_acc = ck.accepted_steps;
+                            ho_pi_err = exp_ws.last_acc_err();
+                            ho_h_acc = exp_ws.last_acc_h();
+                            ho_has_acc = exp_ws.has_acc_history();
+                            ho_rej_streak = exp_ws.rejected_streak();
+                            saved_fp_chain = fp_bridge.chain;
                             y_ho.assign(ck.y, ck.y + n);
                             break;
                         }
@@ -2199,6 +2364,23 @@ int main(int argc, char **argv) {
                 tel.handoff_t = t_ho;
                 tel.handoff_output_idx = out_j;
                 tel.handoff_h_proposed = h_prop;
+                tel.handoff_pi_prev_err = ho_pi_err;
+                tel.handoff_h_acc = ho_h_acc;
+                tel.handoff_rejected_streak = ho_rej_streak;
+                tel.handoff_step_id_offset = cpu_acc;
+
+                mosaic_traj_handoff_state hs{};
+                hs.struct_size = static_cast<uint32_t>(sizeof(mosaic_traj_handoff_state));
+                hs.handoff_active = 1u;
+                hs.t_start = t_ho;
+                hs.next_output_idx = static_cast<uint64_t>(out_j);
+                hs.step_id_offset = cpu_acc;
+                hs.proposed_h = h_prop;
+                hs.pi_prev_err = ho_pi_err;
+                hs.rejected_streak = ho_rej_streak;
+                hs.reserved = ho_has_acc ? MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY : 0u;
+                hs.h_acc = ho_h_acc;
+                saved_fp_chain.snapshot_state(hs.rolling_fp_state);
 
                 std::vector<double> t_sub;
                 t_sub.reserve(1u + (kOutputs - out_j));
@@ -2209,10 +2391,14 @@ int main(int argc, char **argv) {
                 std::vector<double> traj_sub(t_sub.size() * n, 0.0);
                 mosaic_traj_stats st{};
                 mosaic_work_counters gwc{};
-                mosaic_status grc = MOSAIC_INTERNAL_ERROR;
+                mosaic_status hrc = MOSAIC_UNSUPPORTED_CAPABILITY;
+                if (cs.loader.traj_api()->set_handoff_state_host != nullptr) {
+                    hrc = cs.loader.traj_api()->set_handoff_state_host(cs.traj_ws, &hs);
+                }
+                mosaic_status grc = (hrc == MOSAIC_OK) ? MOSAIC_INTERNAL_ERROR : hrc;
                 const bool want_audit = (audit_ptr != nullptr);
                 const auto gs0 = SteadyClock::now();
-                if (is_bruss) {
+                if (hrc == MOSAIC_OK && is_bruss) {
                     tel.kernel_family = "brusselator_1d_rodas5p_pcr_overlap";
                     auto gcfg = make_rodas_traj_cfg(n, t_sub.size(), rtol, atol);
                     gcfg.initial_step = (h_prop > 0.0 && std::isfinite(h_prop)) ? h_prop : 0.0;
@@ -2220,12 +2406,13 @@ int main(int argc, char **argv) {
                     if (test_inject_gpu_suffix_fail != 0) {
                         gcfg.flags |= MOSAIC_TRAJ_FLAG_INJECT_PCR_FAILURE;
                         gcfg.fault_inject_step = 1;
-                    } else if (want_audit) {
-                        gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+                    } else {
+                        if (want_audit) gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+                        if (want_fp) gcfg.flags |= MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS;
                     }
                     grc = cs.loader.traj_api()->rodas5p_brusselator_trajectory_host(
                         cs.traj_ws, &gcfg, y_ho.data(), t_sub.data(), traj_sub.data(), &st, &gwc);
-                } else {
+                } else if (hrc == MOSAIC_OK) {
                     const int model_id = (case_id == 2)
                                              ? MOSAIC_TRAJ_MODEL_GRAY_SCOTT_2D
                                              : MOSAIC_TRAJ_MODEL_ALLEN_CAHN_2D;
@@ -2243,14 +2430,36 @@ int main(int argc, char **argv) {
                         auto gcfg = make_erk_traj_cfg(model_id, method_id, side, n, t_sub.size(), rtol, atol);
                         gcfg.initial_step = (h_prop > 0.0 && std::isfinite(h_prop)) ? h_prop : 0.0;
                         if (want_audit) gcfg.flags |= MOSAIC_TRAJ_FLAG_AUDIT_STEPS;
+                        if (want_fp) gcfg.flags |= MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS;
                         grc = cs.loader.traj_api()->erk2d_trajectory_host(
                             cs.traj_ws, &gcfg, y_ho.data(), t_sub.data(), traj_sub.data(), &st, &gwc);
                     }
                 }
-                const bool gpu_ok = (grc == MOSAIC_OK) && (st.status == MOSAIC_OK) &&
-                                    (st.next_output_idx == t_sub.size()) &&
-                                    (test_inject_gpu_suffix_fail == 0) &&
-                                    all_finite(traj_sub.data(), traj_sub.size());
+                bool gpu_ok = (hrc == MOSAIC_OK) && (grc == MOSAIC_OK) && (st.status == MOSAIC_OK) &&
+                              (st.fallback_triggered == 0) && (st.fallback_reason == 0) &&
+                              (st.next_output_idx == t_sub.size()) &&
+                              (test_inject_gpu_suffix_fail == 0) &&
+                              all_finite(traj_sub.data(), traj_sub.size());
+                if (gpu_ok && want_fp) {
+                    if (cs.loader.traj_api()->get_step_fingerprint_host == nullptr) {
+                        gpu_ok = false;
+                        tel.step_fingerprint.clear();
+                        tel.fp_steps = 0u;
+                    } else {
+                        char hex65[65]{};
+                        uint64_t fp_steps = 0u;
+                        if (cs.loader.traj_api()->get_step_fingerprint_host(cs.traj_ws, hex65, &fp_steps) == MOSAIC_OK &&
+                            fp_steps == hs.step_id_offset + st.accepted_steps) {
+                            tel.step_fingerprint.assign(hex65, 64u);
+                            tel.fp_steps = fp_steps;
+                            tel.fp_overhead_ns = fp_bridge.overhead_ns;
+                        } else {
+                            gpu_ok = false;
+                            tel.step_fingerprint.clear();
+                            tel.fp_steps = 0u;
+                        }
+                    }
+                }
                 tel.gpu_suffix_ns = elapsed_ns(gs0);
                 tel.gpu_suffix_steps = gpu_ok ? st.accepted_steps : 0u;
                 tel.h2d_count = st.h2d_count;
@@ -2313,6 +2522,9 @@ int main(int argc, char **argv) {
                     }
                 } else {
                     // Real-LTE CPU resume from exact handoff checkpoint (t_ho, y_ho).
+                    fp_bridge.chain = saved_fp_chain;
+                    tel.step_fingerprint.clear();
+                    tel.fp_steps = 0u;
                     tel.gpu_error_fallbacks += 1u;
                     tel.counters.fallbacks += 1u;
                     tel.fallback_triggered = 1;
@@ -2328,6 +2540,11 @@ int main(int argc, char **argv) {
                                             : "erk2d_overlap_cpu_resume_fallback";
                     tel.success = resume_ok && (out_j == kOutputs) && all_finite(traj.data(), kOutputs * n);
                     tel.status = tel.success ? 0 : 3;
+                    if (want_fp && tel.success && fp_bridge.chain.is_valid()) {
+                        tel.step_fingerprint = fp_bridge.chain.hex_string();
+                        tel.fp_steps = fp_bridge.chain.step_count();
+                        tel.fp_overhead_ns = fp_bridge.overhead_ns;
+                    }
                     if (!tel.success) {
                         tel.error = "overlap GPU suffix failed and CPU resume fallback failed";
                     }
@@ -2336,6 +2553,11 @@ int main(int argc, char **argv) {
                 tel.kernel_family = "cpu_finished_before_gpu_ready";
                 tel.success = all_finite(traj.data(), kOutputs * n);
                 tel.status = tel.success ? 0 : 3;
+                if (want_fp && tel.success && fp_bridge.chain.is_valid()) {
+                    tel.step_fingerprint = fp_bridge.chain.hex_string();
+                    tel.fp_steps = fp_bridge.chain.step_count();
+                    tel.fp_overhead_ns = fp_bridge.overhead_ns;
+                }
             } else {
                 tel.error = "overlap CPU prefix failed";
                 tel.success = false;
@@ -2361,6 +2583,7 @@ int main(int argc, char **argv) {
                     cs.traj_ws != nullptr) {
                     tel.workspace_create_ns = elapsed_ns(tw0);
                     const auto gs0 = SteadyClock::now();
+                    tel.emit_step_fp = want_fp;
                     tel.success = run_gpu_traj_solve(
                         cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
                         rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,
@@ -2371,9 +2594,17 @@ int main(int argc, char **argv) {
                     tel.workspace_create_ns = elapsed_ns(tw0);
                     tel.gpu_error_fallbacks += 1u;
                     tel.fallback_triggered = 1;
+                    StepFingerprintAuditBridge fp_fb{};
+                    if (want_fp) fp_fb.reset(true);
                     tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                                 bctx, side_mut, sys, rodas_ws, exp_ws,
-                                                traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
+                                                traj.data(), tel.counters, tel.max_backward_error, tel.error,
+                                                audit_ptr, want_fp ? &fp_fb : nullptr);
+                    if (want_fp && tel.success && fp_fb.chain.is_valid()) {
+                        tel.step_fingerprint = fp_fb.chain.hex_string();
+                        tel.fp_steps = fp_fb.chain.step_count();
+                        tel.fp_overhead_ns = fp_fb.overhead_ns;
+                    }
                     tel.counters.fallbacks += 1u;
                     tel.status = tel.success ? 0 : 3;
                 }
@@ -2381,9 +2612,17 @@ int main(int argc, char **argv) {
             } else {
                 tel.gpu_error_fallbacks += 1u;
                 tel.fallback_triggered = 1;
+                StepFingerprintAuditBridge fp_fb{};
+                if (want_fp) fp_fb.reset(true);
                 tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                             bctx, side_mut, sys, rodas_ws, exp_ws,
-                                            traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
+                                            traj.data(), tel.counters, tel.max_backward_error, tel.error,
+                                            audit_ptr, want_fp ? &fp_fb : nullptr);
+                if (want_fp && tel.success && fp_fb.chain.is_valid()) {
+                    tel.step_fingerprint = fp_fb.chain.hex_string();
+                    tel.fp_steps = fp_fb.chain.step_count();
+                    tel.fp_overhead_ns = fp_fb.overhead_ns;
+                }
                 tel.counters.fallbacks += 1u;
                 tel.status = tel.success ? 0 : 3;
             }
@@ -2391,10 +2630,18 @@ int main(int argc, char **argv) {
             // Zero-dlopen CPU fallback selected cleanly by WorkModelColdGate.
             tel.gate_decision = "CpuOnly";
             tel.enabled_flags = "B";
+            StepFingerprintAuditBridge fp_bridge{};
+            if (want_fp) fp_bridge.reset(true);
             tel.success = run_cpu_solve(case_id, n, route, rtol, atol, y0.data(), t_grid,
                                         bctx, side_mut, sys, rodas_ws, exp_ws,
-                                        traj.data(), tel.counters, tel.max_backward_error, tel.error, audit_ptr);
+                                        traj.data(), tel.counters, tel.max_backward_error, tel.error,
+                                        audit_ptr, want_fp ? &fp_bridge : nullptr);
             tel.status = tel.success ? 0 : 3;
+            if (want_fp && tel.success && fp_bridge.chain.is_valid()) {
+                tel.step_fingerprint = fp_bridge.chain.hex_string();
+                tel.fp_steps = fp_bridge.chain.step_count();
+                tel.fp_overhead_ns = fp_bridge.overhead_ns;
+            }
         }
         tel.seconds = static_cast<double>(elapsed_ns(t0)) * 1e-9;
     } else {
@@ -2443,6 +2690,7 @@ int main(int argc, char **argv) {
             }
         }
         const auto t0 = SteadyClock::now();
+        tel.emit_step_fp = want_fp;
         tel.success = run_gpu_traj_solve(
             cs.loader.traj_api(), cs.traj_ws, case_id, n, route,
             rtol, atol, y0.data(), t_grid, bctx, side_mut, sys,

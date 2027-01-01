@@ -437,12 +437,15 @@ int main(int argc, char **argv) try {
                     static_cast<unsigned long long>(lw.cuda_sync_ns));
 
         // Verify M10P-N04 replaced slots 0..2 with JFNK hooks, M10Q-N03 promoted slot 3
-        // to copy_audit_steps_host, and reserved[0..3] remain strictly zeroed.
+        // to copy_audit_steps_host, and P06 populated handoff + step-fingerprint hooks,
+        // leaving reserved[0..1] strictly zeroed.
         CHECK(tapi->jfnk_workspace_create != nullptr);
         CHECK(tapi->jfnk_workspace_destroy != nullptr);
         CHECK(tapi->jfnk_bdf_solve_host != nullptr);
         CHECK(tapi->copy_audit_steps_host != nullptr);
-        for (int r = 0; r < 4; ++r) {
+        CHECK(tapi->set_handoff_state_host != nullptr);
+        CHECK(tapi->get_step_fingerprint_host != nullptr);
+        for (int r = 0; r < 2; ++r) {
             CHECK(tapi->reserved[r] == nullptr);
         }
 

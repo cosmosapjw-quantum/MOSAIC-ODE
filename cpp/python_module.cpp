@@ -1048,6 +1048,17 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
     int gmres_m = 0;
     int smw_max_rank = 0;
     int require_gpu = 0;
+    int allow_gpu_cowork = 1;
+    int has_cost_bounds = 0;
+    double cpu_prefix_lower_ns = 0.0;
+    double cpu_residual_lower_ns = 0.0;
+    double gpu_paid_prefix_ns = 0.0;
+    double gpu_total_upper_ns = 0.0;
+    int use_overlap_critical_path = 0;
+    double overlap_critical_path_upper_ns = 0.0;
+    int enable_traj_handoff = 0;
+    int emit_step_fingerprint = 0;
+    const char *fault_inject_str = "none";
     static char *kwlist[] = {
         const_cast<char *>("case_id"),
         const_cast<char *>("flags"),
@@ -1068,14 +1079,30 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
         const_cast<char *>("gmres_m"),
         const_cast<char *>("smw_max_rank"),
         const_cast<char *>("require_gpu"),
+        const_cast<char *>("allow_gpu_cowork"),
+        const_cast<char *>("has_cost_bounds"),
+        const_cast<char *>("cpu_prefix_lower_ns"),
+        const_cast<char *>("cpu_residual_lower_ns"),
+        const_cast<char *>("gpu_paid_prefix_ns"),
+        const_cast<char *>("gpu_total_upper_ns"),
+        const_cast<char *>("use_overlap_critical_path"),
+        const_cast<char *>("overlap_critical_path_upper_ns"),
+        const_cast<char *>("enable_traj_handoff"),
+        const_cast<char *>("emit_step_fingerprint"),
+        const_cast<char *>("fault_inject"),
         nullptr,
     };
     if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "|isdddOOKKzspOOsdiip:solve_ivp_mosaic", kwlist,
+            args, kwargs, "|isdddOOKKzspOOsdiipppddddpdpps:solve_ivp_mosaic", kwlist,
             &case_id, &flags_str, &rtol, &atol, &tau, &y0_obj, &t_span_obj,
             &n_outputs, &max_attempts, &lib_path, &policy_str, &use_cold_gate,
             &rhs_obj, &jac_obj, &coupling_str, &rescue_trigger_wrms,
-            &gmres_m, &smw_max_rank, &require_gpu)) {
+            &gmres_m, &smw_max_rank, &require_gpu,
+            &allow_gpu_cowork, &has_cost_bounds,
+            &cpu_prefix_lower_ns, &cpu_residual_lower_ns,
+            &gpu_paid_prefix_ns, &gpu_total_upper_ns,
+            &use_overlap_critical_path, &overlap_critical_path_upper_ns,
+            &enable_traj_handoff, &emit_step_fingerprint, &fault_inject_str)) {
         return nullptr;
     }
 
@@ -1282,6 +1309,31 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
     cfg.t_end = t_end;
     cfg.use_cold_gate = (use_cold_gate != 0);
     cfg.require_gpu = (require_gpu != 0);
+    cfg.allow_gpu_cowork = (allow_gpu_cowork != 0);
+    cfg.has_cost_bounds = (has_cost_bounds != 0);
+    cfg.cpu_prefix_lower_ns = cpu_prefix_lower_ns;
+    cfg.cpu_residual_lower_ns = cpu_residual_lower_ns;
+    cfg.gpu_paid_prefix_ns = gpu_paid_prefix_ns;
+    cfg.gpu_total_upper_ns = gpu_total_upper_ns;
+    cfg.use_overlap_critical_path = (use_overlap_critical_path != 0);
+    cfg.overlap_critical_path_upper_ns = overlap_critical_path_upper_ns;
+    cfg.enable_traj_handoff = (enable_traj_handoff != 0);
+    cfg.emit_step_fingerprint = (emit_step_fingerprint != 0);
+    const std::string fstr(fault_inject_str ? fault_inject_str : "none");
+    if (fstr == "none" || fstr.empty()) {
+        cfg.fault_inject = mosaic_ode::FaultInjectKind::None;
+    } else if (fstr == "capability_denied") {
+        cfg.fault_inject = mosaic_ode::FaultInjectKind::CapabilityDenied;
+    } else if (fstr == "simulated_oom") {
+        cfg.fault_inject = mosaic_ode::FaultInjectKind::SimulatedOom;
+    } else if (fstr == "stale_cache") {
+        cfg.fault_inject = mosaic_ode::FaultInjectKind::StaleCache;
+    } else if (fstr == "gpu_kernel_error") {
+        cfg.fault_inject = mosaic_ode::FaultInjectKind::GpuKernelError;
+    } else {
+        PyErr_SetString(PyExc_ValueError, "unknown fault_inject");
+        return nullptr;
+    }
     cfg.derivative_policy = deriv_policy;
     cfg.explicit_companion_path = lib_path;
     cfg.coupling_mode = coupling_mode;
@@ -1325,7 +1377,7 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
         return nullptr;
     }
     return Py_BuildValue(
-        "{s:O,s:i,s:s,s:s,s:s,s:s,s:s,s:s,s:d,s:O,s:O,s:O,s:K,s:N,s:N,s:N,s:N,s:N}",
+        "{s:O,s:i,s:s,s:s,s:s,s:s,s:s,s:s,s:s,s:s,s:K,s:O,s:d,s:d,s:d,s:I,s:K,s:K,s:d,s:O,s:O,s:O,s:K,s:N,s:N,s:N,s:N,s:N}",
         "success", res.success ? Py_True : Py_False,
         "status", static_cast<int>(res.status),
         "error_message", res.error_message.c_str(),
@@ -1334,6 +1386,16 @@ PyObject *py_solve_ivp_mosaic(PyObject *, PyObject *args, PyObject *kwargs) {
         "coupling_mode", res.coupling_mode.c_str(),
         "model", res.model_name.c_str(),
         "route", res.route.c_str(),
+        "gate_decision", res.gate_decision.c_str(),
+        "step_fingerprint", res.step_fingerprint.c_str(),
+        "fp_steps", static_cast<unsigned long long>(res.fp_steps),
+        "handoff_occurred", res.handoff_occurred ? Py_True : Py_False,
+        "handoff_t", res.handoff_t,
+        "handoff_h_proposed", res.handoff_h_proposed,
+        "handoff_pi_prev_err", res.handoff_pi_prev_err,
+        "handoff_rejected_streak", static_cast<unsigned int>(res.handoff_rejected_streak),
+        "handoff_next_output_idx", static_cast<unsigned long long>(res.handoff_next_output_idx),
+        "handoff_step_id_offset", static_cast<unsigned long long>(res.handoff_step_id_offset),
         "seconds", res.seconds,
         "gpu_used", res.gpu_used ? Py_True : Py_False,
         "companion_loaded", res.companion_loaded ? Py_True : Py_False,

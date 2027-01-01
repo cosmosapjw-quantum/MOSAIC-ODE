@@ -603,6 +603,78 @@ CompanionTier WorkModelColdGate::decide_cold_tier(
     return prefer_libtorch ? CompanionTier::LibTorchCuda : CompanionTier::FastCuda;
 }
 
+namespace {
+
+constexpr double kR9MaxNs = 4503599627370496.0;  // 2^52 ns (~52 days), exact in IEEE-754 double.
+
+[[nodiscard]] bool to_ns_floor(double v, u128 &out) noexcept {
+    if (!std::isfinite(v) || v < 0.0 || v > kR9MaxNs) return false;
+    out = static_cast<u128>(std::floor(v));
+    return true;
+}
+
+[[nodiscard]] bool to_ns_ceil(double v, u128 &out) noexcept {
+    if (!std::isfinite(v) || v < 0.0 || v > kR9MaxNs) return false;
+    out = static_cast<u128>(std::ceil(v));
+    return true;
+}
+
+}  // namespace
+
+CompanionTier WorkModelColdGate::decide_r9_serial_tier(
+    const mosaic_capabilities_result_v2 &caps,
+    std::size_t dim,
+    RhsCostSpec rhs_cost,
+    double cpu_prefix_lower_ns,
+    double cpu_residual_lower_ns,
+    double gpu_paid_prefix_ns,
+    double gpu_total_upper_ns,
+    bool prefer_libtorch) noexcept {
+    if (caps.status != MOSAIC_OK || caps.gpu_cowork_eligible == 0u || dim == 0u ||
+        (dim <= 8u && rhs_cost.ir_per_eval <= RhsCostSpec::cheap().ir_per_eval) ||
+        !(cpu_residual_lower_ns > 0.0) || !(gpu_total_upper_ns > 0.0)) {
+        return CompanionTier::CpuOnly;
+    }
+    u128 pa = 0u, r = 0u, pb = 0u, u = 0u;
+    if (!to_ns_floor(cpu_prefix_lower_ns, pa) ||
+        !to_ns_floor(cpu_residual_lower_ns, r) ||
+        !to_ns_ceil(gpu_paid_prefix_ns, pb) ||
+        !to_ns_ceil(gpu_total_upper_ns, u) ||
+        r == 0u || u == 0u) {
+        return CompanionTier::CpuOnly;
+    }
+    if (static_cast<u128>(5u) * (pb + u) > static_cast<u128>(4u) * (pa + r)) {
+        return CompanionTier::CpuOnly;
+    }
+    return prefer_libtorch ? CompanionTier::LibTorchCuda : CompanionTier::FastCuda;
+}
+
+CompanionTier WorkModelColdGate::decide_r9_overlap_tier(
+    const mosaic_capabilities_result_v2 &caps,
+    std::size_t dim,
+    RhsCostSpec rhs_cost,
+    double cpu_prefix_lower_ns,
+    double cpu_residual_lower_ns,
+    double overlap_critical_path_upper_ns,
+    bool prefer_libtorch) noexcept {
+    if (caps.status != MOSAIC_OK || caps.gpu_cowork_eligible == 0u || dim == 0u ||
+        (dim <= 8u && rhs_cost.ir_per_eval <= RhsCostSpec::cheap().ir_per_eval) ||
+        !(cpu_residual_lower_ns > 0.0) || !(overlap_critical_path_upper_ns > 0.0)) {
+        return CompanionTier::CpuOnly;
+    }
+    u128 pa = 0u, r = 0u, crit = 0u;
+    if (!to_ns_floor(cpu_prefix_lower_ns, pa) ||
+        !to_ns_floor(cpu_residual_lower_ns, r) ||
+        !to_ns_ceil(overlap_critical_path_upper_ns, crit) ||
+        r == 0u || crit == 0u) {
+        return CompanionTier::CpuOnly;
+    }
+    if (static_cast<u128>(5u) * crit > static_cast<u128>(4u) * (pa + r)) {
+        return CompanionTier::CpuOnly;
+    }
+    return prefer_libtorch ? CompanionTier::LibTorchCuda : CompanionTier::FastCuda;
+}
+
 CompanionLoader::~CompanionLoader() noexcept {
     unload();
 }

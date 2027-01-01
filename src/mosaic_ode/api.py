@@ -863,6 +863,11 @@ def solve_ivp(
     lib_path: str | None = None,
     nvrtc_lib_path: str | None = None,
     cache_dir: str | None = None,
+    use_cold_gate: bool = False,
+    cost_bounds: dict[str, Any] | None = None,
+    enable_traj_handoff: bool = False,
+    emit_step_fingerprint: bool = False,
+    fault_inject: str = "none",
 ) -> OdeResult:
     """Solve an initial value problem ``dy/dt = f(t, y)`` with SciPy-compatible API.
 
@@ -972,6 +977,21 @@ def solve_ivp(
         )
         if norm_method not in ("AUTO", fixed):
             raise ValueError(f"built-in case and coupling require method={fixed!r} or AUTO")
+        cb = cost_bounds or {}
+        use_ov = bool(cb.get("use_overlap_critical_path", False))
+        if cost_bounds is None or not cb:
+            has_cb = False
+        elif use_ov:
+            has_cb = (
+                cb.get("cpu_residual_lower_ns") is not None
+                and cb.get("overlap_critical_path_upper_ns") is not None
+            )
+        else:
+            has_cb = (
+                cb.get("cpu_residual_lower_ns") is not None
+                and cb.get("gpu_paid_prefix_ns") is not None
+                and cb.get("gpu_total_upper_ns") is not None
+            )
         raw = _native_core.solve_ivp_mosaic(
             case_id=int(case_id),
             flags=flags_str,
@@ -984,8 +1004,20 @@ def solve_ivp(
             max_attempts=int(max_steps),
             lib_path=lib_path,
             derivative_policy=policy,
+            use_cold_gate=bool(use_cold_gate),
             coupling_mode=cm_native,
             require_gpu=(norm_gpu == "on"),
+            allow_gpu_cowork=(norm_gpu != "off"),
+            has_cost_bounds=has_cb,
+            cpu_prefix_lower_ns=float(cb["cpu_prefix_lower_ns"]) if cb.get("cpu_prefix_lower_ns") is not None else 0.0,
+            cpu_residual_lower_ns=float(cb["cpu_residual_lower_ns"]) if cb.get("cpu_residual_lower_ns") is not None else 0.0,
+            gpu_paid_prefix_ns=float(cb["gpu_paid_prefix_ns"]) if cb.get("gpu_paid_prefix_ns") is not None else 0.0,
+            gpu_total_upper_ns=float(cb["gpu_total_upper_ns"]) if cb.get("gpu_total_upper_ns") is not None else 0.0,
+            use_overlap_critical_path=use_ov,
+            overlap_critical_path_upper_ns=float(cb["overlap_critical_path_upper_ns"]) if cb.get("overlap_critical_path_upper_ns") is not None else 0.0,
+            enable_traj_handoff=bool(enable_traj_handoff),
+            emit_step_fingerprint=bool(emit_step_fingerprint),
+            fault_inject=str(fault_inject),
         )
         counters = raw.get("counters", {})
         nfev, njev, nlu, deriv_calls = _derive_counts(counters)
@@ -1017,7 +1049,7 @@ def solve_ivp(
             nvrtc_compile_ns=int(counters.get("nvrtc_compile_ns", 0)),
             derivative_calls=deriv_calls,
             dropped_events=0,
-            fallback_reason="",
+            fallback_reason=str(raw.get("gate_decision", "")) if not bool(raw.get("gpu_used", False)) else "",
         )
 
     # Reject non-default module_flags on non-case_id routes fail-closed (no silent ignore).

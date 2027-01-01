@@ -1,4 +1,5 @@
 #include "mosaic_ode/poly_backbone.hpp"
+#include "mosaic_ode/step_fingerprint.hpp"
 #include "mosaic_ode/trajectory_cuda_kernels.hpp"
 #include "pde_workspace_internal.cuh"
 
@@ -217,7 +218,11 @@ struct RodasKernelParams {
     uint32_t flags;
     uint32_t fault_inject_step;
     int32_t controller_kind;
-    int32_t pad;
+    int32_t handoff_active;
+    int32_t has_acc_history;
+    int32_t prev_rejected;
+    double init_h_acc;
+    double init_err_acc;
 };
 
 struct ErkKernelParams {
@@ -238,7 +243,11 @@ struct ErkKernelParams {
     double reject_max_factor;
     uint64_t max_attempts;
     uint32_t flags;
-    uint32_t pad;
+    uint32_t handoff_active;
+    int32_t has_acc_history;
+    int32_t prev_rejected;
+    double init_h_acc;
+    double init_err_acc;
 };
 
 template <bool kCoop>
@@ -466,6 +475,12 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
         s_ctrl.h_prop = h0;
         s_ctrl.err_acc = 1.0;
         s_ctrl.next_out_idx = 1u;
+        if (p.handoff_active != 0) {
+            s_ctrl.h_acc = p.init_h_acc;
+            s_ctrl.err_acc = p.init_err_acc;
+            s_ctrl.has_acc_history = p.has_acc_history;
+            s_ctrl.prev_rejected = p.prev_rejected;
+        }
     }
     __syncthreads();
 
@@ -911,7 +926,9 @@ __global__ void rodas5p_brusselator_traj_smem_kernel(
             }
             if (audit_meta != nullptr && acc_slot < audit_cap) {
                 for (std::size_t k = static_cast<std::size_t>(i); k < n; k += kTrajBlockSize) {
-                    audit_y0[acc_slot * n + k] = y_cur[k];
+                    if (audit_y0 != nullptr) {
+                        audit_y0[acc_slot * n + k] = y_cur[k];
+                    }
                     audit_y1[acc_slot * n + k] = y_nxt[k];
                 }
                 if (i == 0) {
@@ -1080,6 +1097,12 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
         s_ctrl.h_prop = h0;
         s_ctrl.err_acc = 1.0;
         s_ctrl.next_out_idx = 1u;
+        if (p.handoff_active != 0) {
+            s_ctrl.h_acc = p.init_h_acc;
+            s_ctrl.err_acc = p.init_err_acc;
+            s_ctrl.has_acc_history = p.has_acc_history;
+            s_ctrl.prev_rejected = p.prev_rejected;
+        }
     }
     __syncthreads();
 
@@ -1573,7 +1596,9 @@ __global__ void rodas5p_brusselator_traj_dyn_smem_kernel(
             }
             if (audit_meta != nullptr && acc_slot < audit_cap) {
                 for (std::size_t k = static_cast<std::size_t>(i); k < n; k += kTrajDynBlockSize) {
-                    audit_y0[acc_slot * n + k] = y_cur[k];
+                    if (audit_y0 != nullptr) {
+                        audit_y0[acc_slot * n + k] = y_cur[k];
+                    }
                     audit_y1[acc_slot * n + k] = y_nxt[k];
                 }
                 if (i == 0) {
@@ -1747,6 +1772,12 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
         c0.h_prop = h0;
         c0.err_acc = 1.0;
         c0.next_out_idx = 1u;
+        if (p.handoff_active != 0) {
+            c0.h_acc = p.init_h_acc;
+            c0.err_acc = p.init_err_acc;
+            c0.has_acc_history = p.has_acc_history;
+            c0.prev_rejected = p.prev_rejected;
+        }
         store_u64_volatile(&ctrls[0], c0);
         store_u64_volatile(&ctrls[1], c0);
         *reinterpret_cast<volatile double *>(&scalars[0]) = 0.0;
@@ -2241,7 +2272,9 @@ __global__ void rodas5p_brusselator_traj_coop_kernel(
             if (audit_meta != nullptr && c.accepted_steps < audit_cap) {
                 const uint64_t slot = c.accepted_steps;
                 for (std::size_t k = tid; k < n; k += stride) {
-                    audit_y0[slot * n + k] = y_cur[k];
+                    if (audit_y0 != nullptr) {
+                        audit_y0[slot * n + k] = y_cur[k];
+                    }
                     audit_y1[slot * n + k] = y_nxt[k];
                 }
                 if (tid == 0u) {
@@ -2485,6 +2518,12 @@ __global__ void erk2d_traj_kernel(
         c0.next_out_idx = 1u;
         c0.k0_slot = 0;
         c0.k6_slot = 6;
+        if (p.handoff_active != 0u) {
+            c0.h_acc = p.init_h_acc;
+            c0.err_acc = p.init_err_acc;
+            c0.has_acc_history = p.has_acc_history;
+            c0.prev_rejected = p.prev_rejected;
+        }
         store_u64_volatile(&ctrls[0], c0);
         store_u64_volatile(&ctrls[1], c0);
         *reinterpret_cast<volatile double *>(&scalars[0]) = 0.0;
@@ -2758,7 +2797,9 @@ __global__ void erk2d_traj_kernel(
             if (audit_meta != nullptr && c.accepted_steps < audit_cap) {
                 const uint64_t slot = c.accepted_steps;
                 for (std::size_t k = tid; k < dim; k += stride) {
-                    audit_y0[slot * dim + k] = y_cur[k];
+                    if (audit_y0 != nullptr) {
+                        audit_y0[slot * dim + k] = y_cur[k];
+                    }
                     audit_y1[slot * dim + k] = y_nxt[k];
                 }
                 if (tid == 0u) {
@@ -2967,7 +3008,9 @@ mosaic_status resume_rodas5p_on_cpu_real_lte(
     std::size_t next_out_idx,
     double *traj_out,
     mosaic_traj_stats &stats_out,
-    mosaic_work_counters &work) noexcept {
+    mosaic_work_counters &work,
+    StepFingerprintChain *fp_chain_opt = nullptr,
+    std::uint64_t fp_step_offset = 0u) noexcept {
     try {
         if (next_out_idx >= cfg.n_outputs) {
             return MOSAIC_OK;
@@ -2991,6 +3034,7 @@ mosaic_status resume_rodas5p_on_cpu_real_lte(
         sys.rhs = &cpu_brusselator_rhs_cb;
         sys.jacobian_banded = &cpu_brusselator_jac_banded_cb;
 
+        StepFingerprintAuditBridge fp_bridge{};
         AdaptiveStepConfig acfg{};
         acfg.rtol = cfg.rtol;
         acfg.atol = cfg.atol;
@@ -3008,6 +3052,13 @@ mosaic_status resume_rodas5p_on_cpu_real_lte(
         acfg.max_attempts = cfg.max_attempts;
         acfg.controller = static_cast<StepControllerKind>(cfg.controller_kind);
         acfg.unclipped_dense_schedule = false;
+        if (fp_chain_opt != nullptr && fp_chain_opt->is_valid()) {
+            fp_bridge.chain = *fp_chain_opt;
+            fp_bridge.emit_fp = true;
+            fp_bridge.step_id_offset = fp_step_offset;
+            acfg.audit_cb = &StepFingerprintAuditBridge::callback;
+            acfg.audit_ctx = &fp_bridge;
+        }
 
         Rodas5pWorkspace ws;
         mosaic_status st = ws.configure_schedule(
@@ -3039,6 +3090,9 @@ mosaic_status resume_rodas5p_on_cpu_real_lte(
                         cfg.dim * sizeof(double));
         }
 
+        if (fp_chain_opt != nullptr && fp_bridge.emit_fp) {
+            *fp_chain_opt = fp_bridge.chain;
+        }
         const auto &cw = ws.counters();
         mosaic_work_counters_accumulate(&work, &cw);
         work.fallbacks += 1u;
@@ -3146,14 +3200,20 @@ struct TrajectoryDeviceWorkspaceState {
     int *d_or_part{};
     double *d_scalars{};
     int *d_flags_buf{};
-    // Opt-in step audit side buffers (allocated lazily ONLY on MOSAIC_TRAJ_FLAG_AUDIT_STEPS).
+    // Opt-in step audit / fingerprint side buffers (allocated lazily on AUDIT_STEPS or FINGERPRINT_STEPS).
     mosaic_traj_step_meta *d_audit_meta{};
     double *d_audit_y0{};
     double *d_audit_y1{};
     std::uint64_t audit_cap{0u};
     std::size_t audit_dim_alloc{0u};
+    bool audit_has_y0{false};
     std::uint64_t last_audit_total_steps{0u};
     std::size_t last_audit_dim{0u};
+    // One-shot CPU->GPU handoff state and latest MOSAIC-STEP-FP-V1 digest.
+    mosaic_traj_handoff_state pending_handoff{};
+    std::string last_fp_hex;
+    std::uint64_t last_fp_steps{0u};
+    bool last_fp_valid{false};
 
     std::uint64_t arena_fp{};
     std::vector<std::uintptr_t> initial_ptrs;
@@ -3244,6 +3304,11 @@ struct TrajectoryDeviceWorkspaceState {
         }
         audit_cap = 0u;
         audit_dim_alloc = 0u;
+        audit_has_y0 = false;
+        pending_handoff = {};
+        last_fp_hex.clear();
+        last_fp_steps = 0u;
+        last_fp_valid = false;
         if (stream != nullptr) {
             (void)cudaStreamDestroy(stream);
             stream = nullptr;
@@ -3456,9 +3521,12 @@ public:
             std::memcpy(htab.A, tab.A.data(), sizeof(htab.A));
             std::memcpy(htab.C, tab.C.data(), sizeof(htab.C));
             std::memcpy(htab.dense_H, tab.dense_H.data(), sizeof(htab.dense_H));
-            check_cuda_traj(cudaMemcpy(st_->d_rodas_tab, &htab, sizeof(DeviceRodasTableau),
-                                       cudaMemcpyHostToDevice),
+            check_cuda_traj(cudaMemcpyAsync(st_->d_rodas_tab, &htab, sizeof(DeviceRodasTableau),
+                                            cudaMemcpyHostToDevice, st_->stream),
                             "upload d_rodas_tab");
+            // Ensure stack-local htab outlives DMA and strictly order the tableau upload
+            // on the non-blocking stream before subsequent kernel launches.
+            check_cuda_traj(cudaStreamSynchronize(st_->stream), "sync d_rodas_tab upload");
             if (work != nullptr) {
                 work->cuda_h2d_bytes += static_cast<std::uint64_t>(sizeof(DeviceRodasTableau));
             }
@@ -3473,7 +3541,6 @@ public:
         st_->d_scalars = reinterpret_cast<double *>(base + off_scalars);
         st_->d_flags_buf = reinterpret_cast<int *>(base + off_flags_buf);
 
-        check_cuda_traj(cudaStreamSynchronize(st_->stream), "cudaStreamSynchronize init");
         st_->initial_ptrs = st_->current_ptrs();
         st_->arena_fp = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(st_->d_out_pack));
         add_sync_ns(t0, work);
@@ -3484,9 +3551,68 @@ public:
         return st_->current_ptrs() == st_->initial_ptrs;
     }
 
-    mosaic_status ensure_audit_buffers(std::size_t dim) noexcept {
-        const std::uint64_t want_cap = (dim <= 4096u) ? 2048u : 512u;
-        if (st_->d_audit_slab != nullptr && st_->audit_dim_alloc >= dim && st_->audit_cap >= want_cap) {
+    mosaic_status set_handoff_state(const mosaic_traj_handoff_state *state) noexcept {
+        if (state == nullptr || state->struct_size < MOSAIC_TRAJ_HANDOFF_BASE_SIZE) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        if (state->handoff_active == 0u) {
+            st_->pending_handoff = {};
+            return MOSAIC_OK;
+        }
+        if (!std::isfinite(state->t_start) ||
+            !std::isfinite(state->proposed_h) || !(state->proposed_h > 0.0) ||
+            !std::isfinite(state->pi_prev_err) || state->pi_prev_err < 0.0 ||
+            state->next_output_idx < 1u || state->next_output_idx >= MOSAIC_TRAJ_MAX_OUTPUTS) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        double h_acc = 0.0;
+        if (state->struct_size >= sizeof(mosaic_traj_handoff_state)) {
+            if (!std::isfinite(state->h_acc) || state->h_acc < 0.0) {
+                return MOSAIC_INVALID_ARGUMENT;
+            }
+            h_acc = state->h_acc;
+        }
+        if ((state->reserved & MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY) != 0u &&
+            !(h_acc > 0.0)) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        mosaic_traj_handoff_state copy{};
+        copy.struct_size = static_cast<uint32_t>(sizeof(mosaic_traj_handoff_state));
+        copy.handoff_active = 1u;
+        copy.t_start = state->t_start;
+        copy.next_output_idx = state->next_output_idx;
+        copy.step_id_offset = state->step_id_offset;
+        copy.proposed_h = state->proposed_h;
+        copy.pi_prev_err = state->pi_prev_err;
+        copy.rejected_streak = state->rejected_streak;
+        copy.reserved = state->reserved;
+        std::memcpy(copy.rolling_fp_state, state->rolling_fp_state, 32u);
+        copy.h_acc = h_acc;
+        st_->pending_handoff = copy;
+        return MOSAIC_OK;
+    }
+
+    mosaic_status get_step_fingerprint(
+        char out_hex65[65],
+        uint64_t *out_fp_steps) const noexcept {
+        if (out_hex65 == nullptr || out_fp_steps == nullptr) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        out_hex65[0] = '\0';
+        *out_fp_steps = 0u;
+        if (!st_->last_fp_valid || st_->last_fp_hex.size() != 64u) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        std::memcpy(out_hex65, st_->last_fp_hex.data(), 64u);
+        out_hex65[64] = '\0';
+        *out_fp_steps = st_->last_fp_steps;
+        return MOSAIC_OK;
+    }
+
+    mosaic_status ensure_audit_buffers(std::size_t dim, bool need_y0) noexcept {
+        const std::uint64_t want_cap = (dim <= 4096u) ? 2048u : 1024u;
+        if (st_->d_audit_slab != nullptr && st_->audit_dim_alloc >= dim &&
+            st_->audit_cap >= want_cap && (!need_y0 || st_->audit_has_y0)) {
             return MOSAIC_OK;
         }
         st_->d_audit_meta = nullptr;
@@ -3499,18 +3625,19 @@ public:
         }
         st_->audit_cap = 0u;
         st_->audit_dim_alloc = 0u;
+        st_->audit_has_y0 = false;
         std::size_t meta_bytes = 0u, vec_count = 0u, vec_bytes = 0u;
         if (!checked_mul_sz(static_cast<std::size_t>(want_cap), sizeof(mosaic_traj_step_meta), meta_bytes) ||
             !checked_mul_sz(static_cast<std::size_t>(want_cap), dim, vec_count) ||
             !checked_mul_sz(vec_count, sizeof(double), vec_bytes)) {
             return MOSAIC_INVALID_ARGUMENT;
         }
-        std::size_t off_meta = 0u, off_y0 = 0u, off_y1 = 0u, total = 0u;
+        std::size_t off_meta = 0u, off_y1 = 0u, off_y0 = 0u, total = 0u;
         try {
             ArenaSlabPlanner a_plan;
             off_meta = a_plan.reserve(meta_bytes);
-            off_y0 = a_plan.reserve(vec_bytes);
             off_y1 = a_plan.reserve(vec_bytes);
+            if (need_y0) off_y0 = a_plan.reserve(vec_bytes);
             total = a_plan.total;
         } catch (...) {
             return MOSAIC_INVALID_ARGUMENT;
@@ -3522,11 +3649,73 @@ public:
         }
         st_->d_audit_bytes = total;
         st_->d_audit_meta = reinterpret_cast<mosaic_traj_step_meta *>(st_->d_audit_slab + off_meta);
-        st_->d_audit_y0 = reinterpret_cast<double *>(st_->d_audit_slab + off_y0);
         st_->d_audit_y1 = reinterpret_cast<double *>(st_->d_audit_slab + off_y1);
+        st_->d_audit_y0 = need_y0 ? reinterpret_cast<double *>(st_->d_audit_slab + off_y0) : nullptr;
         st_->audit_cap = want_cap;
         st_->audit_dim_alloc = dim;
+        st_->audit_has_y0 = need_y0;
         return MOSAIC_OK;
+    }
+
+    mosaic_status compute_step_fp_from_device(
+        std::uint64_t step_count,
+        std::size_t dim,
+        const mosaic_traj_handoff_state &handoff,
+        StepFingerprintChain &chain_out,
+        mosaic_traj_stats &stats_out,
+        mosaic_work_counters &work) noexcept {
+        try {
+            if (step_count > st_->audit_cap) {
+                chain_out.invalidate();
+                return MOSAIC_RESOURCE_EXHAUSTED;
+            }
+            if (handoff.handoff_active != 0u) {
+                chain_out.restore_state(handoff.rolling_fp_state, handoff.step_id_offset);
+            } else {
+                chain_out.reset();
+            }
+            if (step_count == 0u) {
+                return MOSAIC_OK;
+            }
+            if (st_->d_audit_meta == nullptr || st_->d_audit_y1 == nullptr) {
+                chain_out.invalidate();
+                return MOSAIC_INTERNAL_ERROR;
+            }
+            const std::size_t meta_bytes =
+                static_cast<std::size_t>(step_count) * sizeof(mosaic_traj_step_meta);
+            const std::size_t vec_bytes =
+                static_cast<std::size_t>(step_count) * dim * sizeof(double);
+            std::vector<mosaic_traj_step_meta> metas(static_cast<std::size_t>(step_count));
+            std::vector<double> y1_host(static_cast<std::size_t>(step_count) * dim);
+            if (cudaMemcpyAsync(metas.data(), st_->d_audit_meta, meta_bytes,
+                                cudaMemcpyDeviceToHost, st_->stream) != cudaSuccess ||
+                cudaMemcpyAsync(y1_host.data(), st_->d_audit_y1, vec_bytes,
+                                cudaMemcpyDeviceToHost, st_->stream) != cudaSuccess) {
+                drain_stream_on_error(st_->stream, &work);
+                chain_out.invalidate();
+                return MOSAIC_INTERNAL_ERROR;
+            }
+            stats_out.d2h_count += 2u;
+            work.cuda_d2h_bytes += static_cast<std::uint64_t>(meta_bytes + vec_bytes);
+            const auto fp_sync_t0 = std::chrono::steady_clock::now();
+            const cudaError_t fp_sync_rc = cudaStreamSynchronize(st_->stream);
+            add_sync_ns(fp_sync_t0, &work);
+            if (fp_sync_rc != cudaSuccess) {
+                chain_out.invalidate();
+                return MOSAIC_INTERNAL_ERROR;
+            }
+            for (std::uint64_t si = 0u; si < step_count; ++si) {
+                const auto &m = metas[static_cast<std::size_t>(si)];
+                if (!chain_out.update(handoff.step_id_offset + m.step_id, m.t0, m.t1, dim,
+                                      y1_host.data() + static_cast<std::size_t>(si) * dim)) {
+                    return MOSAIC_NUMERICAL_FAILURE;
+                }
+            }
+            return MOSAIC_OK;
+        } catch (...) {
+            chain_out.invalidate();
+            return MOSAIC_INTERNAL_ERROR;
+        }
     }
 
     mosaic_status copy_audit_steps(
@@ -3548,7 +3737,8 @@ public:
         if (to_copy == 0u || st_->d_audit_meta == nullptr || st_->last_audit_dim == 0u) {
             return MOSAIC_OK;
         }
-        if (meta_out == nullptr || y0_out == nullptr || y1_out == nullptr) {
+        if (meta_out == nullptr || y0_out == nullptr || y1_out == nullptr ||
+            !st_->audit_has_y0 || st_->d_audit_y0 == nullptr) {
             return MOSAIC_INVALID_ARGUMENT;
         }
         const std::size_t vec_bytes =
@@ -3574,6 +3764,11 @@ public:
         stats_out.status = MOSAIC_INVALID_ARGUMENT;
         st_->last_audit_total_steps = 0u;
         st_->last_audit_dim = 0u;
+        st_->last_fp_valid = false;
+        st_->last_fp_steps = 0u;
+        st_->last_fp_hex.clear();
+        const mosaic_traj_handoff_state handoff = st_->pending_handoff;
+        st_->pending_handoff = {};
         if (st_->max_dim_rodas == 0u || traj_out == nullptr ||
             cfg.dim < 2u || (cfg.dim & 1u) != 0u || cfg.dim > st_->max_dim_rodas ||
             !valid_schedule(t_sched_in, cfg.n_outputs) || cfg.n_outputs > st_->max_outputs ||
@@ -3595,6 +3790,9 @@ public:
         }
         const bool fixed_mode = (cfg.flags & MOSAIC_TRAJ_FLAG_FIXED_STEP) != 0u;
         if (fixed_mode && !(cfg.initial_step > 0.0)) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+        if (handoff.handoff_active != 0u && t_sched_in[0] != handoff.t_start) {
             return MOSAIC_INVALID_ARGUMENT;
         }
 
@@ -3634,21 +3832,30 @@ public:
         kp.flags = cfg.flags;
         kp.fault_inject_step = cfg.fault_inject_step;
         kp.controller_kind = cfg.controller_kind;
+        if (handoff.handoff_active != 0u) {
+            kp.handoff_active = 1;
+            kp.init_h_acc = handoff.h_acc;
+            kp.init_err_acc = handoff.pi_prev_err;
+            kp.has_acc_history = (handoff.h_acc > 0.0) ? 1 : 0;
+            kp.prev_rejected = (handoff.rejected_streak > 0u) ? 1 : 0;
+            if (kp.initial_step == 0.0) kp.initial_step = handoff.proposed_h;
+        }
 
         // 1 persistent / cooperative kernel launch.
         const bool want_audit_r = (cfg.flags & MOSAIC_TRAJ_FLAG_AUDIT_STEPS) != 0u;
+        const bool want_fp_r = (cfg.flags & MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS) != 0u;
         mosaic_traj_step_meta *r_ameta = nullptr;
         double *r_ay0 = nullptr;
         double *r_ay1 = nullptr;
         uint64_t r_acap = 0u;
-        if (want_audit_r) {
-            const mosaic_status ast = ensure_audit_buffers(n);
+        if (want_audit_r || want_fp_r) {
+            const mosaic_status ast = ensure_audit_buffers(n, want_audit_r);
             if (ast != MOSAIC_OK) {
                 drain_stream_on_error(st_->stream, &work);
                 return ast;
             }
             r_ameta = st_->d_audit_meta;
-            r_ay0 = st_->d_audit_y0;
+            r_ay0 = want_audit_r ? st_->d_audit_y0 : nullptr;
             r_ay1 = st_->d_audit_y1;
             r_acap = st_->audit_cap;
         }
@@ -3768,6 +3975,16 @@ public:
             std::min<uint64_t>(summary->next_output_idx, cfg.n_outputs));
         std::memcpy(traj_out, dev_traj, committed * n * sizeof(double));
 
+        StepFingerprintChain fp_chain_r;
+        if (want_fp_r) {
+            const mosaic_status fp_rc = compute_step_fp_from_device(
+                summary->accepted_steps, n, handoff, fp_chain_r, stats_out, work);
+            if (fp_rc != MOSAIC_OK) {
+                stats_out.status = fp_rc;
+                return fp_rc;
+            }
+        }
+
         if (summary->fallback_triggered != 0) {
             if (summary->fallback_reason == MOSAIC_TRAJ_FALLBACK_MAX_ATTEMPTS) {
                 stats_out.status = MOSAIC_RESOURCE_EXHAUSTED;
@@ -3778,14 +3995,27 @@ public:
                 return MOSAIC_NUMERICAL_FAILURE;
             }
             // Real-LTE CPU fallback via Rodas5pWorkspace::advance_to from last committed checkpoint.
-            return resume_rodas5p_on_cpu_real_lte(
+            const mosaic_status fb_rc = resume_rodas5p_on_cpu_real_lte(
                 cfg, t_sched_in, y_last, summary->last_t, summary->last_h,
-                committed, traj_out, stats_out, work);
+                committed, traj_out, stats_out, work,
+                want_fp_r ? &fp_chain_r : nullptr,
+                handoff.step_id_offset + summary->accepted_steps);
+            if (fb_rc == MOSAIC_OK && want_fp_r && fp_chain_r.is_valid()) {
+                st_->last_fp_hex = fp_chain_r.hex_string();
+                st_->last_fp_steps = fp_chain_r.step_count();
+                st_->last_fp_valid = true;
+            }
+            return fb_rc;
         }
 
         if (committed != cfg.n_outputs) {
             stats_out.status = MOSAIC_NUMERICAL_FAILURE;
             return MOSAIC_NUMERICAL_FAILURE;
+        }
+        if (want_fp_r && fp_chain_r.is_valid()) {
+            st_->last_fp_hex = fp_chain_r.hex_string();
+            st_->last_fp_steps = fp_chain_r.step_count();
+            st_->last_fp_valid = true;
         }
         stats_out.status = MOSAIC_OK;
         return MOSAIC_OK;
@@ -3802,6 +4032,11 @@ public:
         stats_out.status = MOSAIC_INVALID_ARGUMENT;
         st_->last_audit_total_steps = 0u;
         st_->last_audit_dim = 0u;
+        st_->last_fp_valid = false;
+        st_->last_fp_steps = 0u;
+        st_->last_fp_hex.clear();
+        const mosaic_traj_handoff_state handoff = st_->pending_handoff;
+        st_->pending_handoff = {};
         const bool is_gs = (cfg.model_id == MOSAIC_TRAJ_MODEL_GRAY_SCOTT_2D);
         const bool is_ac = (cfg.model_id == MOSAIC_TRAJ_MODEL_ALLEN_CAHN_2D);
         if (st_->max_dim_erk2d == 0u || traj_out == nullptr ||
@@ -3827,6 +4062,10 @@ public:
             !std::isfinite(cfg.reject_max_factor) || !(cfg.reject_max_factor >= cfg.min_factor) ||
             cfg.max_attempts == 0u ||
             cfg.controller_kind < 0 || cfg.controller_kind > 2) {
+            return MOSAIC_INVALID_ARGUMENT;
+        }
+
+        if (handoff.handoff_active != 0u && t_sched_in[0] != handoff.t_start) {
             return MOSAIC_INVALID_ARGUMENT;
         }
 
@@ -3863,6 +4102,14 @@ public:
         kp.reject_max_factor = cfg.reject_max_factor;
         kp.max_attempts = cfg.max_attempts;
         kp.flags = cfg.flags;
+        if (handoff.handoff_active != 0u) {
+            kp.handoff_active = 1u;
+            kp.init_h_acc = handoff.h_acc;
+            kp.init_err_acc = handoff.pi_prev_err;
+            kp.has_acc_history = (handoff.h_acc > 0.0) ? 1 : 0;
+            kp.prev_rejected = (handoff.rejected_streak > 0u) ? 1 : 0;
+            if (kp.initial_step == 0.0) kp.initial_step = handoff.proposed_h;
+        }
 
         const int tiles_x = (cfg.side + kTrajTileSize - 1) / kTrajTileSize;
         const int num_tiles = tiles_x * tiles_x;
@@ -3874,18 +4121,19 @@ public:
 
         // 1 persistent / cooperative kernel launch.
         const bool want_audit_e = (cfg.flags & MOSAIC_TRAJ_FLAG_AUDIT_STEPS) != 0u;
+        const bool want_fp_e = (cfg.flags & MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS) != 0u;
         mosaic_traj_step_meta *e_ameta = nullptr;
         double *e_ay0 = nullptr;
         double *e_ay1 = nullptr;
         uint64_t e_acap = 0u;
-        if (want_audit_e) {
-            const mosaic_status ast = ensure_audit_buffers(dim);
+        if (want_audit_e || want_fp_e) {
+            const mosaic_status ast = ensure_audit_buffers(dim, want_audit_e);
             if (ast != MOSAIC_OK) {
                 drain_stream_on_error(st_->stream, &work);
                 return ast;
             }
             e_ameta = st_->d_audit_meta;
-            e_ay0 = st_->d_audit_y0;
+            e_ay0 = want_audit_e ? st_->d_audit_y0 : nullptr;
             e_ay1 = st_->d_audit_y1;
             e_acap = st_->audit_cap;
         }
@@ -3985,6 +4233,20 @@ public:
             stats_out.status = MOSAIC_NUMERICAL_FAILURE;
             return MOSAIC_NUMERICAL_FAILURE;
         }
+        if (want_fp_e) {
+            StepFingerprintChain fp_chain_e;
+            const mosaic_status fp_rc = compute_step_fp_from_device(
+                summary->accepted_steps, dim, handoff, fp_chain_e, stats_out, work);
+            if (fp_rc != MOSAIC_OK) {
+                stats_out.status = fp_rc;
+                return fp_rc;
+            }
+            if (fp_chain_e.is_valid()) {
+                st_->last_fp_hex = fp_chain_e.hex_string();
+                st_->last_fp_steps = fp_chain_e.step_count();
+                st_->last_fp_valid = true;
+            }
+        }
         stats_out.status = MOSAIC_OK;
         return MOSAIC_OK;
     }
@@ -4074,6 +4336,22 @@ mosaic_status traj_copy_audit_steps_impl(
     if (handle == nullptr) return MOSAIC_INVALID_ARGUMENT;
     return static_cast<TrajectoryDeviceWorkspace *>(handle)->copy_audit_steps(
         out_total_steps, out_copied_steps, out_dim, meta_out, y0_out, y1_out, max_steps);
+}
+
+mosaic_status traj_set_handoff_state_impl(
+    void *handle,
+    const mosaic_traj_handoff_state *state) noexcept {
+    if (handle == nullptr) return MOSAIC_INVALID_ARGUMENT;
+    return static_cast<TrajectoryDeviceWorkspace *>(handle)->set_handoff_state(state);
+}
+
+mosaic_status traj_get_step_fingerprint_impl(
+    void *handle,
+    char out_hex65[65],
+    uint64_t *out_fp_steps) noexcept {
+    if (handle == nullptr) return MOSAIC_INVALID_ARGUMENT;
+    return static_cast<TrajectoryDeviceWorkspace *>(handle)->get_step_fingerprint(
+        out_hex65, out_fp_steps);
 }
 
 }  // namespace mosaic_ode::gpu

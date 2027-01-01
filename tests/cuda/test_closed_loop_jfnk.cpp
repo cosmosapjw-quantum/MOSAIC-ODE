@@ -83,7 +83,9 @@ int main() {
     CHECK(tapi->jfnk_workspace_destroy != nullptr);
     CHECK(tapi->jfnk_bdf_solve_host != nullptr);
     CHECK(tapi->copy_audit_steps_host != nullptr);
-    for (int i = 0; i < 4; ++i) {
+    CHECK(tapi->set_handoff_state_host != nullptr);
+    CHECK(tapi->get_step_fingerprint_host != nullptr);
+    for (int i = 0; i < 2; ++i) {
         CHECK(tapi->reserved[i] == nullptr);
     }
 

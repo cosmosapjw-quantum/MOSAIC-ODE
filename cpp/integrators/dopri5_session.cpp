@@ -173,6 +173,7 @@ mosaic_status PersistentExplicitSession::configure(
     err_acc_ = 1.0;
     has_acc_history_ = false;
     prev_rejected_ = false;
+    rejected_streak_ = 0u;
     fsal_valid_ = false;
     has_last_step_ = false;
     attempts_ = 0;
@@ -354,6 +355,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
         tx.abort_rejected();
         proposed_h_ = h * config_.reject_max_factor;
         prev_rejected_ = true;
+        ++rejected_streak_;
         return MOSAIC_OK;
     }
 
@@ -424,6 +426,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
         tx.abort_rejected();
         proposed_h_ = h * config_.reject_max_factor;
         prev_rejected_ = true;
+        ++rejected_streak_;
         return MOSAIC_OK;
     }
 
@@ -432,6 +435,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
         tx.abort_rejected();
         proposed_h_ = h * config_.reject_max_factor;
         prev_rejected_ = true;
+        ++rejected_streak_;
         return MOSAIC_OK;
     }
 
@@ -505,6 +509,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
             err_acc_ = err_norm;
             has_acc_history_ = true;
             prev_rejected_ = false;
+            rejected_streak_ = 0u;
             t_ += h;
         } else {
             // Preserve unclipped step proposal across informative/sliver landings (VigilODE ALG05).
@@ -512,6 +517,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
                 proposed_h_ = std::min(config_.max_step, std::max(proposed_h_, h * factor));
                 prev_rejected_ = false;
             }
+            rejected_streak_ = 0u;
             t_ = next_obs;
             if (!unclipped_mode) {
                 ++next_schedule_idx_;
@@ -532,6 +538,7 @@ mosaic_status PersistentExplicitSession::try_single_step(
             config_.reject_max_factor);
         proposed_h_ = h * factor;
         prev_rejected_ = true;
+        ++rejected_streak_;
     }
     return MOSAIC_OK;
 }

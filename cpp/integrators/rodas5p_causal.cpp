@@ -484,6 +484,7 @@ mosaic_status Rodas5pWorkspace::configure(
     err_acc_ = 1.0;
     has_acc_history_ = false;
     prev_rejected_ = false;
+    rejected_streak_ = 0u;
     base_deriv_valid_ = false;
     attempts_ = 0;
     last_backward_error_ = 0.0;
@@ -1560,6 +1561,7 @@ mosaic_status Rodas5pWorkspace::advance_one_step(
             tx.abort_rejected();
             proposed_h_ = h * config_.reject_max_factor;
             prev_rejected_ = true;
+            ++rejected_streak_;
             continue;
         }
         if (err_norm <= 1.0) {
@@ -1622,12 +1624,14 @@ mosaic_status Rodas5pWorkspace::advance_one_step(
                 err_acc_ = err_norm;
                 has_acc_history_ = true;
                 prev_rejected_ = false;
+                rejected_streak_ = 0u;
                 t_ += h;
             } else {
                 if (h >= 0.5 * proposed_h_) {
                     proposed_h_ = std::min(config_.max_step, std::max(proposed_h_, h * factor));
                     prev_rejected_ = false;
                 }
+                rejected_streak_ = 0u;
                 t_ = clip_target;
             }
             while (next_schedule_idx_ < schedule_.size() && schedule_[next_schedule_idx_] <= t_) {
@@ -1648,6 +1652,7 @@ mosaic_status Rodas5pWorkspace::advance_one_step(
             config_.reject_max_factor);
         proposed_h_ = h * factor;
         prev_rejected_ = true;
+        ++rejected_streak_;
     }
     if (t_ >= t_final_) {
         completed_ = true;
@@ -1769,6 +1774,7 @@ mosaic_status Rodas5pWorkspace::advance_to(
             tx.abort_rejected();
             proposed_h_ = h * config_.reject_max_factor;
             prev_rejected_ = true;
+            ++rejected_streak_;
             continue;
         }
         if (err_norm <= 1.0) {
@@ -1831,6 +1837,7 @@ mosaic_status Rodas5pWorkspace::advance_to(
                 err_acc_ = err_norm;
                 has_acc_history_ = true;
                 prev_rejected_ = false;
+                rejected_streak_ = 0u;
                 t_ += h;
             } else {
                 // Preserve step-size history across clipped/sliver checkpoint landings.
@@ -1838,6 +1845,7 @@ mosaic_status Rodas5pWorkspace::advance_to(
                     proposed_h_ = std::min(config_.max_step, std::max(proposed_h_, h * factor));
                     prev_rejected_ = false;
                 }
+                rejected_streak_ = 0u;
                 t_ = next_obs;
                 if (!config_.unclipped_dense_schedule) {
                     ++next_schedule_idx_;
@@ -1857,6 +1865,7 @@ mosaic_status Rodas5pWorkspace::advance_to(
                 config_.reject_max_factor);
             proposed_h_ = h * factor;
             prev_rejected_ = true;
+            ++rejected_streak_;
         }
     }
 
@@ -1922,6 +1931,7 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
             tx.abort_rejected();
             proposed_h_ = h * config_.reject_max_factor;
             prev_rejected_ = true;
+            ++rejected_streak_;
             continue;
         }
         if (err_norm <= 1.0) {
@@ -1981,8 +1991,10 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
                 err_acc_ = err_norm;
                 has_acc_history_ = true;
                 prev_rejected_ = false;
+                rejected_streak_ = 0u;
                 t_ += h;
             } else {
+                rejected_streak_ = 0u;
                 t_ = t_final_;
             }
         } else {
@@ -1994,6 +2006,7 @@ mosaic_status Rodas5pWorkspace::solve_to_end() noexcept {
                 config_.reject_max_factor);
             proposed_h_ = h * factor;
             prev_rejected_ = true;
+            ++rejected_streak_;
         }
     }
     return MOSAIC_OK;

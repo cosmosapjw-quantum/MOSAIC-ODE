@@ -162,6 +162,25 @@ public:
         return last_k_stages_.data() + 6 * dim_;
     }
     [[nodiscard]] double last_stiffness_estimate() const noexcept { return last_stiffness_est_; }
+    [[nodiscard]] double last_acc_h() const noexcept { return h_acc_; }
+    [[nodiscard]] double last_acc_err() const noexcept { return err_acc_; }
+    [[nodiscard]] bool has_acc_history() const noexcept { return has_acc_history_; }
+    [[nodiscard]] bool prev_rejected() const noexcept { return prev_rejected_; }
+    [[nodiscard]] std::uint32_t rejected_streak() const noexcept { return rejected_streak_; }
+    void set_controller_history(
+        double proposed_h,
+        double h_acc,
+        double err_acc,
+        bool has_acc_history,
+        bool prev_rejected,
+        std::uint32_t rejected_streak) noexcept {
+        proposed_h_ = proposed_h;
+        h_acc_ = h_acc;
+        err_acc_ = err_acc;
+        has_acc_history_ = has_acc_history;
+        prev_rejected_ = prev_rejected;
+        rejected_streak_ = rejected_streak;
+    }
     [[nodiscard]] bool is_complete() const noexcept { return completed_; }
     [[nodiscard]] bool is_stopped() const noexcept { return stopped_; }
 
@@ -190,6 +209,7 @@ private:
     double err_acc_{1.0};
     bool has_acc_history_{false};
     bool prev_rejected_{false};
+    std::uint32_t rejected_streak_{0};
     bool fsal_valid_{false};
     bool has_last_step_{false};
     bool initialized_{false};
@@ -516,6 +536,25 @@ public:
     [[nodiscard]] double last_causal_leakage() const noexcept { return last_causal_leakage_; }
     [[nodiscard]] double last_jacobian_inf_norm() const noexcept { return last_jac_inf_norm_; }
     [[nodiscard]] bool has_jacobian_inf_norm() const noexcept { return has_jac_inf_norm_; }
+    [[nodiscard]] double last_acc_h() const noexcept { return h_acc_; }
+    [[nodiscard]] double last_acc_err() const noexcept { return err_acc_; }
+    [[nodiscard]] bool has_acc_history() const noexcept { return has_acc_history_; }
+    [[nodiscard]] bool prev_rejected() const noexcept { return prev_rejected_; }
+    [[nodiscard]] std::uint32_t rejected_streak() const noexcept { return rejected_streak_; }
+    void set_controller_history(
+        double proposed_h,
+        double h_acc,
+        double err_acc,
+        bool has_acc_history,
+        bool prev_rejected,
+        std::uint32_t rejected_streak) noexcept {
+        proposed_h_ = proposed_h;
+        h_acc_ = h_acc;
+        err_acc_ = err_acc;
+        has_acc_history_ = has_acc_history;
+        prev_rejected_ = prev_rejected;
+        rejected_streak_ = rejected_streak;
+    }
 
 private:
     [[nodiscard]] mosaic_status eval_base_derivatives(
@@ -559,6 +598,7 @@ private:
     double err_acc_{1.0};
     bool has_acc_history_{false};
     bool prev_rejected_{false};
+    std::uint32_t rejected_streak_{0};
     bool base_deriv_valid_{false};
     bool initialized_{false};
     bool has_last_step_{false};

@@ -29,6 +29,10 @@
 #define MOSAIC_TRAJ_FLAG_FIXED_STEP 2u
 #define MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS 4u
 #define MOSAIC_TRAJ_FLAG_AUDIT_STEPS 8u
+#define MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS 16u
+
+#define MOSAIC_TRAJ_HANDOFF_BASE_SIZE 88u
+#define MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY 1u
 
 #define MOSAIC_TRAJ_FALLBACK_NONE 0
 #define MOSAIC_TRAJ_FALLBACK_SINGULAR_BLOCK 1
@@ -182,6 +186,23 @@ typedef struct mosaic_traj_step_meta {
     double bwd;
 } mosaic_traj_step_meta;
 
+/* ABI-compatible CPU->GPU controller & rolling MOSAIC-STEP-FP-V1 handoff state.
+ * Callers must set struct_size = sizeof(mosaic_traj_handoff_state) (or 88 for base fields).
+ * When handoff_active == 0, default cold trajectory behavior is 100% bit-identical to P05. */
+typedef struct mosaic_traj_handoff_state {
+    uint32_t struct_size;
+    uint32_t handoff_active;
+    double t_start;
+    uint64_t next_output_idx;
+    uint64_t step_id_offset;
+    double proposed_h;
+    double pi_prev_err;
+    uint32_t rejected_streak;
+    uint32_t reserved; /* bit 0: MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY */
+    uint8_t rolling_fp_state[32];
+    double h_acc;      /* optional PredictiveCapped history (read when struct_size >= 96) */
+} mosaic_traj_handoff_state;
+
 typedef struct mosaic_fast_cuda_traj_api_v1 {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -243,7 +264,18 @@ typedef struct mosaic_fast_cuda_traj_api_v1 {
         double *y0_out,
         double *y1_out,
         uint64_t max_steps);
-    void *reserved[4];
+    /* One-shot CPU->GPU PI history + rolling step-fingerprint handoff state.
+     * Consumed and cleared on the next trajectory call (or when handoff_active == 0). */
+    mosaic_status (*set_handoff_state_host)(
+        void *handle,
+        const mosaic_traj_handoff_state *state);
+    /* Returns lowercase 64-hex MOSAIC-STEP-FP-V1 digest and total chain step count
+     * (step_id_offset + accepted_steps) for the most recent fingerprinted trajectory. */
+    mosaic_status (*get_step_fingerprint_host)(
+        void *handle,
+        char out_hex65[65],
+        uint64_t *out_fp_steps);
+    void *reserved[2];
 } mosaic_fast_cuda_traj_api_v1;
 
 #if defined(__cplusplus)

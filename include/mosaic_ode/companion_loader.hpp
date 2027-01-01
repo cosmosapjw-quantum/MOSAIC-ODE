@@ -103,6 +103,31 @@ struct WorkModelColdGate {
         double cold_init_ns,
         bool companion_already_loaded,
         bool prefer_libtorch = false) noexcept;
+
+    /* Exact R9 causal cost gate for serial handoff (conservative integer-ns u128 arithmetic):
+     *   5 * (ceil(P_B) + ceil(U)) <= 4 * (floor(P_A) + floor(R))
+     * where U includes dlopen + CUDA init + arena + H2D/D2H + body + teardown + unattributed.
+     * Any absent, non-finite, negative, non-positive (R/U), or out-of-range bound abstains. */
+    [[nodiscard]] static CompanionTier decide_r9_serial_tier(
+        const mosaic_capabilities_result_v2 &caps,
+        std::size_t dim,
+        RhsCostSpec rhs_cost,
+        double cpu_prefix_lower_ns,
+        double cpu_residual_lower_ns,
+        double gpu_paid_prefix_ns,
+        double gpu_total_upper_ns,
+        bool prefer_libtorch = false) noexcept;
+
+    /* Exact R9 causal cost gate for overlap cowork using full critical-path upper bound:
+     *   5 * ceil(T_crit_upper) <= 4 * (floor(P_A) + floor(R)). */
+    [[nodiscard]] static CompanionTier decide_r9_overlap_tier(
+        const mosaic_capabilities_result_v2 &caps,
+        std::size_t dim,
+        RhsCostSpec rhs_cost,
+        double cpu_prefix_lower_ns,
+        double cpu_residual_lower_ns,
+        double overlap_critical_path_upper_ns,
+        bool prefer_libtorch = false) noexcept;
 };
 
 class CompanionLoader {

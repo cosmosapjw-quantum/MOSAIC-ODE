@@ -1,6 +1,7 @@
 #include "mosaic_ode/integrated_driver.hpp"
 #include "mosaic_ode/poly_backbone.hpp"
 #include "mosaic_ode/step_audit_jsonl.hpp"
+#include "mosaic_ode/step_fingerprint.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1679,41 +1680,414 @@ MosaicSolveResult solve_ivp_mosaic(
         mosaic_default_solver_options_v2(&opts);
         opts.regime = is_bruss ? MOSAIC_REGIME_STIFF : MOSAIC_REGIME_NONSTIFF;
         opts.derivative_policy = config.derivative_policy;
-        opts.allow_gpu_cowork = 1u;
+        opts.allow_gpu_cowork = config.allow_gpu_cowork ? 1u : 0u;
         opts.allow_window_escalation = 1u;
         opts.allow_homotopy_escalation = 1u;
         opts.replay_safe_callbacks = 1u;
         mosaic_capabilities_result_v2 caps{};
-        (void)mosaic_query_capabilities_v2(&sys, &opts, &caps);
-        caps.gpu_cowork_eligible = 1u;
-        caps.shadow_probe_eligible = 1u;
-
-        // Strictly lazy companion load ONLY when a non-B flag is requested (or cold gate picks FastCuda).
-        bool want_gpu = (mask & ~MOSAIC_MOD_B) != 0u;
-        if (!want_gpu && config.use_cold_gate) {
-            const CompanionTier tier = WorkModelColdGate::decide_cold_tier(
-                caps, dim, RhsCostSpec::moderate(),
-                TimeRange{5.0e6, 2.0e7}, TimeRange{2.0e6, 8.0e6},
-                config.cold_init_ns_estimate, false, false);
-            want_gpu = (tier == CompanionTier::FastCuda);
+        const mosaic_status caps_rc = mosaic_query_capabilities_v2(&sys, &opts, &caps);
+        if (caps_rc != MOSAIC_OK) {
+            caps.status = caps_rc;
+            caps.gpu_cowork_eligible = 0u;
+            caps.shadow_probe_eligible = 0u;
         }
 
-        OwnedCompanionHandles ch;
         const bool inject_cap_denied = (config.fault_inject == FaultInjectKind::CapabilityDenied);
         const bool inject_oom = (config.fault_inject == FaultInjectKind::SimulatedOom);
         const bool inject_stale = (config.fault_inject == FaultInjectKind::StaleCache);
         const bool inject_gpu_err = (config.fault_inject == FaultInjectKind::GpuKernelError);
-        if (want_gpu && inject_cap_denied) {
-            caps.gpu_cowork_eligible = 0u;
-            caps.shadow_probe_eligible = 0u;
-            result.module_stats.unsupported_module_fallbacks += 1u;
-            result.counters.fallbacks += 1u;
-        } else if (want_gpu) {
+
+        // Strictly lazy companion load ONLY when authorized by mosaic_query_capabilities_v2
+        // and (for cold-gate routing) exact R9 causal cost bounds. Never hardcode time bounds.
+        bool want_gpu = (mask & ~MOSAIC_MOD_B) != 0u;
+        bool r9_gate_admitted = false;
+        if (want_gpu) {
+            const bool need_probe_cap = (mask & MOSAIC_MOD_A) != 0u;
+            const bool cap_ok = !inject_cap_denied &&
+                                config.allow_gpu_cowork &&
+                                (caps.status == MOSAIC_OK) &&
+                                (caps.gpu_cowork_eligible != 0u) &&
+                                (!need_probe_cap || caps.shadow_probe_eligible != 0u);
+            if (!cap_ok) {
+                want_gpu = false;
+                result.gate_decision = "CapabilityDeniedAbstain";
+                result.module_stats.unsupported_module_fallbacks += 1u;
+                result.counters.fallbacks += 1u;
+                if (config.require_gpu) {
+                    result.success = false;
+                    result.status = MOSAIC_PERMISSION_DENIED;
+                    result.error_message = "GPU cowork denied by capability registry";
+                    result.seconds = std::chrono::duration<double>(SteadyClock::now() - wall_start).count();
+                    return result;
+                }
+            } else {
+                result.gate_decision = "ExplicitModuleGpu";
+            }
+        } else if (config.use_cold_gate) {
+            if (!config.allow_gpu_cowork || inject_cap_denied ||
+                caps.status != MOSAIC_OK || caps.gpu_cowork_eligible == 0u) {
+                result.gate_decision = "CapabilityDeniedAbstain";
+                if (inject_cap_denied) {
+                    result.module_stats.unsupported_module_fallbacks += 1u;
+                    result.counters.fallbacks += 1u;
+                }
+            } else if (!config.has_cost_bounds) {
+                // Unknown or absent certified cost bounds abstain strictly BEFORE dlopen.
+                result.gate_decision = "CpuAbstainUnknownCost";
+            } else {
+                const CompanionTier tier =
+                    config.use_overlap_critical_path
+                        ? WorkModelColdGate::decide_r9_overlap_tier(
+                              caps, dim, RhsCostSpec::moderate(),
+                              config.cpu_prefix_lower_ns,
+                              config.cpu_residual_lower_ns,
+                              config.overlap_critical_path_upper_ns,
+                              false)
+                        : WorkModelColdGate::decide_r9_serial_tier(
+                              caps, dim, RhsCostSpec::moderate(),
+                              config.cpu_prefix_lower_ns,
+                              config.cpu_residual_lower_ns,
+                              config.gpu_paid_prefix_ns,
+                              config.gpu_total_upper_ns,
+                              false);
+                if (tier == CompanionTier::FastCuda) {
+                    want_gpu = true;
+                    r9_gate_admitted = true;
+                    result.gate_decision = config.use_overlap_critical_path
+                                               ? "R9OverlapFastCuda"
+                                               : "R9SerialFastCuda";
+                } else {
+                    result.gate_decision = "CpuAbstainCausalGate";
+                }
+            }
+        } else {
+            result.gate_decision = "CpuOnly";
+        }
+
+        // Fast-path R9 causal-gate trajectory continuation using traj_api with exact PI history
+        // handoff, rolling MOSAIC-STEP-FP-V1 fingerprint, and zero-duplicate CPU rollback.
+        if (r9_gate_admitted && config.enable_traj_handoff && !closed_loop &&
+            (mask == MOSAIC_MOD_B)) {
+            StepFingerprintAuditBridge fp_bridge{};
+            fp_bridge.reset(config.emit_step_fingerprint);
+            AdaptiveStepConfig acfg{};
+            acfg.rtol = config.rtol;
+            acfg.atol = config.atol;
+            acfg.max_attempts = config.max_attempts;
+            acfg.unclipped_dense_schedule = !is_bruss;
+            if (config.emit_step_fingerprint) {
+                acfg.audit_cb = &StepFingerprintAuditBridge::callback;
+                acfg.audit_ctx = &fp_bridge;
+            }
+            Rodas5pWorkspace rodas_ws;
+            PersistentExplicitSession exp_ws;
+            std::size_t out_j = 1u;
+            bool cpu_ok = false;
+            int prefix_k = 0;
+            if (is_bruss) {
+                cpu_ok = (rodas_ws.configure_schedule(
+                              Rodas5pBackend::Banded, sys, sys_ctx, config.derivative_policy,
+                              y0.data(), result.t_grid.data(), result.t_grid.size(), acfg) == MOSAIC_OK);
+                while (cpu_ok && out_j < config.n_outputs && !rodas_ws.is_complete() && prefix_k < 4) {
+                    SessionAdvance adv{};
+                    if (rodas_ws.advance_one_step(config.max_attempts, {}, &adv, result.t_grid[out_j]) != MOSAIC_OK ||
+                        (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                        cpu_ok = false;
+                        break;
+                    }
+                    const auto ck = rodas_ws.checkpoint();
+                    if (ck.t >= result.t_grid[out_j]) {
+                        std::memcpy(result.trajectory.data() + out_j * dim, ck.y, dim * sizeof(double));
+                        ++out_j;
+                    }
+                    ++prefix_k;
+                }
+            } else {
+                cpu_ok = (exp_ws.configure(
+                              ExplicitRkMethod::Dopri5, sys, sys_ctx,
+                              y0.data(), result.t_grid.data(), result.t_grid.size(), acfg) == MOSAIC_OK);
+                while (cpu_ok && out_j < config.n_outputs && !exp_ws.is_complete() && prefix_k < 4) {
+                    SessionAdvance adv{};
+                    if (exp_ws.advance_one_step(config.max_attempts, {}, &adv) != MOSAIC_OK ||
+                        (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                        cpu_ok = false;
+                        break;
+                    }
+                    while (out_j < config.n_outputs && result.t_grid[out_j] <= exp_ws.last_step_t1()) {
+                        if (exp_ws.next_output_via_dense(
+                                result.t_grid[out_j], result.trajectory.data() + out_j * dim) != MOSAIC_OK) {
+                            cpu_ok = false;
+                            break;
+                        }
+                        ++out_j;
+                    }
+                    ++prefix_k;
+                }
+            }
+
+            if (!cpu_ok) {
+                result.status = MOSAIC_NUMERICAL_FAILURE;
+                result.error_message = "CPU prefix failed before R9 traj_api handoff";
+                result.seconds = std::chrono::duration<double>(SteadyClock::now() - wall_start).count();
+                return result;
+            }
+            if (out_j == config.n_outputs) {
+                result.counters = is_bruss ? rodas_ws.counters() : exp_ws.counters();
+                result.gate_decision = "R9CpuCompleteBeforeHandoff";
+                if (config.emit_step_fingerprint && fp_bridge.chain.is_valid()) {
+                    result.step_fingerprint = fp_bridge.chain.hex_string();
+                    result.fp_steps = fp_bridge.chain.step_count();
+                }
+                result.success = all_finite(result.trajectory.data(), result.trajectory.size());
+                result.status = result.success ? MOSAIC_OK : MOSAIC_NUMERICAL_FAILURE;
+                result.seconds = std::chrono::duration<double>(SteadyClock::now() - wall_start).count();
+                return result;
+            }
+
+            // Snapshot exact CPU checkpoint and PI controller history before attempting dlopen/GPU.
+            const auto ck = is_bruss ? rodas_ws.checkpoint() : exp_ws.checkpoint();
+            result.counters = is_bruss ? rodas_ws.counters() : exp_ws.counters();
+            const mosaic_work_counters cpu_prefix_wc = result.counters;
+            const StepFingerprintChain saved_fp_chain = fp_bridge.chain;
+            mosaic_traj_handoff_state hs{};
+            hs.struct_size = static_cast<uint32_t>(sizeof(mosaic_traj_handoff_state));
+            hs.handoff_active = 1u;
+            hs.t_start = ck.t;
+            hs.next_output_idx = static_cast<uint64_t>(out_j);
+            hs.step_id_offset = ck.accepted_steps;
+            hs.proposed_h = ck.proposed_h;
+            hs.pi_prev_err = is_bruss ? rodas_ws.last_acc_err() : exp_ws.last_acc_err();
+            hs.rejected_streak = is_bruss ? rodas_ws.rejected_streak() : exp_ws.rejected_streak();
+            hs.reserved = (is_bruss ? rodas_ws.has_acc_history() : exp_ws.has_acc_history())
+                              ? MOSAIC_TRAJ_HANDOFF_FLAG_HAS_ACC_HISTORY
+                              : 0u;
+            hs.h_acc = is_bruss ? rodas_ws.last_acc_h() : exp_ws.last_acc_h();
+            saved_fp_chain.snapshot_state(hs.rolling_fp_state);
+
+            result.handoff_t = hs.t_start;
+            result.handoff_h_proposed = hs.proposed_h;
+            result.handoff_pi_prev_err = hs.pi_prev_err;
+            result.handoff_rejected_streak = hs.rejected_streak;
+            result.handoff_next_output_idx = hs.next_output_idx;
+            result.handoff_step_id_offset = hs.step_id_offset;
+
+            OwnedCompanionHandles ch_ho;
+            const auto tl0 = SteadyClock::now();
+            const CompanionTier loaded = ch_ho.loader.load_if_beneficial(
+                CompanionTier::FastCuda, result.counters, config.explicit_companion_path);
+            result.component_ns.companion_load_ns += elapsed_ns(tl0);
+            result.companion_loaded = (loaded == CompanionTier::FastCuda) && ch_ho.loader.is_loaded();
+            bool gpu_ok = false;
+            if (result.companion_loaded && ch_ho.loader.traj_api() != nullptr && !inject_oom) {
+                const auto *tapi = ch_ho.loader.traj_api();
+                void *tws = nullptr;
+                const auto tw0 = SteadyClock::now();
+                const mosaic_status wrc = tapi->workspace_create(
+                    is_bruss ? dim : 0u, is_bruss ? 0u : dim, config.n_outputs,
+                    &result.counters, &tws);
+                result.component_ns.workspace_create_ns += elapsed_ns(tw0);
+                if (wrc == MOSAIC_OK && tws != nullptr) {
+                    std::vector<double> t_sub;
+                    t_sub.reserve(1u + (config.n_outputs - out_j));
+                    t_sub.push_back(ck.t);
+                    for (std::size_t j = out_j; j < config.n_outputs; ++j) {
+                        if (result.t_grid[j] > ck.t) t_sub.push_back(result.t_grid[j]);
+                    }
+                    std::vector<double> traj_sub(t_sub.size() * dim, 0.0);
+                    mosaic_traj_stats tst{};
+                    mosaic_work_counters gwc{};
+                    mosaic_status grc = MOSAIC_INTERNAL_ERROR;
+                    mosaic_status hrc = MOSAIC_UNSUPPORTED_CAPABILITY;
+                    if (tapi->set_handoff_state_host != nullptr) {
+                        hrc = tapi->set_handoff_state_host(tws, &hs);
+                    } else {
+                        result.error_message = "traj_api missing set_handoff_state_host";
+                    }
+                    if (hrc == MOSAIC_OK && !inject_gpu_err) {
+                        if (is_bruss) {
+                            mosaic_traj_rodas5p_config gcfg{};
+                            gcfg.dim = dim;
+                            gcfg.n_outputs = t_sub.size();
+                            gcfg.alpha = bctx.alpha;
+                            gcfg.A = bctx.A;
+                            gcfg.B = bctx.B;
+                            gcfg.rtol = config.rtol;
+                            gcfg.atol = config.atol;
+                            gcfg.initial_step = ck.proposed_h;
+                            gcfg.min_step = 1.0e-15;
+                            gcfg.max_step = 1.0e30;
+                            gcfg.safety = 0.9;
+                            gcfg.min_factor = 0.2;
+                            gcfg.max_factor = 5.0;
+                            gcfg.reject_max_factor = 0.5;
+                            gcfg.max_attempts = config.max_attempts;
+                            gcfg.controller_kind = MOSAIC_TRAJ_CTRL_PREDICTIVE_CAPPED;
+                            gcfg.flags = MOSAIC_TRAJ_FLAG_CLIP_OUTPUTS |
+                                         (config.emit_step_fingerprint ? MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS : 0u);
+                            grc = tapi->rodas5p_brusselator_trajectory_host(
+                                tws, &gcfg, ck.y, t_sub.data(), traj_sub.data(), &tst, &gwc);
+                        } else {
+                            mosaic_traj_erk2d_config gcfg{};
+                            gcfg.model_id = (config.case_id == 2) ? MOSAIC_TRAJ_MODEL_GRAY_SCOTT_2D
+                                                                  : MOSAIC_TRAJ_MODEL_ALLEN_CAHN_2D;
+                            gcfg.method_id = MOSAIC_TRAJ_METHOD_DOPRI5;
+                            gcfg.side = side;
+                            gcfg.controller_kind = MOSAIC_TRAJ_CTRL_PREDICTIVE_CAPPED;
+                            gcfg.dim = dim;
+                            gcfg.n_outputs = t_sub.size();
+                            gcfg.rtol = config.rtol;
+                            gcfg.atol = config.atol;
+                            gcfg.initial_step = ck.proposed_h;
+                            gcfg.min_step = 1.0e-15;
+                            gcfg.max_step = 1.0e30;
+                            gcfg.safety = 0.9;
+                            gcfg.min_factor = 0.2;
+                            gcfg.max_factor = 5.0;
+                            gcfg.reject_max_factor = 0.5;
+                            gcfg.max_attempts = config.max_attempts;
+                            gcfg.flags = config.emit_step_fingerprint ? MOSAIC_TRAJ_FLAG_FINGERPRINT_STEPS : 0u;
+                            grc = tapi->erk2d_trajectory_host(
+                                tws, &gcfg, ck.y, t_sub.data(), traj_sub.data(), &tst, &gwc);
+                        }
+                    } else if (inject_gpu_err) {
+                        grc = MOSAIC_NUMERICAL_FAILURE;
+                        tst.fallback_triggered = 1;
+                        tst.fallback_reason = MOSAIC_TRAJ_FALLBACK_INJECTED;
+                    }
+                    gpu_ok = (hrc == MOSAIC_OK) && (grc == MOSAIC_OK) &&
+                             (tst.status == MOSAIC_OK) &&
+                             (tst.fallback_triggered == 0) &&
+                             (tst.fallback_reason == 0) &&
+                             (tst.cpu_fallback_steps == 0u) &&
+                             (gwc.fallbacks == 0u) &&
+                             (t_sub.size() == 1u + config.n_outputs - out_j) &&
+                             (tst.next_output_idx == t_sub.size()) &&
+                             (tst.accepted_steps > 0u) &&
+                             (!is_bruss || (std::isfinite(tst.max_backward_error) && tst.max_backward_error <= 1.0e-11)) &&
+                             all_finite(traj_sub.data(), traj_sub.size());
+                    if (gpu_ok && config.emit_step_fingerprint) {
+                        if (tapi->get_step_fingerprint_host == nullptr) {
+                            gpu_ok = false;
+                            result.error_message = "traj_api missing get_step_fingerprint_host";
+                        } else {
+                            char hex65[65]{};
+                            uint64_t fp_steps = 0u;
+                            if (tapi->get_step_fingerprint_host(tws, hex65, &fp_steps) == MOSAIC_OK &&
+                                fp_steps == hs.step_id_offset + tst.accepted_steps) {
+                                result.step_fingerprint.assign(hex65, 64u);
+                                result.fp_steps = fp_steps;
+                            } else {
+                                gpu_ok = false;
+                                result.error_message = "GPU step fingerprint retrieval failed or step count mismatch";
+                            }
+                        }
+                    }
+                    if (gpu_ok) {
+                        const std::size_t need = config.n_outputs - out_j;
+                        std::memcpy(result.trajectory.data() + out_j * dim,
+                                    traj_sub.data() + (t_sub.size() - need) * dim,
+                                    need * dim * sizeof(double));
+                        mosaic_work_counters_accumulate(&result.counters, &gwc);
+                        result.gpu_used = true;
+                        result.handoff_occurred = true;
+                        result.success = true;
+                        result.status = MOSAIC_OK;
+                    } else {
+                        // Discard aborted suffix outputs & fingerprint; do NOT count discarded steps.
+                        mosaic_work_counters wasted = gwc;
+                        wasted.accepted_steps = 0u;
+                        mosaic_work_counters_accumulate(&result.counters, &wasted);
+                        result.step_fingerprint.clear();
+                        result.fp_steps = 0u;
+                    }
+                    tapi->workspace_destroy(tws, &result.counters);
+                }
+            } else if (!result.companion_loaded) {
+                result.error_message = ch_ho.loader.last_error();
+            }
+            ch_ho.destroy(result.component_ns, result.counters);
+
+            if (!gpu_ok) {
+                // Clean rollback to exact saved CPU checkpoint with zero duplicate accepted steps.
+                result.counters.fallbacks += 1u;
+                result.gpu_used = false;
+                result.handoff_occurred = false;
+                fp_bridge.chain = saved_fp_chain;
+                result.gate_decision = result.companion_loaded
+                                           ? "TrajHandoffGpuRollbackCpu"
+                                           : "CompanionUnavailableCpuAbstain";
+                if (is_bruss) {
+                    while (cpu_ok && out_j < config.n_outputs && !rodas_ws.is_complete()) {
+                        SessionAdvance adv{};
+                        if (rodas_ws.advance_one_step(config.max_attempts, {}, &adv, result.t_grid[out_j]) != MOSAIC_OK ||
+                            (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                            cpu_ok = false;
+                            break;
+                        }
+                        const auto c2 = rodas_ws.checkpoint();
+                        if (c2.t >= result.t_grid[out_j]) {
+                            std::memcpy(result.trajectory.data() + out_j * dim, c2.y, dim * sizeof(double));
+                            ++out_j;
+                        }
+                    }
+                } else {
+                    while (cpu_ok && out_j < config.n_outputs && !exp_ws.is_complete()) {
+                        SessionAdvance adv{};
+                        if (exp_ws.advance_one_step(config.max_attempts, {}, &adv) != MOSAIC_OK ||
+                            (adv != SessionAdvance::Checkpoint && adv != SessionAdvance::Complete)) {
+                            cpu_ok = false;
+                            break;
+                        }
+                        while (out_j < config.n_outputs && result.t_grid[out_j] <= exp_ws.last_step_t1()) {
+                            if (exp_ws.next_output_via_dense(
+                                    result.t_grid[out_j], result.trajectory.data() + out_j * dim) != MOSAIC_OK) {
+                                cpu_ok = false;
+                                break;
+                            }
+                            ++out_j;
+                        }
+                    }
+                }
+                const auto post = is_bruss ? rodas_ws.counters() : exp_ws.counters();
+                result.counters.rhs_evals += (post.rhs_evals - cpu_prefix_wc.rhs_evals);
+                result.counters.jacobian_evals += (post.jacobian_evals - cpu_prefix_wc.jacobian_evals);
+                result.counters.linear_factorizations += (post.linear_factorizations - cpu_prefix_wc.linear_factorizations);
+                result.counters.linear_solves += (post.linear_solves - cpu_prefix_wc.linear_solves);
+                result.counters.accepted_steps += (post.accepted_steps - cpu_prefix_wc.accepted_steps);
+                result.counters.rejected_steps += (post.rejected_steps - cpu_prefix_wc.rejected_steps);
+                if (config.emit_step_fingerprint && fp_bridge.chain.is_valid()) {
+                    result.step_fingerprint = fp_bridge.chain.hex_string();
+                    result.fp_steps = fp_bridge.chain.step_count();
+                }
+                if (config.require_gpu) {
+                    result.success = false;
+                    result.status = MOSAIC_UNSUPPORTED_CAPABILITY;
+                    if (result.error_message.empty()) {
+                        result.error_message = "gpu='on' requested but traj_api handoff failed";
+                    }
+                } else {
+                    result.success = cpu_ok && (out_j == config.n_outputs) &&
+                                     all_finite(result.trajectory.data(), result.trajectory.size());
+                    result.status = result.success ? MOSAIC_OK : MOSAIC_NUMERICAL_FAILURE;
+                }
+            }
+            result.seconds = std::chrono::duration<double>(SteadyClock::now() - wall_start).count();
+            return result;
+        }
+
+        OwnedCompanionHandles ch;
+        if (want_gpu) {
             const auto tl0 = SteadyClock::now();
             const CompanionTier loaded = ch.loader.load_if_beneficial(
                 CompanionTier::FastCuda, result.counters, config.explicit_companion_path);
             result.component_ns.companion_load_ns += elapsed_ns(tl0);
             result.companion_loaded = (loaded == CompanionTier::FastCuda) && ch.loader.is_loaded();
+            if (!result.companion_loaded) {
+                result.error_message = ch.loader.last_error();
+                if (r9_gate_admitted) {
+                    result.gate_decision = "CompanionUnavailableCpuAbstain";
+                }
+            }
             if (result.companion_loaded) {
                 const auto tw0 = SteadyClock::now();
                 const bool need_pde = (mask & (MOSAIC_MOD_W | MOSAIC_MOD_G)) != 0u &&
@@ -2727,6 +3101,8 @@ MosaicSolveResult solve_ivp_mosaic(
                 return result;
             }
             std::uint64_t last_probe_step = 0u;
+            StepFingerprintChain bruss_fp_chain;
+            if (config.emit_step_fingerprint) bruss_fp_chain.reset();
 
             // Initialize online adapter once if M active.
             if (flag_m && ch.vec_active && ch.loader.vector_api() != nullptr) {
@@ -3122,6 +3498,9 @@ MosaicSolveResult solve_ivp_mosaic(
                     }
                     if (prev_rejected) factor = std::min(factor, 1.0);
                     if (!clipped) {
+                        if (config.emit_step_fingerprint) {
+                            (void)bruss_fp_chain.update(accepted_count - 1u, t, t + h, dim, y.data());
+                        }
                         proposed_h = h * factor;
                         h_acc = h;
                         err_acc = wrms_err;
@@ -3132,6 +3511,9 @@ MosaicSolveResult solve_ivp_mosaic(
                         if (h >= 0.5 * proposed_h) {
                             proposed_h = std::max(proposed_h, h * factor);
                             prev_rejected = false;
+                        }
+                        if (config.emit_step_fingerprint) {
+                            (void)bruss_fp_chain.update(accepted_count - 1u, t, next_obs, dim, y.data());
                         }
                         t = next_obs;
                         std::memcpy(result.trajectory.data() + next_idx * dim,
@@ -3151,6 +3533,10 @@ MosaicSolveResult solve_ivp_mosaic(
 
             if (next_idx == config.n_outputs && result.status == MOSAIC_OK) {
                 result.success = true;
+                if (config.emit_step_fingerprint && bruss_fp_chain.is_valid()) {
+                    result.step_fingerprint = bruss_fp_chain.hex_string();
+                    result.fp_steps = bruss_fp_chain.step_count();
+                }
             }
         } else {
             // ================================================================
@@ -3167,6 +3553,12 @@ MosaicSolveResult solve_ivp_mosaic(
             cfg.rtol = config.rtol;
             cfg.atol = config.atol;
             cfg.max_attempts = config.max_attempts;
+            StepFingerprintAuditBridge erk_fp_bridge{};
+            if (config.emit_step_fingerprint) {
+                erk_fp_bridge.reset(true);
+                cfg.audit_cb = &StepFingerprintAuditBridge::callback;
+                cfg.audit_ctx = &erk_fp_bridge;
+            }
             PersistentExplicitSession session;
             mosaic_status sst = session.configure(
                 ExplicitRkMethod::Dopri5, sys, sys_ctx, y0.data(),
@@ -3220,6 +3612,10 @@ MosaicSolveResult solve_ivp_mosaic(
                 mosaic_work_counters_accumulate(&result.counters, &session.counters());
                 if (result.status == MOSAIC_OK) {
                     result.success = true;
+                    if (config.emit_step_fingerprint && erk_fp_bridge.chain.is_valid()) {
+                        result.step_fingerprint = erk_fp_bridge.chain.hex_string();
+                        result.fp_steps = erk_fp_bridge.chain.step_count();
+                    }
                 }
             }
         }
